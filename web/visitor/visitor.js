@@ -182,7 +182,8 @@ function routeLayer(r, W, H) {
       stroke-dasharray="2 10" vector-effect="non-scaling-stroke" class="route-dash"/>${highlight}${marks}`;
 }
 
-const ARROW = { start: "⬆", straight: "⬆", left: "⬅", right: "➡", "left-sharp": "↙", "right-sharp": "↘", back: "↩", arrive: "🏁" };
+// plain arrow characters: they show on every phone, unlike the emoji arrows
+const ARROW = { start: "↑", straight: "↑", left: "←", right: "→", "left-sharp": "↙", "right-sharp": "↘", back: "↶", arrive: "⚑" };
 // which way the ground arrows point for each kind of step
 const GROUND = { start: 0, straight: 0, left: -70, right: 70, "left-sharp": -110, "right-sharp": 110, back: 180 };
 
@@ -197,7 +198,7 @@ function arStep(r) {
   if (navVideo) {                     // a recorded AR navigation clip, if one was added: it has its own arrows
     // wide clip: show it whole in a 16:9 frame, with the step card underneath so nothing covers the arrows
     return `<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
-    <div class="ar-step-card"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
+    <div class="ar-step-card"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span class="ar-step-text"><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}
         ${arriving ? `<br><span class="ar-done">🏁 You've arrived</span>` : ""}</span>
       <span class="ar-mini ar-mini-in" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></span>
@@ -212,7 +213,7 @@ function arStep(r) {
          <i></i><i></i><i></i><i></i></div></div>`;
   return `<div class="ar-view">
     <div class="ar-cam" id="arSlot">${fallback}</div>
-    <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
+    <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
     ${ground}
     <div class="ar-mini" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></div>
