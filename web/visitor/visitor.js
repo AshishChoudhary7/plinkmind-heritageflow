@@ -195,12 +195,12 @@ function arStep(r) {
     : `<div class="ar-photo map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>`;
   const arriving = s.kind === "arrive";
   if (navVideo) {                     // a recorded AR navigation clip, if one was added: it has its own arrows
-    return `<div class="ar-view">
-      <video class="ar-photo" src="${NAV_VIDEO}" autoplay muted loop playsinline></video>
-      <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
-        <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
-      ${arriving ? `<div class="ar-pin">🏁<span>You've arrived</span></div>` : ""}
-      <div class="ar-mini" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></div>
+    // wide clip: show it whole in a 16:9 frame, with the step card underneath so nothing covers the arrows
+    return `<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
+    <div class="ar-step-card"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
+      <span class="ar-step-text"><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}
+        ${arriving ? `<br><span class="ar-done">🏁 You've arrived</span>` : ""}</span>
+      <span class="ar-mini ar-mini-in" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></span>
     </div>
     <div class="vnav ar-nav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
       <span class="small muted">Step ${dir.step + 1} of ${n}</span>
@@ -227,7 +227,25 @@ function arStep(r) {
 // Optional recorded AR navigation clip: drop it in web/shared/video/ar_navigation.mp4 and the AR guide uses it
 const NAV_VIDEO = "/static/shared/video/ar_navigation.mp4";
 let navVideo = false;
-fetch(NAV_VIDEO, { method: "HEAD" }).then((r) => { navVideo = r.ok; }).catch(() => {});
+async function checkNavVideo() {
+  try {
+    const r = await fetch(NAV_VIDEO, { method: "HEAD", cache: "no-store" });
+    navVideo = r.ok;
+    // if the clip is swapped for a new one, load the new file instead of a copy the phone remembered
+    const version = (r.headers.get("etag") || r.headers.get("last-modified") || "").replace(/\W/g, "");
+    if (navVideo && version && !navClip.src.includes(version)) navClip.src = `${NAV_VIDEO}?v=${version}`;
+  } catch { /* keep last answer */ }
+  return navVideo;
+}
+// one player for the clip, moved into place after each redraw, so it keeps playing instead of restarting
+const navClip = Object.assign(document.createElement("video"),
+  { autoplay: true, muted: true, loop: true, playsInline: true, preload: "metadata" });
+checkNavVideo();
+function syncNavClip() {
+  const slot = document.getElementById("navSlot");
+  if (!slot) { if (navClip.isConnected) { navClip.pause(); navClip.remove(); } return; }
+  if (navClip.parentElement !== slot) { slot.prepend(navClip); navClip.play().catch(() => {}); }
+}
 
 // The camera feed lives in one <video> that is moved into the AR view after each redraw, so it never restarts
 let camState = "off";         // off | starting | live | denied
@@ -468,6 +486,7 @@ function render() {
   const fn = screens[tab || "home"] || screens.home;
   paint(fn(arg));
   syncCamera();
+  syncNavClip();
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === (tab || "home")));
 }
 
@@ -553,7 +572,12 @@ document.addEventListener("click", async (e) => {
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
-  else if (el.dataset.mode) { dir.mode = el.dataset.mode; dir.step = 0; if (dir.mode !== "ar") stopCamera(); render(); }
+  else if (el.dataset.mode) {
+    dir.mode = el.dataset.mode; dir.step = 0;
+    if (dir.mode !== "ar") stopCamera();
+    else if (!navVideo && await checkNavVideo()) stopCamera();      // a clip was added since the app opened
+    render();
+  }
   else if (el.id === "stepNext") { dir.step++; render(); }
   else if (el.id === "stepPrev") { dir.step = Math.max(0, dir.step - 1); render(); }
   else if (el.dataset.route) { setDestination("m:" + el.dataset.route); }
