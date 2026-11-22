@@ -1,9 +1,9 @@
 {
   "site": {
     "id": "demofort",
-    "name": "DemoFort",
+    "name": "Heritage Fort",
     "note": "Fictional fort used for demos. All places, history and names are made up.",
-    "wifi_name": "DemoFort-WiFi",
+    "wifi_name": "HeritageFort-WiFi",
     "opening_hours": "08:00-18:00",
     "site_capacity": 1300,
     "crowd_levels": {

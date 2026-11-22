@@ -9,7 +9,7 @@ SCANNER_ONLINE_SECONDS = 20
 TICKET_NUMBER = re.compile(r"^T[0-9A-F]{10}$")
 
 MESSAGES = {
-    tk.INVALID_QR: "Invalid QR: this is not a DemoFort ticket",
+    tk.INVALID_QR: "Invalid QR: this is not a Heritage Fort ticket",
     tk.ALREADY_USED: "Already used: this ticket has already been scanned",
     tk.SIGNATURE_ERROR: "Signature error: this ticket has been changed or faked",
     tk.INVALID_TICKET: "Invalid ticket: wrong date, unknown or cancelled",
@@ -67,7 +67,7 @@ def process_scan(conn: sqlite3.Connection, public_key, site_id: str, scanner_id:
          received_at, int(offline), source))
     return {
         "scan_id": cur.lastrowid, "result": result, "reason": reason,
-        "message": "Accepted: welcome to DemoFort" if result == "accepted" and direction == "entry"
+        "message": "Accepted: welcome to Heritage Fort" if result == "accepted" and direction == "entry"
         else "Accepted: thank you for visiting" if result == "accepted" else MESSAGES[reason],
         "ticket_id": ticket_id, "direction": direction, "gate_id": sc["gate_id"], "scanner_id": scanner_id,
         "scanned_at": scanned_at, "offline": offline,

@@ -3,7 +3,7 @@
 // tickets it has seen, and uploads the saved scans when the Wi-Fi comes back.
 const $ = (id) => document.getElementById(id);
 const REASONS = {
-  invalid_qr: "Invalid QR: this is not a DemoFort ticket",
+  invalid_qr: "Invalid QR: this is not a Heritage Fort ticket",
   already_used: "Already used: this ticket has already been scanned",
   signature_error: "Signature error: this ticket has been changed or faked",
   invalid_ticket: "Invalid ticket: wrong date, unknown or cancelled",
@@ -34,7 +34,7 @@ const forcedOffline = () => !!store.get("forceOffline", false);
 function setOnline(v) {
   online = v;
   $("net").className = "net " + (v ? "on" : "off");
-  $("net").textContent = v ? "Online" : forcedOffline() ? "Offline (demo)" : "Offline: saving scans";
+  $("net").textContent = v ? "Online" : forcedOffline() ? "Offline (practice)" : "Offline: saving scans";
 }
 
 async function api(path, body) {
@@ -134,7 +134,7 @@ async function handle(qr) {
       setOnline(false);
       const r = await checkOffline(qr, cfg.direction);
       result = { result: r.reason ? "rejected" : "accepted", reason: r.reason, ticket_id: r.ticket,
-        message: r.reason ? REASONS[r.reason] : cfg.direction === "entry" ? "Accepted: welcome to DemoFort" : "Accepted: thank you for visiting" };
+        message: r.reason ? REASONS[r.reason] : cfg.direction === "entry" ? "Accepted: welcome to Heritage Fort" : "Accepted: thank you for visiting" };
       if (!r.reason) remember(r.ticket, cfg.direction);
       queue.push({ scanner_id: cfg.scanner_id, direction: cfg.direction, qr, scanned_at: at });
       store.set("queue", queue);
@@ -304,7 +304,7 @@ $("result").addEventListener("click", () => { $("result").hidden = true; });
 (async () => {
   setOnline(false);
   await loadSite();
-  if (!site) { $("setup").hidden = false; $("selLane").innerHTML = "<option>Connect to DemoFort-WiFi first</option>"; return; }
+  if (!site) { $("setup").hidden = false; $("selLane").innerHTML = "<option>Connect to HeritageFort-WiFi first</option>"; return; }
   await loadKey();
   fillSetup();
   showMode();

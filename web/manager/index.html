@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DemoFort Control Room</title>
+<title>Heritage Fort Control Room · Audience Flow</title>
 <link rel="stylesheet" href="manager.css">
 </head>
 <body>
@@ -11,14 +11,14 @@
   <div class="brand">
     <span class="dots"><i class="g"></i><i class="a"></i><i class="r"></i></span>
     <div>
-      <h1>DemoFort Control Room</h1>
-      <p>HeritageFlow XR &middot; site server on the local network</p>
+      <h1>Heritage Fort Control Room</h1>
+      <p>Plinkmind Audience Flow &middot; site server on the local network</p>
     </div>
   </div>
   <div class="top-right">
     <span id="conn" class="pill pill-wait">Connecting&hellip;</span>
     <span id="clock" class="clock">--:--:--</span>
-    <button id="demoToggle" class="ghost" title="Presenter controls (D)">Demo</button>
+    <button id="demoToggle" class="ghost" title="Presenter controls (D)" aria-label="Presenter controls">⚙</button>
   </div>
 </header>
 
@@ -46,7 +46,7 @@
       <div class="legend"><span><i class="g"></i>Under 60%</span><span><i class="a"></i>60&ndash;80%</span><span><i class="r"></i>Over 80%</span></div>
     </div>
     <div class="map" id="map">
-      <img id="mapImg" alt="Bird's-eye view of DemoFort">
+      <img id="mapImg" alt="Bird's-eye view of Heritage Fort">
       <canvas id="heat"></canvas>
       <svg id="zonesSvg" preserveAspectRatio="none"></svg>
     </div>
@@ -89,7 +89,7 @@
     <button data-scenario="festival_rush" class="warn">Festival rush</button>
     <button data-scenario="gate_offline">Gate goes offline</button>
     <span class="sep"></span>
-    <button id="btnReset" class="danger">Reset demo</button>
+    <button id="btnReset" class="danger">Reset day</button>
   </div>
 </div>
 

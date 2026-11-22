@@ -140,7 +140,7 @@ function render(s) {
   $("phonesLayer").innerHTML = (s.phones || []).map((p) => `
     <g class="phone-mark" transform="translate(${(p.x * mapW).toFixed(1)},${(p.y * mapH).toFixed(1)})">
       <circle r="16" class="pulse"></circle><circle r="9"></circle>
-      <text x="14" y="-10">📱 ${esc(p.id)}${p.heading_to ? " → " + esc(p.heading_to) : ""}</text></g>`).join("");
+      <text x="14" y="-10">Phone ${esc(p.id)}${p.heading_to ? " → " + esc(p.heading_to) : ""}</text></g>`).join("");
 
   renderAlerts(s);
   renderActions(s);
@@ -196,7 +196,7 @@ function renderGates(s) {
 
 function renderScans(list) {
   setHTML("scans", list.length ? list.map((x) => `
-    <li${x.source === "real" ? ' class="real"' : ""}><span>${x.source === "real" ? "📱 " : ""}${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
+    <li${x.source === "real" ? ' class="real"' : ""}><span>${x.source === "real" ? "Phone · " : ""}${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
       <span class="${x.result === "accepted" ? "ok" : "bad"}">${x.result === "accepted" ? "Accepted" : REASONS[x.reason]}</span></li>`).join("")
     : `<li class="empty">No scans yet today.</li>`);
 }
@@ -247,7 +247,7 @@ document.addEventListener("click", async (e) => {
     else if (b.id === "btnHold") await api("/api/actions", { kind: "hold_entry", payload: {} });
     else if (b.dataset.sim) await api("/api/demo/sim", { action: b.dataset.sim });
     else if (b.dataset.scenario) await api("/api/demo/scenario", { name: b.dataset.scenario });
-    else if (b.id === "btnReset") { if (!confirm("Reset the demo? This clears all visitors, scans and alerts.")) return; await api("/api/demo/reset", {}); }
+    else if (b.id === "btnReset") { if (!confirm("Reset the day? This clears all visitors, scans and alerts.")) return; await api("/api/demo/reset", {}); }
     else if (b.id === "demoToggle") { $("demo").hidden = !$("demo").hidden; return; }
     else return;
     refresh();

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DemoFort - Phone setup</title>
+<title>Audience Flow - Phone setup</title>
 <link rel="stylesheet" href="/static/shared/base.css">
 <style>
   [hidden] { display: none !important; }
@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<header class="bar"><h1>HeritageFlow XR &middot; Phone setup</h1></header>
+<header class="bar"><h1>Audience Flow &middot; Phone setup</h1></header>
 <main>
   <section class="card noprint" id="localWarn" hidden style="border-color:var(--amber)">
     You opened this page as <code>localhost</code>. The QR codes below automatically use the laptop's Wi-Fi address
@@ -27,7 +27,7 @@
 
   <section class="card noprint" id="httpSteps" hidden>
     <h2 style="margin-top:0">1. Allow the camera on this page (once per phone, Chrome on Android)</h2>
-    <p class="muted">This demo runs on plain <code>http</code>. Phones switch off the camera and offline mode on such pages
+    <p class="muted">This site server runs on plain <code>http</code>. Phones switch off the camera and offline mode on such pages
       unless you tell Chrome to trust this address. Without this step everything else still works, and the gate
       scanner can still use “type or paste a ticket code”.</p>
     <ol>
@@ -41,13 +41,13 @@
   </section>
 
   <section class="card noprint" id="httpsSteps">
-    <h2 style="margin-top:0">1. Trust the demo server (once per phone)</h2>
-    <p class="muted">Phones only allow the camera and offline mode on secure pages, so each demo phone needs our demo certificate once.</p>
+    <h2 style="margin-top:0">1. Trust the site server (once per phone)</h2>
+    <p class="muted">Phones only allow the camera and offline mode on secure pages, so each phone needs the site certificate once.</p>
     <ol>
       <li>Connect the phone to the same Wi-Fi as the laptop.</li>
       <li>On the phone, open this page: <code id="here"></code>. Chrome will warn that the connection isn't private:
         tap <b>Advanced</b>, then <b>Proceed</b>. This is expected the first time only.</li>
-      <li>Tap <a class="btn" href="/setup/ca.crt">Download demo certificate</a></li>
+      <li>Tap <a class="btn" href="/setup/ca.crt">Download site certificate</a></li>
       <li>Android: <b>Settings → Security &amp; privacy → More security settings → Encryption &amp; credentials →
         Install a certificate → CA certificate</b>, then pick the downloaded file (named <code>HeritageFlow-demo-CA</code>).
         The menu names vary a little by phone; search Settings for “certificate”.</li>

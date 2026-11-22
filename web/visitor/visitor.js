@@ -217,7 +217,7 @@ function arStep(r) {
       <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
     ${ground}
     <div class="ar-mini" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></div>
-    <div class="ar-cap">${camState === "live" ? "Live camera" : "Camera preview (demo photo)"}${ahead ? ` · next: ${esc(ahead.title)}` : ""}</div>
+    <div class="ar-cap">${camState === "live" ? "Live camera" : "Camera preview"}${ahead ? ` · next: ${esc(ahead.title)}` : ""}</div>
   </div>
   <div class="vnav ar-nav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
     <span class="small muted">Step ${dir.step + 1} of ${n}</span>
@@ -289,7 +289,7 @@ function crowdMap() {
       <g transform="translate(${cx},${cy})"><rect x="-95" y="-26" width="190" height="52" rx="26" fill="#14213dd9"/>
         <text text-anchor="middle" dy="9" fill="#fff" style="font-size:28px;font-weight:700">Zone ${z.id} · ${LEVEL_WORD[lv]}</text></g>`;
   }).join("");
-  return `<div class="map crowd-map"><img src="${esc(m.image)}" alt="Crowd map of DemoFort">
+  return `<div class="map crowd-map"><img src="${esc(m.image)}" alt="Crowd map of Heritage Fort">
     <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${shapes}</svg></div>`;
 }
 
@@ -298,8 +298,8 @@ const screens = {
     const t = store.get("ticket");
     const hero = monument("M01");
     return `
-      <div class="hero"><img src="${esc(site.site.map.image)}" alt="DemoFort from above">
-        <div class="cap"><b>Welcome to DemoFort</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
+      <div class="hero"><img src="${esc(site.site.map.image)}" alt="Heritage Fort from above">
+        <div class="cap"><b>Welcome to Heritage Fort</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
       ${exploreSection()}
       <h3 style="margin-top:20px">Inside the fort</h3>
       <div class="tiles">
@@ -321,7 +321,7 @@ const screens = {
       return `<h2>My Ticket</h2>
         <div class="card"><p>Get a QR ticket for today. It is saved on this phone, so it works at the gate even if the Wi-Fi drops.</p>
         <button class="gold block" id="getTicket">Get my ticket</button>
-        <p class="small muted">Demo: tickets are free. At a real site this is where you pay, or link a ticket bought at the counter.</p></div>`;
+        <p class="small muted">Bought a ticket at the counter? Staff can link it to this phone.</p></div>`;
     }
     const status = t.status || "valid";
     const word = { valid: "Not used yet", inside: "Inside the fort", exited: "Visit finished" }[status] || status;
@@ -367,7 +367,7 @@ const screens = {
     return `<h2>Map &amp; Guide</h2>
       <div class="card dir-card">
         <div class="dir-row"><label>From<select id="dirFrom">
-          ${here ? `<option value="here" ${dir.from === "here" ? "selected" : ""}>📍 My position${here.sim ? " (simulated)" : ""}</option>` : ""}
+          ${here ? `<option value="here" ${dir.from === "here" ? "selected" : ""}>📍 My position</option>` : ""}
           ${grouped(dir.from)}</select></label>
         <label>To<select id="dirTo"><option value="">Choose where to go…</option>${grouped(dir.to)}</select></label></div>
         <label class="avoid"><input type="checkbox" id="dirAvoid" ${dir.avoid ? "checked" : ""}> Avoid crowded areas</label>
@@ -378,7 +378,7 @@ const screens = {
         ${r.crowdedZones.length ? `<br><span class="warn-txt">Passes crowded Zone ${r.crowdedZones.join(", ")}. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
         <button class="link" id="clearRoute">Clear</button></div>` : ""}
       <div class="map ${picking ? "picking" : ""}" id="theMap">
-        <img src="${esc(m.image)}" alt="Map of DemoFort">
+        <img src="${esc(m.image)}" alt="Map of Heritage Fort">
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${facilities}${routeSvg}${mons}${me}</svg>
       </div>
       ${r && dir.mode === "ar" ? arStep(r) : ""}
@@ -466,7 +466,7 @@ const screens = {
 
   welcome() {
     return `<div class="welcome"><img class="icon" src="icon.svg" alt="">
-      <h2>Welcome to DemoFort</h2>
+      <h2>Welcome to Heritage Fort</h2>
       <p>Your guide, ticket and map for the visit. Everything works on the fort's own Wi-Fi, with no internet.</p>
       <div class="note">🔒 We never ask your name. This phone gets a random ID.</div>
       <div class="card" style="margin-top:14px;text-align:left"><div class="switch"><span><b>Share my location anonymously</b><br>
@@ -481,7 +481,7 @@ function paint(html) {
 }
 
 function render() {
-  if (!site) { paint(`<div class="card">Connect to <b>DemoFort-WiFi</b> to load the guide.</div>`); return; }
+  if (!site) { paint(`<div class="card">Connect to <b>HeritageFort-WiFi</b> to load the guide.</div>`); return; }
   if (!store.get("welcomed")) { paint(screens.welcome()); return; }
   const [, tab = "", arg] = location.hash.split("/");
   const fn = screens[tab || "home"] || screens.home;
@@ -499,7 +499,7 @@ async function getTicket() {
     store.set("ticket", t);
     await saveQr(t.id);
     render();
-  } catch { toast("Couldn't reach the site server. Check you're on DemoFort-WiFi."); }
+  } catch { toast("Couldn't reach the site server. Check you're on HeritageFort-WiFi."); }
 }
 
 async function saveQr(id) {

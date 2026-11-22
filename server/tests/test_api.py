@@ -7,7 +7,7 @@ def test_health(client):
 
 def test_site_bundle(client):
     body = client.get("/api/site").json()
-    assert body["site"]["name"] == "DemoFort"
+    assert body["site"]["name"] == "Heritage Fort"
     assert [z["id"] for z in body["zones"]] == ["A", "B", "C"]
     assert body["gates"][0]["directions"] == ["entry", "exit"]
     assert len(body["monuments"]) == 10 and len(body["places"]) == 20
