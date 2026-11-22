@@ -75,7 +75,8 @@ async function loadSite() {
     site = await api("/api/site");
     store.set("site", site);
     // warm the offline cache with every image the app may show
-    const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image)].filter(Boolean);
+    const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image),
+      "/static/shared/video/ar_reconstruction.mp4"].filter(Boolean);
     imgs.forEach((src) => fetch(src).catch(() => {}));
   } catch { setOnline(false); }
   try { explore = await api("/api/explore"); store.set("explore", explore); } catch { /* keep saved copy */ }
@@ -363,11 +364,12 @@ const screens = {
   },
 
   ar() {
-    const ruins = monument("M05");
+    // demo: a short clip of the AR reconstruction (no sound), playing on a loop
     return `<h2>AR / XR</h2>
-      <img class="mon-img" src="${esc(ruins.image)}" alt="">
+      <video class="ar-video" src="/static/shared/video/ar_reconstruction.mp4" autoplay muted loop playsinline
+        preload="auto" poster="${esc(monument("M05").image)}"></video>
       <div class="card" style="margin-top:12px"><b>See the fort as it once was</b>
-        <p class="muted">Point your camera at a marked ruin to see it restored. This part of the demo arrives in a later build step.</p></div>`;
+        <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p></div>`;
   },
 
   me() {
