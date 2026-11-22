@@ -63,7 +63,7 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
 .map { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: #000; }
 .map img, .map canvas, .map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .map img { position: relative; height: auto; filter: saturate(.75) brightness(.8); }
-.map canvas { pointer-events: none; mix-blend-mode: screen; opacity: .9; }
+.map canvas { pointer-events: none; }
 .zone-shape { stroke-width: 3; vector-effect: non-scaling-stroke; transition: fill .8s, stroke .8s; }
 .zone-label rect { fill: rgba(10,18,34,.85); }
 .zone-label text { fill: #fff; font-size: 15px; font-weight: 700; font-family: inherit; }

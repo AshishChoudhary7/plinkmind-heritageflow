@@ -37,6 +37,9 @@ class SimVisitor:
     next_move: float
     next_ping: float
     pending_sync: bool = False
+    x: float | None = None          # last position on the map
+    y: float | None = None
+    pos_zone: str | None = None
 
 
 class Simulator:
@@ -170,10 +173,20 @@ class Simulator:
         return False
 
     def _ping(self, v: SimVisitor, at: str) -> None:
-        x, y = crowd.random_point(self.zones[v.zone]["polygon"], self.rng)
+        poly = self.zones[v.zone]["polygon"]
+        x = y = None
+        if v.pos_zone == v.zone and v.x is not None:       # same zone: wander a few steps, like a person would
+            for _ in range(8):
+                nx, ny = v.x + self.rng.gauss(0, 0.012), v.y + self.rng.gauss(0, 0.012)
+                if crowd.point_in_polygon(nx, ny, poly):
+                    x, y = round(nx, 4), round(ny, 4)
+                    break
+        if x is None:                                       # just arrived in this zone
+            x, y = crowd.random_point(poly, self.rng)
+        v.x, v.y, v.pos_zone = x, y, v.zone
         self.conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,'sim',?)",
                           (v.vid, v.zone, x, y, at))
-        v.next_ping = self.t + self.rng.uniform(8, 12)
+        v.next_ping = self.t + self.rng.uniform(5, 8)
 
     def _new_visitor(self, now_iso: str, first_zone: str, scanner: str) -> SimVisitor:
         vid = "sim_" + secrets.token_hex(6)

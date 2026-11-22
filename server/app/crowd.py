@@ -63,10 +63,11 @@ def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[
     return out
 
 
-def heat_points(conn, now: datetime, limit: int = 1500) -> list[list[float]]:
+def heat_points(conn, now: datetime, limit: int = 1500) -> list[list]:
+    """One point per visitor inside: [x, y, zone, short id]. The id lets the map glide each dot to its new spot."""
     cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
-    return [[r["x"], r["y"]] for r in conn.execute("""
-        SELECT x, y, MAX(at) FROM pings p
+    return [[r["x"], r["y"], r["zone_id"], r["vid"][-6:]] for r in conn.execute("""
+        SELECT x, y, p.zone_id, p.visitor_id AS vid, MAX(at) FROM pings p
         JOIN tickets t ON t.visitor_id = p.visitor_id AND t.status = 'inside'
         WHERE p.at >= ? AND x IS NOT NULL GROUP BY p.visitor_id LIMIT ?""", (cutoff, limit))]
 

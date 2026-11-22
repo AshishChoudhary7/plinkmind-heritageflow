@@ -49,47 +49,51 @@ function setupMap() {
       <g class="gate-mark" transform="translate(${(g.x * mapW).toFixed(0)},${(g.y * mapH).toFixed(0)})">
         <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("") + `<g id="phonesLayer"></g>`;
   $("recZone").innerHTML = site.zones.map((z) => `<option value="${z.id}">Zone ${z.id} · ${esc(z.name)}</option>`).join("");
-  new ResizeObserver(() => last && drawHeat(last.heat)).observe($("map"));
+  requestAnimationFrame(drawDots);
 }
 
-// Heatmap: soft dots of "density", then coloured from cool (few) to hot (many)
-const palette = (() => {
-  const c = document.createElement("canvas"); c.width = 256; c.height = 1;
-  const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 256, 0);
-  grad.addColorStop(0.0, "rgba(0,0,0,0)");
-  grad.addColorStop(0.25, "#2ba8b5");
-  grad.addColorStop(0.5, "#3baa6a");
-  grad.addColorStop(0.7, "#e8a93a");
-  grad.addColorStop(1.0, "#d9534f");
-  g.fillStyle = grad; g.fillRect(0, 0, 256, 1);
-  return g.getImageData(0, 0, 256, 1).data;
-})();
+// Visitors as dots: one per person, coloured by how busy their zone is, gliding to each new position
+const dots = new Map();          // id -> {sx, sy, tx, ty, t0, zone}
+const GLIDE_MS = 2500;
 
-function drawHeat(points) {
+function updateDots(points) {
+  const now = performance.now(), seen = new Set();
+  for (const [x, y, zone, id] of points) {
+    seen.add(id);
+    const d = dots.get(id);
+    if (d) {
+      const k = Math.min(1, (now - d.t0) / GLIDE_MS), e = k * (2 - k);       // where it is right now
+      d.sx = d.sx + (d.tx - d.sx) * e; d.sy = d.sy + (d.ty - d.sy) * e;
+      d.tx = x; d.ty = y; d.t0 = now; d.zone = zone;
+    } else {
+      dots.set(id, { sx: x, sy: y, tx: x, ty: y, t0: now, zone, born: now });
+    }
+  }
+  for (const id of dots.keys()) if (!seen.has(id)) dots.delete(id);           // left the fort
+}
+
+function drawDots() {
   const canvas = $("heat"), box = $("map").getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.max(1, Math.round(box.width * dpr)), h = Math.max(1, Math.round(box.height * dpr));
   if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
   const ctx = canvas.getContext("2d");
   ctx.clearRect(0, 0, w, h);
-  const r = w * 0.03;
-  for (const [x, y] of points) {
-    const px = x * w, py = y * h;
-    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
-    g.addColorStop(0, "rgba(0,0,0,0.2)");
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  const r = Math.max(3 * dpr, box.width * 0.0042 * dpr);                      // about 4 px on a laptop/TV
+  const DOT = { green: "#5be08f", amber: "#ffc04d", red: "#ff5f57" };          // brighter than the zone tint
+  const levels = Object.fromEntries((last?.zones || []).map((z) => [z.id, z.level]));
+  const now = performance.now();
+  ctx.lineWidth = Math.max(1, dpr * 0.9);
+  ctx.strokeStyle = "rgba(13,22,40,0.9)";                                      // dark rim stands out on stone and tint
+  for (const d of dots.values()) {
+    const k = Math.min(1, (now - d.t0) / GLIDE_MS), e = k * (2 - k);
+    const x = (d.sx + (d.tx - d.sx) * e) * w, y = (d.sy + (d.ty - d.sy) * e) * h;
+    ctx.globalAlpha = Math.min(1, (now - d.born) / 600);                       // new arrivals fade in
+    ctx.fillStyle = DOT[levels[d.zone]] || "#e6edf7";
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
-  const img = ctx.getImageData(0, 0, w, h), d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    const a = d[i + 3];
-    if (!a) continue;
-    const k = Math.min(255, a * 1.3) * 4;
-    d[i] = palette[k]; d[i + 1] = palette[k + 1]; d[i + 2] = palette[k + 2];
-    d[i + 3] = Math.min(235, 60 + a * 2.5);
-  }
-  ctx.putImageData(img, 0, 0);
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawDots);
 }
 
 // ------------------------------------------------------------------ render a snapshot
@@ -142,7 +146,7 @@ function render(s) {
   renderActions(s);
   renderGates(s);
   renderScans(s.recent_scans);
-  drawHeat(s.heat);
+  updateDots(s.heat);
   renderDemoStatus(s.sim);
 }
 
