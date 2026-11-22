@@ -1,0 +1,231 @@
+"""Crowd simulator: virtual visitors (marked 'sim') who arrive, get scanned at the gates, wander between zones,
+send anonymous location pings, follow staff recommendations, and leave.
+
+Everything they do goes through the same code as real phones and scanners, so the dashboard can't tell them apart.
+"""
+import math
+import random
+import secrets
+from dataclasses import dataclass
+from datetime import datetime
+
+from . import crowd, scans
+from . import tickets as tk
+
+ENTRY_SCANNERS = ("SC1", "SC2")          # Sun Gate lanes
+EXIT_CHOICES = (("SC3", 0.7), ("SC1", 0.15), ("SC2", 0.15))   # most people leave by the East Gate
+HEARTBEAT_EVERY = 5
+OFFLINE_SECONDS = 45
+
+SCENARIOS = {
+    # arrivals per second, which zone people go to first, how many zones they visit, seconds per zone
+    "normal": {"rate": 2.0, "first": {"A": 0.55, "B": 0.3, "C": 0.15}, "visits": (2, 4),
+               "dwell": {"A": (40, 100), "B": (40, 100), "C": (40, 100)}},
+    "festival_rush": {"rate": 5.0, "first": {"A": 0.85, "B": 0.1, "C": 0.05}, "visits": (1, 2),
+                      "dwell": {"A": (100, 160), "B": (40, 80), "C": (40, 80)}},
+}
+FOLLOW_ADVICE = 0.3         # share of new arrivals who follow "Visit Zone X first"
+MOVE_RATE_WHEN_ADVISED = 0.007   # per second, chance someone in a red/amber zone moves on after advice
+
+
+@dataclass
+class SimVisitor:
+    vid: str
+    qr: str
+    zone: str
+    visits_left: int
+    next_move: float
+    next_ping: float
+    pending_sync: bool = False
+
+
+class Simulator:
+    def __init__(self, conn, signer, site: dict, rng: random.Random | None = None):
+        self.conn, self.signer, self.site = conn, signer, site
+        self.site_id = site["site"]["id"]
+        self.zones = {z["id"]: z for z in site["zones"]}
+        lv = site["site"]["crowd_levels"]
+        self.amber_from, self.red_from = lv["amber_from_pct"], lv["red_from_pct"]
+        self.rng = rng or random.Random()
+        self.running = False
+        self.scenario = "normal"
+        self.params = SCENARIOS["normal"]
+        self.visitors: dict[str, SimVisitor] = {}
+        self.t = 0.0                      # simulator clock, seconds
+        self._arrival_debt = 0.0
+        self._next_heartbeat = 0.0
+        self.offline_scanner: str | None = None
+        self.offline_until = 0.0
+        self.offline_queue: list[dict] = []
+
+    # ------------------------------------------------------------ control
+    def status(self) -> dict:
+        return {"running": self.running, "scenario": self.scenario, "inside": len(self.visitors),
+                "offline_scanner": self.offline_scanner,
+                "offline_seconds_left": max(0, round(self.offline_until - self.t)) if self.offline_scanner else 0}
+
+    def start(self, now: datetime, warm: bool = True) -> None:
+        self.running = True
+        if warm and not self.visitors:
+            self._warm_start(now)
+
+    def stop(self) -> None:
+        self.running = False
+
+    def set_scenario(self, name: str) -> None:
+        if name == "gate_offline":
+            self.offline_scanner, self.offline_until = "SC2", self.t + OFFLINE_SECONDS
+            return
+        if name not in SCENARIOS:
+            raise ValueError(f"unknown scenario {name}")
+        self.scenario, self.params = name, SCENARIOS[name]
+
+    def reset(self) -> None:
+        self.running = False
+        self.visitors.clear()
+        self.offline_scanner, self.offline_queue = None, []
+        self.scenario, self.params = "normal", SCENARIOS["normal"]
+
+    # ------------------------------------------------------------ helpers
+    def _pick(self, weights: dict) -> str:
+        r, acc = self.rng.random() * sum(weights.values()), 0.0
+        for k, w in weights.items():
+            acc += w
+            if r <= acc:
+                return k
+        return k
+
+    def _counts(self) -> dict:
+        c = {z: 0 for z in self.zones}
+        for v in self.visitors.values():
+            c[v.zone] += 1
+        return c
+
+    def _level(self, zone: str, counts: dict) -> str:
+        pct = 100 * counts[zone] / self.zones[zone]["capacity"]
+        return "red" if pct >= self.red_from else "amber" if pct >= self.amber_from else "green"
+
+    def _advice(self) -> tuple[str | None, bool]:
+        recommend, hold = None, False
+        for a in crowd.active_actions(self.conn):
+            if a["kind"] == "recommend_zone":
+                recommend = a["payload"].get("zone")
+            elif a["kind"] == "hold_entry":
+                hold = True
+        return recommend, hold
+
+    def _dwell(self, zone: str) -> float:
+        lo, hi = self.params["dwell"][zone]
+        return self.rng.uniform(lo, hi)
+
+    def _scan(self, scanner: str, direction: str, qr: str, at: str) -> bool:
+        """Scan through the real gate logic, or queue it if this lane is 'offline'. Returns True if queued."""
+        if scanner == self.offline_scanner:
+            self.offline_queue.append({"scanner_id": scanner, "direction": direction, "qr": qr, "scanned_at": at})
+            return True
+        scans.process_scan(self.conn, self.signer.public_key, self.site_id, scanner, direction, qr, at, at,
+                           source="sim")
+        return False
+
+    def _ping(self, v: SimVisitor, at: str) -> None:
+        x, y = crowd.random_point(self.zones[v.zone]["polygon"], self.rng)
+        self.conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,'sim',?)",
+                          (v.vid, v.zone, x, y, at))
+        v.next_ping = self.t + self.rng.uniform(8, 12)
+
+    def _new_visitor(self, now_iso: str, first_zone: str, scanner: str) -> SimVisitor:
+        vid = "sim_" + secrets.token_hex(6)
+        tk.ensure_visitor(self.conn, vid, now_iso, source="sim", location_opt_in=True)
+        t = tk.issue_ticket(self.conn, self.signer, self.site_id, vid, now_iso[:10], now_iso, source="sim")
+        v = SimVisitor(vid, t["qr"], first_zone, self.rng.randint(*self.params["visits"]) - 1,
+                       self.t + self._dwell(first_zone), self.t)
+        v.pending_sync = self._scan(scanner, "entry", t["qr"], now_iso)
+        self.visitors[vid] = v
+        self._ping(v, now_iso)
+        return v
+
+    def _warm_start(self, now: datetime) -> None:
+        """Start with a realistic crowd already inside, so the dashboard isn't empty."""
+        at = now.isoformat(timespec="seconds")
+        avg_stay = sum(sum(r) / 2 for r in self.params["dwell"].values()) / 3 * sum(self.params["visits"]) / 2
+        n = int(self.params["rate"] * avg_stay)
+        share = {"A": 0.42, "B": 0.29, "C": 0.29}
+        with self.conn:
+            for _ in range(n):
+                v = self._new_visitor(at, self._pick(share), self.rng.choice(ENTRY_SCANNERS))
+                v.next_move = self.t + self.rng.uniform(0, self._dwell(v.zone))
+
+    # ------------------------------------------------------------ one step
+    def tick(self, now: datetime, dt: float = 1.0) -> None:
+        if not self.running:
+            return
+        self.t += dt
+        at = now.isoformat(timespec="seconds")
+        recommend, hold = self._advice()
+        counts = self._counts()
+        with self.conn:
+            # scanners say "I'm alive" (the offline lane stays silent)
+            if self.t >= self._next_heartbeat:
+                for s in ("SC1", "SC2", "SC3"):
+                    if s != self.offline_scanner:
+                        scans.heartbeat(self.conn, s, at)
+                self._next_heartbeat = self.t + HEARTBEAT_EVERY
+
+            # the offline lane comes back and uploads what it saved
+            if self.offline_scanner and self.t >= self.offline_until:
+                if self.offline_queue:
+                    scans.process_batch(self.conn, self.signer.public_key, self.site_id, self.offline_queue, at,
+                                        source="sim")
+                self.offline_scanner, self.offline_queue = None, []
+                for v in self.visitors.values():
+                    v.pending_sync = False
+
+            # arrivals
+            if not hold:
+                self._arrival_debt += self.params["rate"] * dt
+                n = int(self._arrival_debt)
+                self._arrival_debt -= n
+                for _ in range(n):
+                    first = (recommend if recommend and self.rng.random() < FOLLOW_ADVICE
+                             else self._pick(self.params["first"]))
+                    self._new_visitor(at, first, self.rng.choice(ENTRY_SCANNERS))
+                    counts[first] += 1
+
+            # moving on, following advice, leaving
+            leaving = []
+            for v in self.visitors.values():
+                advised_move = (recommend and v.zone != recommend and self._level(v.zone, counts) != "green"
+                                and self.rng.random() < MOVE_RATE_WHEN_ADVISED * dt)
+                if self.t >= v.next_move or advised_move:
+                    if v.visits_left > 0 or advised_move:
+                        nxt = (self._advised_destination(v.zone, recommend, counts) if advised_move
+                               else self._next_zone(v.zone, recommend, counts))
+                        counts[v.zone] -= 1
+                        counts[nxt] += 1
+                        v.zone, v.visits_left = nxt, max(0, v.visits_left - 1)
+                        v.next_move = self.t + self._dwell(nxt)
+                        self._ping(v, at)
+                    elif not v.pending_sync:
+                        leaving.append(v)
+                    continue
+                if self.t >= v.next_ping:
+                    self._ping(v, at)
+            for v in leaving:
+                scanner = self._pick(dict(EXIT_CHOICES))
+                self._scan(scanner, "exit", v.qr, at)
+                del self.visitors[v.vid]
+
+    def _advised_destination(self, current: str, recommend: str, counts: dict) -> str:
+        """Half go where staff advised (unless it's already red); the rest pick the quietest other zone."""
+        if self._level(recommend, counts) != "red" and self.rng.random() < 0.5:
+            return recommend
+        others = [z for z in self.zones if z != current]
+        return min(others, key=lambda z: counts[z] / self.zones[z]["capacity"])
+
+    def _next_zone(self, current: str, recommend: str | None, counts: dict) -> str:
+        if recommend and recommend != current and self.rng.random() < FOLLOW_ADVICE:
+            return recommend
+        options = [z for z in self.zones if z != current]
+        # people drift away from crowded places
+        weights = {z: 1.0 / (1 + math.exp((100 * counts[z] / self.zones[z]["capacity"] - 70) / 8)) for z in options}
+        return self._pick(weights)

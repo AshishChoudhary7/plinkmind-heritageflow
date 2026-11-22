@@ -1,0 +1,174 @@
+"""Crowd picture: zone estimates from anonymous location pings, crowd levels, alerts and staff actions."""
+import json
+import random
+import sqlite3
+from datetime import datetime, timedelta
+
+from . import scans
+
+PING_WINDOW_SECONDS = 120          # a visitor counts in the zone of their latest ping in this window
+PING_RETENTION_MINUTES = 30        # older location pings are deleted (privacy: keep the minimum)
+
+
+# ---------------------------------------------------------------- geometry
+def point_in_polygon(x: float, y: float, poly: list) -> bool:
+    inside = False
+    j = len(poly) - 1
+    for i in range(len(poly)):
+        xi, yi = poly[i]
+        xj, yj = poly[j]
+        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def zone_of(x: float, y: float, zones: list) -> str | None:
+    for z in zones:
+        if point_in_polygon(x, y, z["polygon"]):
+            return z["id"]
+    return None
+
+
+def random_point(poly: list, rng: random.Random) -> tuple[float, float]:
+    xs, ys = [p[0] for p in poly], [p[1] for p in poly]
+    for _ in range(200):
+        x, y = rng.uniform(min(xs), max(xs)), rng.uniform(min(ys), max(ys))
+        if point_in_polygon(x, y, poly):
+            return round(x, 4), round(y, 4)
+    return poly[0][0], poly[0][1]
+
+
+# ---------------------------------------------------------------- levels
+def level(pct: float, amber_from: float, red_from: float) -> str:
+    return "red" if pct >= red_from else "amber" if pct >= amber_from else "green"
+
+
+def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[dict]:
+    """Visitors per zone = inside visitors whose latest location ping (last 2 minutes) is in that zone."""
+    cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
+    counts = {r["zone_id"]: r["n"] for r in conn.execute("""
+        SELECT zone_id, COUNT(*) n FROM (
+            SELECT p.visitor_id, p.zone_id, MAX(p.at) AS at FROM pings p
+            JOIN tickets t ON t.visitor_id = p.visitor_id AND t.status = 'inside'
+            WHERE p.at >= ? GROUP BY p.visitor_id)
+        GROUP BY zone_id""", (cutoff,))}
+    lv = site["site"]["crowd_levels"]
+    out = []
+    for z in site["zones"]:
+        n = counts.get(z["id"], 0)
+        pct = round(100 * n / z["capacity"], 1)
+        out.append({"id": z["id"], "name": z["name"], "capacity": z["capacity"], "count": n, "pct": pct,
+                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"])})
+    return out
+
+
+def heat_points(conn, now: datetime, limit: int = 1500) -> list[list[float]]:
+    cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
+    return [[r["x"], r["y"]] for r in conn.execute("""
+        SELECT x, y, MAX(at) FROM pings p
+        JOIN tickets t ON t.visitor_id = p.visitor_id AND t.status = 'inside'
+        WHERE p.at >= ? AND x IS NOT NULL GROUP BY p.visitor_id LIMIT ?""", (cutoff, limit))]
+
+
+# ---------------------------------------------------------------- staff actions
+ACTION_KINDS = ("recommend_zone", "hold_entry", "one_way", "checklist")
+
+
+def active_actions(conn) -> list[dict]:
+    return [dict(r) | {"payload": json.loads(r["payload_json"])} for r in conn.execute(
+        "SELECT id, kind, payload_json, created_at FROM staff_actions WHERE active = 1 ORDER BY id")]
+
+
+def start_action(conn, kind: str, payload: dict, at: str) -> dict:
+    if kind not in ACTION_KINDS:
+        raise ValueError(f"unknown action {kind}")
+    if kind in ("recommend_zone", "hold_entry"):        # only one of each at a time
+        conn.execute("UPDATE staff_actions SET active = 0 WHERE kind = ? AND active = 1", (kind,))
+    cur = conn.execute("INSERT INTO staff_actions (kind, payload_json, created_at, active) VALUES (?,?,?,1)",
+                       (kind, json.dumps(payload), at))
+    conn.execute("INSERT INTO audit_log (at, actor, action, detail_json) VALUES (?,?,?,?)",
+                 (at, "manager", f"start_{kind}", json.dumps(payload)))
+    return {"id": cur.lastrowid, "kind": kind, "payload": payload, "created_at": at}
+
+
+def end_action(conn, action_id: int, at: str) -> bool:
+    cur = conn.execute("UPDATE staff_actions SET active = 0 WHERE id = ? AND active = 1", (action_id,))
+    conn.execute("INSERT INTO audit_log (at, actor, action, detail_json) VALUES (?,?,?,?)",
+                 (at, "manager", "end_action", json.dumps({"id": action_id})))
+    return cur.rowcount == 1
+
+
+# ---------------------------------------------------------------- alerts
+def _open_alert(conn, kind_prefix: str, ref: str):
+    return conn.execute("SELECT * FROM alerts WHERE ref = ? AND kind LIKE ? AND resolved_at IS NULL",
+                        (ref, kind_prefix + "%")).fetchone()
+
+
+def update_alerts(conn, zones: list[dict], scanners: list[dict], at: str) -> list[dict]:
+    """Open an alert when a zone turns amber/red or a scanner goes offline; resolve it when it clears."""
+    new = []
+    for z in zones:
+        cur = _open_alert(conn, "zone_", z["id"])
+        want = None if z["level"] == "green" else f"zone_{z['level']}"
+        if cur and cur["kind"] != want:
+            conn.execute("UPDATE alerts SET resolved_at = ? WHERE id = ?", (at, cur["id"]))
+            cur = None
+        if want and not cur:
+            msg = (f"Zone {z['id']} ({z['name']}) is over {80 if want == 'zone_red' else 60}% full: "
+                   f"{z['count']} of {z['capacity']}")
+            c = conn.execute("INSERT INTO alerts (zone_id, kind, message, created_at, ref) VALUES (?,?,?,?,?)",
+                             (z["id"], want, msg, at, z["id"]))
+            new.append({"id": c.lastrowid, "kind": want, "message": msg, "ref": z["id"], "created_at": at})
+    for s in scanners:
+        cur = _open_alert(conn, "gate_offline", s["id"])
+        if s["status"] == "offline" and not cur:
+            msg = f"Scanner {s['label']} has stopped reporting (it keeps scanning offline)"
+            c = conn.execute("INSERT INTO alerts (kind, message, created_at, ref) VALUES ('gate_offline',?,?,?)",
+                             (msg, at, s["id"]))
+            new.append({"id": c.lastrowid, "kind": "gate_offline", "message": msg, "ref": s["id"], "created_at": at})
+        elif s["status"] != "offline" and cur:
+            conn.execute("UPDATE alerts SET resolved_at = ? WHERE id = ?", (at, cur["id"]))
+    return new
+
+
+def alert_list(conn, limit: int = 12) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+        "SELECT id, zone_id, kind, message, created_at, acknowledged_at, ref, resolved_at FROM alerts"
+        " ORDER BY (resolved_at IS NULL) DESC, id DESC LIMIT ?", (limit,))]
+
+
+def acknowledge(conn, alert_id: int, at: str) -> bool:
+    return conn.execute("UPDATE alerts SET acknowledged_at = ? WHERE id = ? AND acknowledged_at IS NULL",
+                        (at, alert_id)).rowcount == 1
+
+
+def prune_pings(conn, now: datetime) -> int:
+    cutoff = (now - timedelta(minutes=PING_RETENTION_MINUTES)).isoformat(timespec="seconds")
+    return conn.execute("DELETE FROM pings WHERE at < ?", (cutoff,)).rowcount
+
+
+# ---------------------------------------------------------------- the whole picture
+def dashboard(conn, site: dict, now: datetime, sim_status: dict | None = None, update: bool = True) -> dict:
+    """Everything the manager website shows, in one snapshot. With update=True it also opens/closes alerts."""
+    today = now.date().isoformat()
+    at = now.isoformat(timespec="seconds")
+    zones = zone_estimates(conn, now, site)
+    scanner_list = scans.scanner_status(conn, now, today)
+    new_alerts = []
+    if update:
+        with conn:
+            new_alerts = update_alerts(conn, zones, scanner_list, at)
+    return {
+        "time": at,
+        "occupancy": scans.occupancy(conn, today),
+        "zones": zones,
+        "site_capacity": site["site"]["site_capacity"],
+        "scanners": scanner_list,
+        "alerts": alert_list(conn),
+        "new_alerts": new_alerts,
+        "recent_scans": scans.recent_scans(conn),
+        "actions": active_actions(conn),
+        "heat": heat_points(conn, now),
+        "sim": sim_status or {"running": False},
+    }
