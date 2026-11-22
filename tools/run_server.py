@@ -20,6 +20,10 @@ sys.path.insert(0, str(ROOT / "server"))
 sys.path.insert(0, str(ROOT / "tools"))
 
 
+# Live pages (control room, phones) keep a connection open; without a limit Ctrl+C waits for them forever.
+QUICK_STOP = {"timeout_graceful_shutdown": 2}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--http", action="store_true", help="plain http (no certificate)")
@@ -45,14 +49,14 @@ def main():
                 print(f"   http://{ip}:{port}/setup/")
         else:
             print(f"HeritageFlow demo server (development) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
-        uvicorn.run("app.main:app", host=host, port=port, app_dir=str(ROOT / "server"))
+        uvicorn.run("app.main:app", host=host, port=port, app_dir=str(ROOT / "server"), **QUICK_STOP)
         return
     cert, key = config.CERT_DIR / "server.crt", config.CERT_DIR / "server.key"
     if not cert.exists():
         sys.exit("No certificate yet. Run:  .venv\\Scripts\\python tools\\make_certs.py")
     print(f"HeritageFlow demo server on https://0.0.0.0:{port}  (Ctrl+C to stop)")
     uvicorn.run("app.main:app", host=config.HOST, port=port, ssl_certfile=str(cert), ssl_keyfile=str(key),
-                app_dir=str(ROOT / "server"))
+                app_dir=str(ROOT / "server"), **QUICK_STOP)
 
 
 if __name__ == "__main__":

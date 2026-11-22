@@ -91,6 +91,15 @@ def validate_site(data: dict) -> None:
     for x, y in points:
         if not (0 <= x <= 1 and 0 <= y <= 1):
             errors.append(f"coordinate ({x}, {y}) outside 0-1")
+    if "paths" in data:
+        nodes = data["paths"]["nodes"]
+        for a, b in data["paths"]["edges"]:
+            if a not in nodes or b not in nodes:
+                errors.append(f"path {a}-{b} uses an unknown junction")
+        for kind in ("monuments", "gates", "places"):
+            for o in data[kind]:
+                if o.get("node") and o["node"] not in nodes:
+                    errors.append(f"{o['id']} joins unknown junction {o['node']}")
     if errors:
         raise SiteDataError("; ".join(errors))
 
@@ -113,7 +122,10 @@ def load_site(conn: sqlite3.Connection, site_file: Path | None = None) -> dict:
     """Load site content from the JSON file. Operational data (tickets, scans...) is untouched."""
     data = json.loads(Path(site_file or config.SITE_FILE).read_text(encoding="utf-8"))
     validate_site(data)
-    site = data["site"]
+    site = dict(data["site"])
+    if "paths" in data:   # walkway network, plus which junction each monument/gate/facility joins it at
+        site["paths"] = dict(data["paths"], attach={o["id"]: o["node"] for kind in ("monuments", "gates", "places")
+                                                    for o in data[kind] if o.get("node")})
     with conn:
         _upsert(conn, "site", ["id", "name", "data_json"], [(site["id"], site["name"], json.dumps(site))])
         _upsert(conn, "zones", ["id", "name", "capacity", "description", "polygon_json"],
@@ -145,11 +157,19 @@ def site_bundle(conn: sqlite3.Connection) -> dict:
     for z in zones:
         z.pop("polygon_json")
     gates = [dict(r) | {"directions": r["directions"].split(",")} for r in conn.execute("SELECT * FROM gates ORDER BY id")]
-    return {
+    paths = site.pop("paths", None)
+    attach = paths.pop("attach", {}) if paths else {}
+    bundle = {
         "site": site,
         "zones": zones,
         "gates": gates,
         "scanners": [dict(r) for r in conn.execute("SELECT id, gate_id, label FROM scanners ORDER BY id")],
         "monuments": [dict(r) for r in conn.execute("SELECT * FROM monuments ORDER BY id")],
         "places": [dict(r) | {"inside_site": bool(r["inside_site"])} for r in conn.execute("SELECT * FROM places ORDER BY id")],
+        "paths": paths,
     }
+    for kind in ("gates", "monuments", "places"):
+        for o in bundle[kind]:
+            if o["id"] in attach:
+                o["node"] = attach[o["id"]]
+    return bundle

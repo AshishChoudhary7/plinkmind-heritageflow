@@ -70,6 +70,10 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
 .gate-mark circle { fill: var(--teal); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .gate-mark text { fill: #fff; font-size: 12px; font-weight: 600; paint-order: stroke; stroke: #0d1628; stroke-width: 3px; }
 
+.phone-mark circle { fill: var(--gold); stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.phone-mark circle.pulse { fill: #e0a45855; stroke: none; animation: ping 1.6s ease-out infinite; transform-origin: center; transform-box: fill-box; }
+.phone-mark text { fill: #fff; font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #0d1628; stroke-width: 3px; }
+@keyframes ping { from { transform: scale(.6); opacity: 1; } to { transform: scale(2.2); opacity: 0; } }
 .zones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
 .zone-card { background: var(--panel2); border-radius: 12px; padding: 12px 14px; border-left: 5px solid var(--green);
   transition: border-color .8s; }

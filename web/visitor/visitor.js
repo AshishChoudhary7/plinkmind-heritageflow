@@ -1,3 +1,5 @@
+import { places, planRoute } from "./route.js";
+
 // DemoFort visitor app. Works on the site Wi-Fi with no internet, and keeps working if the Wi-Fi drops:
 // the site content, images and the ticket are saved on the phone.
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -20,7 +22,8 @@ let explore = store.get("explore");
 let plaqueNote = null;         // set when the app was opened from a monument plaque QR
 let online = false;
 let picking = false;           // "I'm here" mode on the map
-let routeTo = null;            // monument or zone to draw a line to
+// directions: from/to are place keys ("m:M03", "gate:G1", "z:C"...) or "here"; mode is map overview or visual guide
+const dir = { from: store.get("here") ? "here" : "gate:G1", to: null, avoid: true, mode: "overview", step: 0 };
 
 function setOnline(v) {
   online = v;
@@ -143,8 +146,53 @@ function exploreSection() {
     <div class="list">${explore.listings.map((l) => `
       <div class="row listing"><span class="licon">${LISTING_ICON[l.category] || "📍"}</span><div><b>${esc(l.name)}</b>
         <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span><br>
-        <span class="badge">${esc(l.craft)}</span>
-        <span class="badge ${l.verified ? "ver" : "demo"}">${l.verified ? "✓ Verified" : "Demo listing · not yet verified"}</span></div></div>`).join("")}</div>`;
+        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>`;
+}
+
+// ------------------------------------------------------------------ directions drawing
+function routeLayer(r, W, H) {
+  const pts = r.path.map((p) => `${(p.x * W).toFixed(1)},${(p.y * H).toFixed(1)}`).join(" ");
+  const active = dir.mode === "visual" ? r.steps[dir.step] : null;
+  let highlight = "";
+  if (active && active.to) {
+    const i0 = r.path.findIndex((p) => p.id === active.node.id), i1 = r.path.findIndex((p) => p.id === active.to.id);
+    const seg = r.path.slice(i0, i1 + 1).map((p) => `${p.x * W},${p.y * H}`).join(" ");
+    highlight = `<polyline points="${seg}" fill="none" stroke="#2ba8b5" stroke-width="10" stroke-linecap="round"
+      stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  }
+  const marks = r.steps.map((s, i) => {
+    const x = s.node.x * W, y = s.node.y * H;
+    if (i === 0) return `<g transform="translate(${x},${y})"><circle r="22" fill="#2ba8b5" stroke="#fff" stroke-width="3"
+      vector-effect="non-scaling-stroke"/><text text-anchor="middle" dy="8" class="rt">A</text></g>`;
+    if (i === r.steps.length - 1) return `<g transform="translate(${x},${y})"><circle r="24" fill="#d9534f" stroke="#fff"
+      stroke-width="3" vector-effect="non-scaling-stroke"/><text text-anchor="middle" dy="8" class="rt">B</text></g>`;
+    const on = active === s;
+    return `<g transform="translate(${x},${y})"><circle r="${on ? 22 : 17}" fill="${on ? "#2ba8b5" : "#e0a458"}" stroke="#14213d"
+      stroke-width="2" vector-effect="non-scaling-stroke"/><text text-anchor="middle" dy="7" class="rt" fill="#14213d">${i + 1}</text></g>`;
+  }).join("");
+  return `<polyline points="${pts}" fill="none" stroke="#14213d" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"
+      vector-effect="non-scaling-stroke" opacity=".55"/>
+    <polyline points="${pts}" fill="none" stroke="#e0a458" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"
+      stroke-dasharray="2 10" vector-effect="non-scaling-stroke" class="route-dash"/>${highlight}${marks}`;
+}
+
+const ARROW = { start: "⬆", straight: "⬆", left: "⬅", right: "➡", "left-sharp": "↙", "right-sharp": "↘", back: "↩", arrive: "🏁" };
+
+function visualStep(r) {
+  const s = r.steps[dir.step], n = r.steps.length;
+  // a photo of the landmark at this step, or a close-up of the map around this point
+  const pic = s.landmark
+    ? `<img src="${esc(s.landmark.image)}" alt="${esc(s.landmark.title)}"><span class="pic-cap">${esc(s.landmark.title)}</span>`
+    : `<div class="map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>
+       <span class="pic-cap">${esc(s.node.name || "")}</span>`;
+  return `<div class="vstep">
+    <div class="vpic">${pic}<span class="arrow">${ARROW[s.kind] || "⬆"}</span></div>
+    <div class="vtext"><span class="small muted">Step ${dir.step + 1} of ${n}</span>
+      <p>${esc(s.text)}</p>
+      ${s.passes ? `<p class="small">You'll pass the <b>${esc(s.passes.title)}</b> on the way.</p>` : ""}
+      ${s.metres ? `<p class="small muted">Walk about ${Math.round(s.metres)} m</p>` : ""}
+      <div class="vnav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
+        <button class="gold" id="stepNext" ${dir.step === n - 1 ? "disabled" : ""}>Next ›</button></div></div></div>`;
 }
 
 function crowdMap() {
@@ -210,7 +258,17 @@ const screens = {
     const m = site.site.map;
     const W = 1000, H = Math.round(1000 * m.height / m.width);
     const here = store.get("here");
-    const target = routeTo;
+    const all = places(site);
+    const fromPlace = dir.from === "here" ? null : all.find((p) => p.key === dir.from) || all[0];
+    const toPlace = all.find((p) => p.key === dir.to);
+    const levels = Object.fromEntries((crowd?.zones || []).map((z) => [z.id, z.level]));
+    const r = toPlace ? planRoute(site, fromPlace || all[0], toPlace,
+      { levels, avoid: dir.avoid, fromPoint: dir.from === "here" && here ? here : null }) : null;
+    if (r) dir.step = Math.min(dir.step, r.steps.length - 1);
+    const opt = (p, sel) => `<option value="${esc(p.key)}" ${p.key === sel ? "selected" : ""}>${esc(p.label)}</option>`;
+    const grouped = (sel) => ["Gates", "Monuments", "Facilities", "Zones"].map((g) =>
+      `<optgroup label="${g}">${all.filter((p) => p.group === g).map((p) => opt(p, sel)).join("")}</optgroup>`).join("");
+    const routeSvg = r ? routeLayer(r, W, H) : "";
     const zonePolys = site.zones.map((z) => {
       const lv = levelOf(z.id) || "green";
       const col = { green: "#3baa6a", amber: "#e8a93a", red: "#d9534f" }[lv];
@@ -223,20 +281,31 @@ const screens = {
     const facilities = site.places.filter((p) => p.inside_site && p.x != null).map((p) => `
       <g class="mk" transform="translate(${p.x * W},${p.y * H})"><circle r="16" fill="#2ba8b5"/>
         <text text-anchor="middle" dy="7" style="font-size:18px">i</text></g>`).join("");
-    const line = here && target ? `<line x1="${here.x * W}" y1="${here.y * H}" x2="${target.x * W}" y2="${target.y * H}"
-        stroke="#e0a458" stroke-width="5" stroke-dasharray="14 10" stroke-linecap="round" vector-effect="non-scaling-stroke"/>` : "";
     const me = here ? `<g transform="translate(${here.x * W},${here.y * H})"><circle r="40" fill="#2ba8b555"/>
         <circle r="17" fill="#2ba8b5" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></g>` : "";
     return `<h2>Map &amp; Guide</h2>
+      <div class="card dir-card">
+        <div class="dir-row"><label>From<select id="dirFrom">
+          ${here ? `<option value="here" ${dir.from === "here" ? "selected" : ""}>📍 My position${here.sim ? " (simulated)" : ""}</option>` : ""}
+          ${grouped(dir.from)}</select></label>
+        <label>To<select id="dirTo"><option value="">Choose where to go…</option>${grouped(dir.to)}</select></label></div>
+        <label class="avoid"><input type="checkbox" id="dirAvoid" ${dir.avoid ? "checked" : ""}> Avoid crowded areas</label>
+        ${r ? `<div class="seg"><button class="${dir.mode === "overview" ? "on" : ""}" data-mode="overview">🗺 Map overview</button>
+          <button class="${dir.mode === "visual" ? "on" : ""}" data-mode="visual">👣 Visual guide</button></div>` : ""}
+      </div>
+      ${r ? `<div class="route-sum"><b>${r.minutes} min walk</b> · about ${r.metres} m · ${r.steps.length} steps
+        ${r.crowdedZones.length ? `<br><span class="warn-txt">Passes crowded Zone ${r.crowdedZones.join(", ")}. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
+        <button class="link" id="clearRoute">Clear</button></div>` : ""}
       <div class="map ${picking ? "picking" : ""}" id="theMap">
         <img src="${esc(m.image)}" alt="Map of DemoFort">
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${line}${facilities}${mons}${me}</svg>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${facilities}${routeSvg}${mons}${me}</svg>
       </div>
+      ${r && dir.mode === "visual" ? visualStep(r) : ""}
+      ${r && dir.mode === "overview" ? `<ol class="steps">${r.steps.map((s, i) => `
+        <li><span class="sn">${i + 1}</span><span>${esc(s.text)}${s.metres ? ` <span class="muted">· ${Math.round(s.metres)} m</span>` : ""}</span></li>`).join("")}</ol>` : ""}
       <div class="map-tools">
         <button class="${picking ? "gold" : "ghost"}" id="imHere">${picking ? "Tap where you are…" : "📍 I'm here"}</button>
-        ${target ? `<button class="ghost" id="clearRoute">Clear route</button>` : ""}
       </div>
-      ${target ? `<p class="small">Route line to <b>${esc(target.label)}</b>${here ? "" : ". Tap “I'm here” first."}</p>` : ""}
       <p class="small muted">Dark circles are monuments, blue circles are facilities. Zone colours show how busy each area is.</p>
       <div class="list">${site.monuments.map((mo, i) => `
         <a class="row" href="#/monument/${mo.id}"><span class="num">${i + 1}</span><div><b>${esc(mo.title)}</b><br>
@@ -256,7 +325,7 @@ const screens = {
         ${lv ? `<span class="chip lvl ${lv}">${LEVEL_WORD[lv]} now</span>` : ""}</div>
       <p class="muted">${esc(m.summary)}</p>
       <div class="audio"><button class="gold" id="listen">▶ Listen</button>
-        <button class="ghost" data-route="${m.id}">Show on map</button></div>
+        <button class="ghost" data-route="${m.id}">Directions here</button></div>
       <p class="story">${esc(m.story)}</p>`;
   },
 
@@ -368,12 +437,33 @@ async function refreshTicket() {
   } catch { /* offline */ }
 }
 
+// Inside the fort (ticket scanned in), the demo server walks this visitor around; show that position on the map.
+let walkTick = 0;
+async function followMyWalk() {
+  const t = store.get("ticket");
+  if (!t || !site) return;
+  if (++walkTick % 3 === 0 && currentTab() !== "ticket") await refreshTicket();   // notice entry/exit scans
+  if (store.get("ticket")?.status !== "inside") return;
+  try {
+    const p = await api(`/api/visitors/${visitorId()}/position`);
+    store.set("here", { x: p.x, y: p.y, sim: true, at: Date.now() });
+    if (dir.from !== "here" && !dir.to) dir.from = "here";
+    if (currentTab() === "map" && !picking) render();
+  } catch { /* not walking yet */ }
+}
+
 function listen(m) {
   if (!("speechSynthesis" in window)) { toast("Audio isn't available on this phone."); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(`${m.title}. ${m.story}`);
   u.lang = "en-IN"; u.rate = 0.95;
   speechSynthesis.speak(u);
+}
+
+function setDestination(key) {
+  dir.to = key; dir.step = 0;
+  if (store.get("here")) dir.from = "here";
+  if (currentTab() === "map") render(); else location.hash = "#/map";
 }
 
 function zoneCentre(id) {
@@ -395,13 +485,17 @@ document.addEventListener("click", async (e) => {
   } else if (el.id === "getTicket") getTicket();
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
-  else if (el.id === "clearRoute") { routeTo = null; render(); }
-  else if (el.dataset.route) { const m = monument(el.dataset.route); routeTo = { x: m.x, y: m.y, label: m.title }; location.hash = "#/map"; }
-  else if (el.dataset.goZone) { routeTo = zoneCentre(el.dataset.goZone); location.hash = "#/map"; if (currentTab() === "map") render(); }
+  else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
+  else if (el.dataset.mode) { dir.mode = el.dataset.mode; dir.step = 0; render(); }
+  else if (el.id === "stepNext") { dir.step++; render(); }
+  else if (el.id === "stepPrev") { dir.step = Math.max(0, dir.step - 1); render(); }
+  else if (el.dataset.route) { setDestination("m:" + el.dataset.route); }
+  else if (el.dataset.goZone) { setDestination("z:" + el.dataset.goZone); }
   else if (el.id === "theMap" && picking) {
     const box = el.getBoundingClientRect();
     const x = (e.clientX - box.left) / box.width, y = (e.clientY - box.top) / box.height;
     picking = false;
+    dir.from = "here";
     const zone = await sendPosition(+x.toFixed(4), +y.toFixed(4));
     render();
     toast(store.get("locOptIn", false) ? (zone ? `Got it: you're in Zone ${zone}.` : "Position saved.") :
@@ -410,6 +504,9 @@ document.addEventListener("click", async (e) => {
 });
 
 document.addEventListener("change", async (e) => {
+  if (e.target.id === "dirFrom") { dir.from = e.target.value; dir.step = 0; render(); return; }
+  if (e.target.id === "dirTo") { dir.to = e.target.value || null; dir.step = 0; render(); return; }
+  if (e.target.id === "dirAvoid") { dir.avoid = e.target.checked; dir.step = 0; render(); return; }
   if (e.target.id === "locToggle") {
     store.set("locOptIn", e.target.checked);
     try { await api(`/api/visitors/${visitorId()}`, { method: "PATCH", body: { location_opt_in: e.target.checked } }); }
@@ -457,4 +554,5 @@ window.addEventListener("hashchange", async () => {
     handlePlaque();
   }
   setInterval(() => { if (currentTab() === "ticket") refreshTicket(); }, 5000);
+  setInterval(followMyWalk, 4000);
 })();

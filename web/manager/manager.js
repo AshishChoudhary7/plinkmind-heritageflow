@@ -47,7 +47,7 @@ function setupMap() {
               <text id="zl-${z.id}" text-anchor="middle" dy="5">Zone ${z.id} · 0%</text></g>`;
   }).join("") + site.gates.map((g) => `
       <g class="gate-mark" transform="translate(${(g.x * mapW).toFixed(0)},${(g.y * mapH).toFixed(0)})">
-        <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("");
+        <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("") + `<g id="phonesLayer"></g>`;
   $("recZone").innerHTML = site.zones.map((z) => `<option value="${z.id}">Zone ${z.id} · ${esc(z.name)}</option>`).join("");
   new ResizeObserver(() => last && drawHeat(last.heat)).observe($("map"));
 }
@@ -131,6 +131,12 @@ function render(s) {
       <div class="bar"><div style="width:${Math.min(100, z.pct)}%;background:${COLORS[z.level]}"></div></div>
       <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>
     </div>`).join(""));
+
+  // real phones on their (simulated) walk, shown so a live demo visitor is easy to spot
+  $("phonesLayer").innerHTML = (s.phones || []).map((p) => `
+    <g class="phone-mark" transform="translate(${(p.x * mapW).toFixed(1)},${(p.y * mapH).toFixed(1)})">
+      <circle r="16" class="pulse"></circle><circle r="9"></circle>
+      <text x="14" y="-10">📱 ${esc(p.id)}${p.heading_to ? " → " + esc(p.heading_to) : ""}</text></g>`).join("");
 
   renderAlerts(s);
   renderActions(s);

@@ -26,7 +26,7 @@ async def _monitor_loop(app: FastAPI):
     while True:
         try:
             now = db.local_now()
-            snap = crowd.dashboard(app.state.db, app.state.site, now, app.state.sim.status())
+            snap = _snapshot(now, update=True)
             app.state.broker.publish("snapshot", snap)
             for a in snap["new_alerts"]:
                 app.state.broker.publish("alert", a)
@@ -41,10 +41,18 @@ async def _monitor_loop(app: FastAPI):
         await asyncio.sleep(SNAPSHOT_EVERY)
 
 
+def _snapshot(now, update: bool = False) -> dict:
+    snap = crowd.dashboard(app.state.db, app.state.site, now, app.state.sim.status(), update=update)
+    snap["phones"] = app.state.sim.phone_markers()
+    return snap
+
+
 async def _sim_loop(app: FastAPI):
     while True:
         try:
-            app.state.sim.tick(db.local_now(), 1.0)
+            now = db.local_now()
+            app.state.sim.tick(now, 1.0)
+            app.state.sim.tick_phones(now, 1.0)        # real phones walk even when the crowd simulation is paused
         except Exception:
             log.exception("simulator")
         await asyncio.sleep(1.0)
@@ -324,7 +332,30 @@ async def scan(body: ScanIn):
     except scans.ScanError as e:
         raise HTTPException(400, str(e))
     _publish("scan", r)
+    _after_scan(r)
     return r
+
+
+def _after_scan(r: dict) -> None:
+    """A real phone came in (or left): start (or stop) its simulated walk around the fort."""
+    if r["result"] != "accepted" or not r.get("ticket_id"):
+        return
+    row = _conn().execute("SELECT visitor_id, source FROM tickets WHERE id = ?", (r["ticket_id"],)).fetchone()
+    if not row or row["source"] != "real" or not row["visitor_id"]:
+        return
+    if r["direction"] == "entry":
+        app.state.sim.add_phone(row["visitor_id"])
+    else:
+        app.state.sim.remove_phone(row["visitor_id"])
+
+
+@app.get("/api/visitors/{visitor_id}/position")
+async def visitor_position(visitor_id: str):
+    """Where this phone is on the fort map (simulated walk in the demo)."""
+    pos = app.state.sim.phone_position(visitor_id)
+    if not pos:
+        raise HTTPException(404, "not walking inside the fort")
+    return pos | {"simulated": True}
 
 
 @app.post("/api/scans/batch")
@@ -342,6 +373,7 @@ async def scan_batch(body: ScanBatchIn):
         raise HTTPException(400, str(e))
     for r in results:
         _publish("scan", r)
+        _after_scan(r)
     return {"results": results}
 
 
@@ -368,7 +400,7 @@ async def occupancy():
 @app.get("/api/dashboard")
 async def dashboard():
     """One snapshot of everything (the stream below sends the same thing every 2 s)."""
-    return crowd.dashboard(_conn(), app.state.site, db.local_now(), app.state.sim.status(), update=False)
+    return _snapshot(db.local_now())
 
 
 def _sse(request: Request, broker: Broker, first_event: str, first_data) -> StreamingResponse:
@@ -393,7 +425,7 @@ def _sse(request: Request, broker: Broker, first_event: str, first_data) -> Stre
 @app.get("/api/stream/manager")
 async def stream_manager(request: Request):
     """Server-Sent Events: 'snapshot' every 2 s, plus 'scan' and 'alert' as they happen."""
-    first = crowd.dashboard(_conn(), app.state.site, db.local_now(), app.state.sim.status(), update=False)
+    first = _snapshot(db.local_now())
     return _sse(request, app.state.broker, "snapshot", first)
 
 

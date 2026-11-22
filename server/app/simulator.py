@@ -57,6 +57,47 @@ class Simulator:
         self.offline_scanner: str | None = None
         self.offline_until = 0.0
         self.offline_queue: list[dict] = []
+        self.phones: dict = {}            # real visitors' simulated walks, by visitor id
+
+    # ------------------------------------------------------------ real phones (simulated walks)
+    def add_phone(self, vid: str) -> None:
+        from .walkers import Walker
+        row = self.conn.execute("SELECT location_opt_in FROM visitors WHERE id = ?", (vid,)).fetchone()
+        if row is not None and self.site.get("paths") and vid not in self.phones:
+            self.phones[vid] = Walker(vid, self.site, self.rng, bool(row["location_opt_in"]))
+
+    def remove_phone(self, vid: str) -> None:
+        self.phones.pop(vid, None)
+
+    def phone_position(self, vid: str) -> dict | None:
+        w = self.phones.get(vid)
+        return w.position() if w else None
+
+    def phone_markers(self) -> list[dict]:
+        """Real phones for the control room map: only visitors who agreed to share their location."""
+        return [w.position() | {"id": vid[-4:]} for vid, w in self.phones.items() if w.opted_in]
+
+    def tick_phones(self, now: datetime, dt: float = 1.0) -> None:
+        from .walkers import PING_EVERY
+        if not self.phones:
+            return
+        at = now.isoformat(timespec="seconds")
+        opt = {r["id"]: r["location_opt_in"] for r in self.conn.execute(
+            f"SELECT id, location_opt_in FROM visitors WHERE id IN ({','.join('?' * len(self.phones))})",
+            list(self.phones))}
+        with self.conn:
+            for vid, w in list(self.phones.items()):
+                if vid not in opt:                      # visitor deleted their data
+                    del self.phones[vid]
+                    continue
+                w.opted_in = bool(opt[vid])
+                w.step(dt)
+                w.next_ping -= dt
+                if w.opted_in and w.next_ping <= 0:
+                    zone = crowd.zone_of(w.x, w.y, self.site["zones"])
+                    self.conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,'sim',?)",
+                                      (vid, zone, round(w.x, 4), round(w.y, 4), at))
+                    w.next_ping = PING_EVERY
 
     # ------------------------------------------------------------ control
     def status(self) -> dict:
@@ -83,6 +124,7 @@ class Simulator:
     def reset(self) -> None:
         self.running = False
         self.visitors.clear()
+        self.phones.clear()
         self.offline_scanner, self.offline_queue = None, []
         self.scenario, self.params = "normal", SCENARIOS["normal"]
 

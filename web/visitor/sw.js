@@ -2,7 +2,7 @@
 // Everything: ask the site server first (always the latest version), save a copy,
 // and use the saved copy only when the server can't be reached.
 const CACHE = "demofort-v2";
-const SHELL = ["/visitor/", "/visitor/index.html", "/visitor/visitor.css", "/visitor/visitor.js",
+const SHELL = ["/visitor/", "/visitor/index.html", "/visitor/visitor.css", "/visitor/visitor.js", "/visitor/route.js",
   "/visitor/icon.svg", "/visitor/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
