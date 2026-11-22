@@ -9,6 +9,13 @@ CERT_DIR = ROOT / "certs"
 
 SITE_FILE = Path(os.environ.get("HF_SITE_FILE", DATA_DIR / "demo_fort.json"))
 DB_PATH = os.environ.get("HF_DB", str(DATA_DIR / "heritageflow.db"))
+# Ticket signing key. Empty string = a temporary key in memory (tests).
+_key = os.environ.get("HF_KEY", str(DATA_DIR / "keys" / "ticket_signing.pem"))
+KEY_PATH = Path(_key) if _key else None
 
 HOST = os.environ.get("HF_HOST", "0.0.0.0")
 PORT = int(os.environ.get("HF_PORT", "8443"))
+
+# Background loops (live dashboard updates, alerts, simulator). Off in tests.
+BACKGROUND = os.environ.get("HF_BACKGROUND", "1") != "0"
+SIM_AUTOSTART = os.environ.get("HF_SIM_AUTOSTART", "0") == "1"

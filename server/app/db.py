@@ -9,8 +9,20 @@ from . import config
 SCHEMA = Path(__file__).with_name("schema.sql")
 
 
+def local_now() -> datetime:
+    """Site time: the laptop's local time zone (the demo runs on site)."""
+    return datetime.now().astimezone().replace(microsecond=0)
+
+
+def iso(t: datetime) -> str:
+    return t.isoformat(timespec="seconds")
+
+
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return iso(local_now())
+
+
+OPERATIONAL_TABLES = ("pings", "scans", "tickets", "visitors", "alerts", "staff_actions", "deletion_log")
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
@@ -18,12 +30,27 @@ def connect(path: str | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")   # survives a sudden power cut better
+    conn.execute("PRAGMA synchronous = NORMAL")
     return conn
 
 
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    # small migrations for databases made by an earlier build step
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(alerts)")}
+    for col in ("ref", "resolved_at"):
+        if col not in cols:
+            conn.execute(f"ALTER TABLE alerts ADD COLUMN {col} TEXT")
     conn.commit()
+
+
+def reset_operational(conn: sqlite3.Connection) -> None:
+    """Wipe visitors, tickets, scans, pings, alerts and actions. Site content stays."""
+    with conn:
+        for table in OPERATIONAL_TABLES:
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("UPDATE scanners SET last_seen_at = NULL")
+        conn.execute("INSERT INTO audit_log (at, actor, action) VALUES (?, 'demo', 'reset')", (now(),))
 
 
 class SiteDataError(ValueError):

@@ -4,6 +4,8 @@ __pycache__/
 *.pyc
 # private keys and machine-specific certificates
 certs/
+# ticket signing key (private)
+data/keys/
 # local database (rebuilt from data/demo_fort.json)
 data/*.db
 data/*.db-wal

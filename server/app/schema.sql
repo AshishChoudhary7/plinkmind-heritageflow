@@ -103,7 +103,9 @@ CREATE TABLE IF NOT EXISTS alerts (
     kind          TEXT NOT NULL,                -- 'zone_red', 'zone_amber', 'gate_offline', ...
     message       TEXT NOT NULL,
     created_at    TEXT NOT NULL,
-    acknowledged_at TEXT
+    acknowledged_at TEXT,
+    ref           TEXT,                         -- what it is about, e.g. 'A' or 'SC2'
+    resolved_at   TEXT                          -- set automatically when the problem clears
 );
 
 CREATE TABLE IF NOT EXISTS staff_actions (
