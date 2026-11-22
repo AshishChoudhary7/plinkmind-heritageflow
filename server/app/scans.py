@@ -101,6 +101,7 @@ def scanner_status(conn, now: datetime, today: str) -> list[dict]:
 
 def occupancy(conn, today: str) -> dict:
     inside = conn.execute("SELECT COUNT(*) FROM tickets WHERE status = 'inside'").fetchone()[0]
+    inside_real = conn.execute("SELECT COUNT(*) FROM tickets WHERE status = 'inside' AND source = 'real'").fetchone()[0]
     row = conn.execute("""
         SELECT
           SUM(result='accepted' AND direction='entry') AS entries,
@@ -110,7 +111,7 @@ def occupancy(conn, today: str) -> dict:
     reasons = {r["reason"]: r["n"] for r in conn.execute(
         "SELECT reason, COUNT(*) n FROM scans WHERE result='rejected' AND substr(scanned_at,1,10)=? GROUP BY reason",
         (today,))}
-    return {"inside_now": inside, "entries_today": row["entries"] or 0, "exits_today": row["exits"] or 0,
+    return {"inside_now": inside, "inside_real": inside_real, "entries_today": row["entries"] or 0, "exits_today": row["exits"] or 0,
             "rejected_today": row["rejected"] or 0,
             "rejected_by_reason": {r: reasons.get(r, 0) for r in MESSAGES}}
 

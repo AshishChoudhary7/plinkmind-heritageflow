@@ -97,6 +97,12 @@ async def site():
     return db.site_bundle(_conn())
 
 
+@app.get("/api/explore")
+async def explore():
+    """'Before you arrive' guide for the district: ODOP product, GI crafts, artisan shops (demo data)."""
+    return json.loads((config.DATA_DIR / "explore_jaipur.json").read_text(encoding="utf-8"))
+
+
 # ---------------------------------------------------------------- visitors and tickets
 class VisitorIn(BaseModel):
     id: str = Field(description="random ID made on the phone; no personal data")
@@ -204,13 +210,47 @@ async def ping(body: PingIn):
     return {"zone": zone}
 
 
+def _lan_ip() -> str | None:
+    """The laptop's address on the Wi-Fi: HF_PUBLIC_HOST if set, else the address of the main network route."""
+    import os
+    import socket
+    if os.environ.get("HF_PUBLIC_HOST"):
+        return os.environ["HF_PUBLIC_HOST"]
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))        # nothing is sent; this just asks which network card would be used
+        ip = s.getsockname()[0]
+        return None if ip.startswith(("127.", "0.")) else ip
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
+def _public_base(request: Request) -> str:
+    """Address phones should use. A page opened as 'localhost' on the laptop must not put 'localhost' in QR codes."""
+    host = request.url.hostname or ""
+    port = request.url.port
+    if host in ("localhost", "127.0.0.1", "::1") and (ip := _lan_ip()):
+        host = ip
+    return f"{request.url.scheme}://{host}{':' + str(port) if port else ''}"
+
+
+def _plaque_url(request: Request, monument_id: str) -> str:
+    return f"{_public_base(request)}/visitor/?plaque={monument_id}#/monument/{monument_id}"
+
+
 @app.get("/api/monuments/{monument_id}/plaque.svg")
 async def monument_plaque(monument_id: str, request: Request):
     """QR for the printed plaque next to a monument: opens its story in the visitor app."""
     if not _conn().execute("SELECT 1 FROM monuments WHERE id = ?", (monument_id,)).fetchone():
         raise HTTPException(404, "unknown monument")
-    base = str(request.base_url).rstrip("/")
-    return _qr_svg(f"{base}/visitor/?plaque={monument_id}#/monument/{monument_id}")
+    return _qr_svg(_plaque_url(request, monument_id))
+
+
+@app.get("/api/monuments/{monument_id}/plaque-url")
+async def monument_plaque_url(monument_id: str, request: Request):
+    return {"url": _plaque_url(request, monument_id)}
 
 
 @app.get("/api/link-qr.svg")
@@ -218,7 +258,7 @@ async def link_qr(request: Request, path: str = "/visitor/"):
     """QR that opens one of the demo apps on this server (for posters and the setup page)."""
     if not path.startswith("/") or len(path) > 200:
         raise HTTPException(400, "path must start with /")
-    return _qr_svg(str(request.base_url).rstrip("/") + path)
+    return _qr_svg(_public_base(request) + path)
 
 
 @app.get("/api/server-addresses")
@@ -233,7 +273,8 @@ async def server_addresses(request: Request):
         pass
     ips = sorted(ip for ip in ips if not ip.startswith(("127.", "169.254.")))
     port = request.url.port
-    return {"addresses": [f"{request.url.scheme}://{ip}{':' + str(port) if port else ''}" for ip in ips]}
+    return {"addresses": [f"{request.url.scheme}://{ip}{':' + str(port) if port else ''}" for ip in ips],
+            "qr_base": _public_base(request)}
 
 
 @app.get("/setup/ca.crt")

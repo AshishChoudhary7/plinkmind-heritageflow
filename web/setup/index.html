@@ -20,8 +20,8 @@
 <header class="bar"><h1>HeritageFlow XR &middot; Phone setup</h1></header>
 <main>
   <section class="card noprint" id="localWarn" hidden style="border-color:var(--amber)">
-    <b>Open this page with the laptop's Wi-Fi address</b>, not <code>localhost</code>: the QR codes below use the address
-    in your browser bar, and phones can't reach “localhost”. Try:
+    You opened this page as <code>localhost</code>. The QR codes below automatically use the laptop's Wi-Fi address
+    <code id="qrBase"></code> so phones can open them. If phones can't, try another address:
     <div id="addrList" style="margin-top:8px"></div>
   </section>
 
@@ -75,6 +75,7 @@
   if (["localhost", "127.0.0.1"].includes(location.hostname)) {
     document.getElementById("localWarn").hidden = false;
     fetch("/api/server-addresses").then((r) => r.json()).then((d) => {
+      document.getElementById("qrBase").textContent = d.qr_base;
       document.getElementById("addrList").innerHTML = d.addresses.length
         ? d.addresses.map((a) => `<a class="btn" style="margin:4px 6px 0 0" href="${a}/setup/">${a}/setup/</a>`).join("")
         : "No network address found: is the laptop on Wi-Fi?";
@@ -87,10 +88,13 @@
   document.getElementById("copy").onclick = () => navigator.clipboard?.writeText(location.origin)
     .then(() => { document.getElementById("copy").textContent = "Copied"; })
     .catch(() => { document.getElementById("copy").textContent = "Copy by hand"; });
-  fetch("/api/site").then((r) => r.json()).then((s) => {
+  fetch("/api/site").then((r) => r.json()).then(async (s) => {
+    const urls = await Promise.all(s.monuments.map((m) =>
+      fetch(`/api/monuments/${m.id}/plaque-url`).then((r) => r.json()).then((d) => d.url)));
     document.getElementById("plaques").innerHTML = s.monuments.map((m, i) =>
       `<div class="qr"><img src="/api/monuments/${m.id}/plaque.svg" alt=""><b>${i + 1}. ${m.title}</b><br>
-       <span class="muted">Zone ${m.zone_id}</span></div>`).join("");
+       <span class="muted">Zone ${m.zone_id}</span><br>
+       <a class="noprint" href="${urls[i]}" style="font-size:11px;word-break:break-all">${urls[i]}</a></div>`).join("");
   });
 </script>
 </body>

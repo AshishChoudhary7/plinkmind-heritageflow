@@ -101,7 +101,8 @@ function render(s) {
   const pct = Math.min(100, 100 * o.inside_now / s.site_capacity);
   $("kInsideBar").style.width = pct + "%";
   $("kInsideBar").style.background = pct >= 80 ? COLORS.red : pct >= 60 ? COLORS.amber : COLORS.green;
-  $("kInsideSub").textContent = `${pct.toFixed(0)}% of ${fmt(s.site_capacity)} site capacity`;
+  $("kInsideSub").textContent = `${pct.toFixed(0)}% of ${fmt(s.site_capacity)} site capacity` +
+    (o.inside_real ? ` · ${fmt(o.inside_real)} real phone${o.inside_real > 1 ? "s" : ""}` : "");
   $("kEntered").textContent = fmt(o.entries_today);
   $("kLeft").textContent = fmt(o.exits_today);
   $("kRejected").textContent = fmt(o.rejected_today);
@@ -185,7 +186,7 @@ function renderGates(s) {
 
 function renderScans(list) {
   setHTML("scans", list.length ? list.map((x) => `
-    <li><span>${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
+    <li${x.source === "real" ? ' class="real"' : ""}><span>${x.source === "real" ? "📱 " : ""}${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
       <span class="${x.result === "accepted" ? "ok" : "bad"}">${x.result === "accepted" ? "Accepted" : REASONS[x.reason]}</span></li>`).join("")
     : `<li class="empty">No scans yet today.</li>`);
 }

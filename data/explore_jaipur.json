@@ -1,0 +1,38 @@
+{
+  "district": "Jaipur",
+  "state": "Rajasthan",
+  "note": "Demo content for investor showcases. Product facts come from public government sources; shop listings are examples that have NOT been verified with the businesses yet.",
+  "odop": {
+    "product": "Blue Pottery",
+    "scheme": "One District One Product (ODOP)",
+    "summary": "Jaipur's ODOP product. Glazed pottery made without clay, from quartz powder, glass and gum, painted in cobalt blue. Also GI-tagged, so only pottery made in the region can be sold as 'Blue Pottery of Jaipur'.",
+    "source": "Government ODOP product list (initial phase: Blue Pottery, Jaipur)"
+  },
+  "gi_crafts": [
+    {"name": "Blue Pottery of Jaipur", "kind": "Pottery", "summary": "Cobalt-blue glazed pottery made from quartz paste rather than clay.", "tag": "GI + ODOP"},
+    {"name": "Sanganeri Hand Block Printing", "kind": "Textile", "summary": "Fine floral prints on white backgrounds, from Sanganer near Jaipur.", "tag": "GI"},
+    {"name": "Bagru Hand Block Print", "kind": "Textile", "summary": "Earthy natural-dye prints from Bagru village in Jaipur district.", "tag": "GI"}
+  ],
+  "listings": [
+    {"id": "J01", "category": "artisan", "name": "Kripal Kumbh", "area": "Bani Park", "craft": "Blue Pottery",
+     "summary": "Small family studio and showroom where blue pottery is made on site.", "verified": false},
+    {"id": "J02", "category": "artisan", "name": "Anokhi Museum of Hand Printing", "area": "Kheri Gate, Amer", "craft": "Block printing",
+     "summary": "Museum in a restored haveli near Amber Fort, with block printers at work and visitor workshops.", "verified": false},
+    {"id": "J03", "category": "shop", "name": "Rajasthali Handicraft Emporium", "area": "MI Road, near Ajmeri Gate", "craft": "State handicrafts",
+     "summary": "Government handicraft emporium: one place to find blue pottery, textiles and crafts from across Rajasthan.", "verified": false},
+    {"id": "J04", "category": "artisan", "name": "Bagru printing village", "area": "Bagru, ~30 km from Jaipur", "craft": "Bagru Hand Block Print",
+     "summary": "Village of family printing workshops using natural dyes. Half-day trip.", "verified": false},
+    {"id": "J05", "category": "artisan", "name": "Sanganer block-print workshops", "area": "Sanganer", "craft": "Sanganeri Hand Block Printing",
+     "summary": "Printing units and small shops in the home of Sanganeri prints, near the airport.", "verified": false},
+    {"id": "J06", "category": "market", "name": "Johari Bazaar", "area": "Old City (Pink City)", "craft": "Jewellery and gems",
+     "summary": "Historic jewellers' street in the walled city.", "verified": false},
+    {"id": "J07", "category": "market", "name": "Bapu Bazaar", "area": "Old City (Pink City)", "craft": "Textiles and juttis",
+     "summary": "Busy market for printed fabric, juttis (leather shoes) and souvenirs.", "verified": false}
+  ],
+  "sources": [
+    "https://www.investindia.gov.in/one-district-one-product",
+    "https://rajras.in/odop-one-district-one-product-scheme-in-rajasthan/",
+    "https://www.india.gov.in/explore-india/odop/details/sanganeri-hand-block-printing",
+    "https://nabard.org/gi/blue-pottery-of-jaipur.aspx"
+  ]
+}

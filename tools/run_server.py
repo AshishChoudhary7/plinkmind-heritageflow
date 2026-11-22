@@ -26,7 +26,10 @@ def main():
     ap.add_argument("--lan", action="store_true", help="with --http: let phones on the Wi-Fi connect")
     ap.add_argument("--sim", action="store_true", help="start the crowd simulator immediately")
     ap.add_argument("--port", type=int)
+    ap.add_argument("--db", help="database file (default data/heritageflow.db); use another to run a second copy")
     args = ap.parse_args()
+    if args.db:
+        os.environ["HF_DB"] = str(ROOT / "data" / args.db) if not os.path.isabs(args.db) else args.db
     if args.sim:
         os.environ["HF_SIM_AUTOSTART"] = "1"
     from app import config  # noqa: E402  (after env is set)

@@ -16,6 +16,8 @@ const store = {
 
 let site = store.get("site");
 let crowd = store.get("crowd");
+let explore = store.get("explore");
+let plaqueNote = null;         // set when the app was opened from a monument plaque QR
 let online = false;
 let picking = false;           // "I'm here" mode on the map
 let routeTo = null;            // monument or zone to draw a line to
@@ -73,6 +75,7 @@ async function loadSite() {
     const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image)].filter(Boolean);
     imgs.forEach((src) => fetch(src).catch(() => {}));
   } catch { setOnline(false); }
+  try { explore = await api("/api/explore"); store.set("explore", explore); } catch { /* keep saved copy */ }
 }
 
 const monument = (id) => site.monuments.find((m) => m.id === id);
@@ -124,6 +127,44 @@ async function sendPosition(x, y, method = "im_here") {
 // ------------------------------------------------------------------ screens
 function currentTab() { return (location.hash.split("/")[1] || "home"); }
 
+const LISTING_ICON = { artisan: "🏺", shop: "🛍", market: "🏮" };
+
+function exploreSection() {
+  if (!explore) return "";
+  const o = explore.odop;
+  return `
+    <h3 style="margin-top:18px">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
+    <div class="odop"><div class="odop-tag">${esc(o.scheme)}</div>
+      <b>${esc(explore.district)}'s product: ${esc(o.product)}</b>
+      <p class="small">${esc(o.summary)}</p></div>
+    <div class="hscroll">${explore.gi_crafts.map((g) => `
+      <div class="craft"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div>`).join("")}</div>
+    <h3 style="margin-top:16px">Local artisans &amp; shops worth a visit</h3>
+    <div class="list">${explore.listings.map((l) => `
+      <div class="row listing"><span class="licon">${LISTING_ICON[l.category] || "📍"}</span><div><b>${esc(l.name)}</b>
+        <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span><br>
+        <span class="badge">${esc(l.craft)}</span>
+        <span class="badge ${l.verified ? "ver" : "demo"}">${l.verified ? "✓ Verified" : "Demo listing · not yet verified"}</span></div></div>`).join("")}</div>`;
+}
+
+function crowdMap() {
+  const m = site.site.map;
+  const W = 1000, H = Math.round(1000 * m.height / m.width);
+  const COL = { green: "#3baa6a", amber: "#e8a93a", red: "#d9534f" };
+  const shapes = site.zones.map((z) => {
+    const c = crowd?.zones?.find((x) => x.id === z.id);
+    const lv = c?.level || "green";
+    const cx = z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length * W;
+    const cy = z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length * H;
+    return `<polygon points="${z.polygon.map(([x, y]) => `${x * W},${y * H}`).join(" ")}" fill="${COL[lv]}66" stroke="${COL[lv]}"
+        stroke-width="3" vector-effect="non-scaling-stroke"/>
+      <g transform="translate(${cx},${cy})"><rect x="-95" y="-26" width="190" height="52" rx="26" fill="#14213dd9"/>
+        <text text-anchor="middle" dy="9" fill="#fff" style="font-size:28px;font-weight:700">Zone ${z.id} · ${LEVEL_WORD[lv]}</text></g>`;
+  }).join("");
+  return `<div class="map crowd-map"><img src="${esc(m.image)}" alt="Crowd map of DemoFort">
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${shapes}</svg></div>`;
+}
+
 const screens = {
   home() {
     const t = store.get("ticket");
@@ -131,6 +172,8 @@ const screens = {
     return `
       <div class="hero"><img src="${esc(site.site.map.image)}" alt="DemoFort from above">
         <div class="cap"><b>Welcome to DemoFort</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
+      ${exploreSection()}
+      <h3 style="margin-top:20px">Inside the fort</h3>
       <div class="tiles">
         <a class="tile" href="#/map"><span class="ico">🗺</span><b>Map &amp; Guide</b><small>Find monuments and facilities</small></a>
         <a class="tile" href="#/ar"><span class="ico">✨</span><b>AR / XR</b><small>See the fort restored</small></a>
@@ -204,7 +247,9 @@ const screens = {
     const m = monument(id);
     if (!m) return `<h2>Not found</h2><p>That monument isn't in this guide.</p>`;
     const lv = levelOf(m.zone_id);
-    return `
+    const note = plaqueNote && plaqueNote.id === m.id
+      ? `<div class="plaque-note">📍 <span><b>You're at the ${esc(m.title)}</b><br>${esc(plaqueNote.text)}</span></div>` : "";
+    return `${note}
       <img class="mon-img" src="${esc(m.image)}" alt="${esc(m.title)}">
       <h2 style="margin-top:14px">${esc(m.title)}</h2>
       <div class="chips"><span class="chip">Zone ${m.zone_id} · ${esc(zoneName(m.zone_id))}</span>
@@ -219,6 +264,7 @@ const screens = {
     if (!crowd) return `<h2>Crowd Info</h2><p class="muted">Waiting for crowd levels from the site…</p>`;
     return `<h2>Crowd Info</h2>
       ${crowd.entry_on_hold ? `<div class="card" style="border-color:var(--amber)"><b>Entry is paused for a few minutes</b> to keep everyone comfortable.</div>` : ""}
+      ${crowdMap()}
       ${crowd.zones.map((z) => `
         <div class="zone-row ${z.level}"><span class="z">${z.id}</span>
           <div class="info"><b>${esc(z.name)}</b><br><span class="lvl ${z.level}">${LEVEL_WORD[z.level]}</span>
@@ -344,7 +390,7 @@ document.addEventListener("click", async (e) => {
     store.set("welcomed", true);
     await registerVisitor();
     if (new URLSearchParams(location.search).get("plaque")) { handlePlaque(); render(); return; }
-    location.hash = "#/";
+    location.hash = "#/ticket";                 // the ticket comes first
     render();
   } else if (el.id === "getTicket") getTicket();
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
@@ -380,7 +426,11 @@ async function handlePlaque() {
   const m = monument(id);
   if (m && store.get("welcomed")) {
     const zone = await sendPosition(m.x, m.y);
-    if (zone) toast(`You're at ${m.title} (Zone ${zone}).`);
+    plaqueNote = { id: m.id, text: zone
+      ? `Scanned from the plaque. Your position in Zone ${zone} helps the site manage crowds.`
+      : "Scanned from the plaque. (Location sharing is off, so your position stays on this phone.)" };
+    render();
+    setTimeout(() => { plaqueNote = null; }, 60000);
   }
 }
 
@@ -394,6 +444,8 @@ window.addEventListener("hashchange", async () => {
 // ------------------------------------------------------------------ start
 (async () => {
   setOnline(false);
+  // opening the app lands on the ticket; plaque links and other deep links keep their page
+  if (!location.hash && !new URLSearchParams(location.search).get("plaque")) history.replaceState(null, "", "#/ticket");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   render();
   await loadSite();

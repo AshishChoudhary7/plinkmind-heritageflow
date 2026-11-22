@@ -113,6 +113,25 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .place .meta span:nth-child(odd) { color: var(--muted); }
 .stale { color: #b97c0f; font-weight: 600; }
 
+/* explore (district guide) */
+.odop { background: linear-gradient(135deg, #1f4e9a, #14213d); color: #fff; border-radius: var(--radius); padding: 16px; }
+.odop b { font-size: 18px; display: block; margin-top: 6px; }
+.odop p { margin: 6px 0 0; opacity: .9; line-height: 1.45; }
+.odop-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase;
+  background: var(--gold); color: var(--navy); padding: 3px 8px; border-radius: 6px; }
+.hscroll { display: flex; gap: 10px; overflow-x: auto; padding: 10px 0 4px; scroll-snap-type: x mandatory; }
+.craft { flex: 0 0 72%; scroll-snap-align: start; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+  display: flex; flex-direction: column; gap: 4px; }
+.gi { align-self: flex-start; font-size: 11px; font-weight: 700; background: #e8f1fd; color: #1f5aa6; padding: 2px 8px; border-radius: 6px; }
+.listing { align-items: flex-start; }
+.licon { font-size: 24px; width: 40px; height: 40px; border-radius: 10px; background: var(--sand2); display: grid; place-items: center; flex: none; }
+.badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 6px; background: var(--sand2); margin: 6px 4px 0 0; }
+.badge.demo { background: #fff4e0; color: #8a5a00; }
+.badge.ver { background: #e6f5ec; color: #23824b; }
+.plaque-note { display: flex; gap: 10px; align-items: flex-start; background: #e6f5ec; border: 1.5px solid var(--green);
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; }
+.crowd-map { margin-bottom: 14px; }
+
 /* toggles, onboarding */
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .switch input { width: 48px; height: 28px; accent-color: var(--green); flex: none; }
