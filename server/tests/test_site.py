@@ -38,6 +38,42 @@ def test_reload_replaces_content_but_keeps_operational_data(conn):
     assert conn.execute("SELECT COUNT(*) FROM visitors").fetchone()[0] == 1
 
 
+def test_restart_with_scans_and_pings_in_the_database(conn):
+    """Server restarts mid-demo: reloading the fort must not trip over today's records."""
+    db.load_site(conn)
+    conn.execute("INSERT INTO visitors (id, created_at) VALUES ('v1', ?)", (db.now(),))
+    conn.execute("INSERT INTO pings (visitor_id, zone_id, method, at) VALUES ('v1', 'A', 'sim', ?)", (db.now(),))
+    conn.execute("INSERT INTO scans (scanner_id, gate_id, direction, result, scanned_at, received_at)"
+                 " VALUES ('SC1', 'G1', 'entry', 'rejected', ?, ?)", (db.now(), db.now()))
+    conn.execute("UPDATE scanners SET last_seen_at = 'x' WHERE id = 'SC1'")
+    conn.commit()
+    db.load_site(conn)
+    assert conn.execute("SELECT COUNT(*) FROM scans").fetchone()[0] == 1
+    assert conn.execute("SELECT last_seen_at FROM scanners WHERE id='SC1'").fetchone()[0] == "x"
+
+
+def test_restart_clears_leftover_virtual_visitors_only(conn):
+    db.load_site(conn)
+    for vid, src in (("sim_aaaaaaaa", "sim"), ("phone_bbbbbbbb", "real")):
+        conn.execute("INSERT INTO visitors (id, source, created_at) VALUES (?,?,?)", (vid, src, db.now()))
+        conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, qr_payload, status, source, issued_at)"
+                     " VALUES (?,?,?,?, 'inside', ?, ?)", ("T" + vid, vid, "2026-11-22", "x", src, db.now()))
+        conn.execute("INSERT INTO pings (visitor_id, zone_id, method, at) VALUES (?, 'A', 'sim', ?)", (vid, db.now()))
+    conn.commit()
+    conn.execute("UPDATE scanners SET last_seen_at = '2026-11-22T09:00:00+05:30'")   # from the last run
+    db.clear_simulated(conn)
+    # old check-in times would make every scanner look "offline" and fire alerts after a restart
+    from datetime import datetime
+    from app import crowd, scans
+    now = datetime.fromisoformat("2026-11-22T10:00:00+05:30")
+    statuses = scans.scanner_status(conn, now, "2026-11-22")
+    assert {s["status"] for s in statuses} == {"not_connected"}
+    assert crowd.update_alerts(conn, [], statuses, "t") == []
+    assert [r[0] for r in conn.execute("SELECT id FROM visitors")] == ["phone_bbbbbbbb"]
+    assert conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 1
+    assert conn.execute("SELECT COUNT(*) FROM pings").fetchone()[0] == 1
+
+
 @pytest.mark.parametrize("break_it, message", [
     (lambda d: d["monuments"][0].update(zone_id="Z"), "unknown zone"),
     (lambda d: d["scanners"][0].update(gate_id="G9"), "unknown gate"),

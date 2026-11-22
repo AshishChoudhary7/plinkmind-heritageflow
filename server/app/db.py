@@ -44,6 +44,15 @@ def init_schema(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+def clear_simulated(conn: sqlite3.Connection) -> None:
+    """Remove virtual visitors left over from a previous run (the simulator starts fresh each time)."""
+    with conn:
+        conn.execute("DELETE FROM scans WHERE source = 'sim'")
+        conn.execute("DELETE FROM tickets WHERE source = 'sim'")
+        conn.execute("DELETE FROM visitors WHERE source = 'sim'")      # their pings go with them
+        conn.execute("UPDATE scanners SET last_seen_at = NULL")        # scanners re-announce themselves
+
+
 def reset_operational(conn: sqlite3.Connection) -> None:
     """Wipe visitors, tickets, scans, pings, alerts and actions. Site content stays."""
     with conn:
@@ -84,36 +93,42 @@ def validate_site(data: dict) -> None:
         raise SiteDataError("; ".join(errors))
 
 
+def _upsert(conn, table: str, cols: list[str], rows: list[tuple]) -> None:
+    """Insert new rows and update existing ones in place (so scans/pings that point at them stay valid)."""
+    sets = ", ".join(f"{c} = excluded.{c}" for c in cols[1:])
+    conn.executemany(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})"
+                     f" ON CONFLICT(id) DO UPDATE SET {sets}", rows)
+    keep = [r[0] for r in rows]
+    stale = [r[0] for r in conn.execute(f"SELECT id FROM {table}") if r[0] not in keep]
+    for sid in stale:                                  # removed from the file
+        try:
+            conn.execute(f"DELETE FROM {table} WHERE id = ?", (sid,))
+        except sqlite3.IntegrityError:                 # still referenced by today's records: keep it
+            pass
+
+
 def load_site(conn: sqlite3.Connection, site_file: Path | None = None) -> dict:
-    """Replace site content with the JSON file. Operational data (tickets, scans...) is untouched."""
+    """Load site content from the JSON file. Operational data (tickets, scans...) is untouched."""
     data = json.loads(Path(site_file or config.SITE_FILE).read_text(encoding="utf-8"))
     validate_site(data)
     site = data["site"]
     with conn:
-        for table in ("places", "monuments", "scanners", "gates", "zones", "site"):
-            conn.execute(f"DELETE FROM {table}")
-        conn.execute("INSERT INTO site (id, name, data_json) VALUES (?, ?, ?)",
-                     (site["id"], site["name"], json.dumps(site)))
-        conn.executemany(
-            "INSERT INTO zones (id, name, capacity, description, polygon_json) VALUES (?,?,?,?,?)",
-            [(z["id"], z["name"], z["capacity"], z.get("description"), json.dumps(z["polygon"]))
-             for z in data["zones"]])
-        conn.executemany(
-            "INSERT INTO gates (id, name, directions, x, y) VALUES (?,?,?,?,?)",
-            [(g["id"], g["name"], ",".join(g["directions"]), g.get("x"), g.get("y")) for g in data["gates"]])
-        conn.executemany(
-            "INSERT INTO scanners (id, gate_id, label) VALUES (?,?,?)",
-            [(s["id"], s["gate_id"], s["label"]) for s in data["scanners"]])
-        conn.executemany(
-            "INSERT INTO monuments (id, zone_id, title, summary, story, image, audio, x, y) VALUES (?,?,?,?,?,?,?,?,?)",
-            [(m["id"], m["zone_id"], m["title"], m.get("summary"), m.get("story"),
-              m.get("image"), m.get("audio"), m.get("x"), m.get("y")) for m in data["monuments"]])
-        conn.executemany(
-            "INSERT INTO places (id, category, name, description, price, hours, location, inside_site, x, y, last_updated)"
-            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-            [(p["id"], p["category"], p["name"], p.get("description"), p.get("price"), p.get("hours"),
-              p.get("location"), int(p.get("inside_site", False)), p.get("x"), p.get("y"), p["last_updated"])
-             for p in data["places"]])
+        _upsert(conn, "site", ["id", "name", "data_json"], [(site["id"], site["name"], json.dumps(site))])
+        _upsert(conn, "zones", ["id", "name", "capacity", "description", "polygon_json"],
+                [(z["id"], z["name"], z["capacity"], z.get("description"), json.dumps(z["polygon"]))
+                 for z in data["zones"]])
+        _upsert(conn, "gates", ["id", "name", "directions", "x", "y"],
+                [(g["id"], g["name"], ",".join(g["directions"]), g.get("x"), g.get("y")) for g in data["gates"]])
+        _upsert(conn, "scanners", ["id", "gate_id", "label"],
+                [(s["id"], s["gate_id"], s["label"]) for s in data["scanners"]])
+        _upsert(conn, "monuments", ["id", "zone_id", "title", "summary", "story", "image", "audio", "x", "y"],
+                [(m["id"], m["zone_id"], m["title"], m.get("summary"), m.get("story"),
+                  m.get("image"), m.get("audio"), m.get("x"), m.get("y")) for m in data["monuments"]])
+        _upsert(conn, "places", ["id", "category", "name", "description", "price", "hours", "location",
+                                 "inside_site", "x", "y", "last_updated"],
+                [(p["id"], p["category"], p["name"], p.get("description"), p.get("price"), p.get("hours"),
+                  p.get("location"), int(p.get("inside_site", False)), p.get("x"), p.get("y"), p["last_updated"])
+                 for p in data["places"]])
         conn.execute("INSERT INTO audit_log (at, actor, action, detail_json) VALUES (?,?,?,?)",
                      (now(), "system", "load_site", json.dumps({"site": site["id"]})))
     return data

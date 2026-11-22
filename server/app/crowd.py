@@ -105,12 +105,21 @@ def _open_alert(conn, kind_prefix: str, ref: str):
                         (ref, kind_prefix + "%")).fetchone()
 
 
-def update_alerts(conn, zones: list[dict], scanners: list[dict], at: str) -> list[dict]:
+HYSTERESIS = 3     # % points a zone must drop below a line before its alert clears (stops flapping)
+
+
+def update_alerts(conn, zones: list[dict], scanners: list[dict], at: str,
+                  amber_from: float = 60, red_from: float = 80) -> list[dict]:
     """Open an alert when a zone turns amber/red or a scanner goes offline; resolve it when it clears."""
     new = []
     for z in zones:
         cur = _open_alert(conn, "zone_", z["id"])
-        want = None if z["level"] == "green" else f"zone_{z['level']}"
+        level_now = z["level"]
+        if cur and cur["kind"] == "zone_red" and level_now != "red" and z["pct"] >= red_from - HYSTERESIS:
+            level_now = "red"
+        elif cur and cur["kind"] == "zone_amber" and level_now == "green" and z["pct"] >= amber_from - HYSTERESIS:
+            level_now = "amber"
+        want = None if level_now == "green" else f"zone_{level_now}"
         if cur and cur["kind"] != want:
             conn.execute("UPDATE alerts SET resolved_at = ? WHERE id = ?", (at, cur["id"]))
             cur = None
@@ -157,8 +166,9 @@ def dashboard(conn, site: dict, now: datetime, sim_status: dict | None = None, u
     scanner_list = scans.scanner_status(conn, now, today)
     new_alerts = []
     if update:
+        lv = site["site"]["crowd_levels"]
         with conn:
-            new_alerts = update_alerts(conn, zones, scanner_list, at)
+            new_alerts = update_alerts(conn, zones, scanner_list, at, lv["amber_from_pct"], lv["red_from_pct"])
     return {
         "time": at,
         "occupancy": scans.occupancy(conn, today),

@@ -3,16 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DemoFort - Manager website</title>
-<link rel="stylesheet" href="/static/shared/base.css">
+<title>DemoFort Control Room</title>
+<link rel="stylesheet" href="manager.css">
 </head>
 <body>
-<header class="bar"><h1>HeritageFlow XR &middot; Manager website</h1>
-<div class="dots"><span style="background:var(--green)"></span><span style="background:var(--amber)"></span><span style="background:var(--red)"></span></div></header>
-<main id="app"><div class="card muted">Loading...</div></main>
-<script type="module">
-import { showSiteSummary } from "/static/shared/placeholder.js";
-showSiteSummary(document.getElementById("app"), "Manager website");
-</script>
+<header class="top">
+  <div class="brand">
+    <span class="dots"><i class="g"></i><i class="a"></i><i class="r"></i></span>
+    <div>
+      <h1>DemoFort Control Room</h1>
+      <p>HeritageFlow XR &middot; site server on the local network</p>
+    </div>
+  </div>
+  <div class="top-right">
+    <span id="conn" class="pill pill-wait">Connecting&hellip;</span>
+    <span id="clock" class="clock">--:--:--</span>
+    <button id="demoToggle" class="ghost" title="Presenter controls (D)">Demo</button>
+  </div>
+</header>
+
+<main class="grid">
+  <section class="kpis" aria-label="Key numbers">
+    <div class="kpi kpi-main">
+      <span class="label">Visitors inside now</span>
+      <span class="value" id="kInside">0</span>
+      <div class="bar"><div id="kInsideBar"></div></div>
+      <span class="sub" id="kInsideSub">of 1,300 site capacity</span>
+    </div>
+    <div class="kpi"><span class="label">Entered today</span><span class="value" id="kEntered">0</span></div>
+    <div class="kpi"><span class="label">Left today</span><span class="value" id="kLeft">0</span></div>
+    <div class="kpi">
+      <span class="label">Rejected at gates</span><span class="value" id="kRejected">0</span>
+      <span class="sub" id="kRejectedSub">&nbsp;</span>
+    </div>
+    <div class="kpi"><span class="label">Scanners online</span><span class="value" id="kScanners">0/3</span>
+      <span class="sub" id="kScannersSub">&nbsp;</span></div>
+  </section>
+
+  <section class="card map-card">
+    <div class="card-head">
+      <h2>Bird's-eye view <span class="muted">&middot; live crowd heatmap</span></h2>
+      <div class="legend"><span><i class="g"></i>Under 60%</span><span><i class="a"></i>60&ndash;80%</span><span><i class="r"></i>Over 80%</span></div>
+    </div>
+    <div class="map" id="map">
+      <img id="mapImg" alt="Bird's-eye view of DemoFort">
+      <canvas id="heat"></canvas>
+      <svg id="zonesSvg" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="zones" id="zoneCards"></div>
+    <p class="note">Zone counts are <b>estimates</b> from anonymous location pings of visitors who switched location on.</p>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <div class="card-head"><h2>Alerts</h2><span id="alertCount" class="count">0</span></div>
+      <ul id="alerts" class="list"></ul>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Staff actions</h2></div>
+      <ul id="actions" class="list"></ul>
+      <div class="action-buttons">
+        <select id="recZone" aria-label="Zone to recommend"></select>
+        <button id="btnRecommend">Recommend zone</button>
+        <button id="btnHold" class="warn">Hold entry</button>
+      </div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Gates</h2></div>
+      <ul id="gates" class="list"></ul>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Latest scans</h2></div>
+      <ul id="scans" class="list compact"></ul>
+    </section>
+  </aside>
+</main>
+
+<div id="demo" class="demo" hidden>
+  <div class="demo-head"><b>Presenter controls</b><span id="demoStatus" class="muted"></span></div>
+  <div class="demo-buttons">
+    <button data-sim="start">Start simulation</button>
+    <button data-sim="stop" class="ghost">Pause</button>
+    <span class="sep"></span>
+    <button data-scenario="normal">Normal day</button>
+    <button data-scenario="festival_rush" class="warn">Festival rush</button>
+    <button data-scenario="gate_offline">Gate goes offline</button>
+    <span class="sep"></span>
+    <button id="btnReset" class="danger">Reset demo</button>
+  </div>
+</div>
+
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<script type="module" src="manager.js"></script>
 </body>
 </html>

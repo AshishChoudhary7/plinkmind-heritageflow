@@ -1,0 +1,256 @@
+// DemoFort Control Room: live dashboard fed by the site server (Server-Sent Events).
+const $ = (id) => document.getElementById(id);
+const COLORS = { green: "#3baa6a", amber: "#e8a93a", red: "#d9534f" };
+const REASONS = {
+  invalid_qr: "Invalid QR", already_used: "Already used",
+  signature_error: "Signature error", invalid_ticket: "Invalid ticket",
+};
+const fmt = (n) => Number(n).toLocaleString("en-IN");
+const hhmmss = (iso) => (iso ? iso.slice(11, 19) : "");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+// Only touch the page when something changed, so buttons don't vanish mid-click
+function setHTML(id, html) {
+  const el = $(id);
+  if (el._html !== html) { el.innerHTML = html; el._html = html; }
+}
+
+let site = null;
+let last = null;
+let mapW = 1000, mapH = 558;
+
+async function api(path, body) {
+  const r = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
+  return r.json();
+}
+
+// ------------------------------------------------------------------ map
+function setupMap() {
+  const m = site.site.map;
+  mapH = Math.round(1000 * m.height / m.width);
+  const img = $("mapImg");
+  img.src = m.image;
+  const svg = $("zonesSvg");
+  svg.setAttribute("viewBox", `0 0 ${mapW} ${mapH}`);
+  const pts = (poly) => poly.map(([x, y]) => `${(x * mapW).toFixed(1)},${(y * mapH).toFixed(1)}`).join(" ");
+  const centre = (poly) => [poly.reduce((s, p) => s + p[0], 0) / poly.length * mapW,
+                            poly.reduce((s, p) => s + p[1], 0) / poly.length * mapH];
+  svg.innerHTML = site.zones.map((z) => {
+    const [cx, cy] = centre(z.polygon);
+    return `<polygon class="zone-shape" id="zs-${z.id}" points="${pts(z.polygon)}"
+              fill="${COLORS.green}33" stroke="${COLORS.green}"></polygon>
+            <g class="zone-label" transform="translate(${cx.toFixed(0)},${cy.toFixed(0)})">
+              <rect x="-62" y="-15" width="124" height="30" rx="15"></rect>
+              <text id="zl-${z.id}" text-anchor="middle" dy="5">Zone ${z.id} · 0%</text></g>`;
+  }).join("") + site.gates.map((g) => `
+      <g class="gate-mark" transform="translate(${(g.x * mapW).toFixed(0)},${(g.y * mapH).toFixed(0)})">
+        <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("");
+  $("recZone").innerHTML = site.zones.map((z) => `<option value="${z.id}">Zone ${z.id} · ${esc(z.name)}</option>`).join("");
+  new ResizeObserver(() => last && drawHeat(last.heat)).observe($("map"));
+}
+
+// Heatmap: soft dots of "density", then coloured from cool (few) to hot (many)
+const palette = (() => {
+  const c = document.createElement("canvas"); c.width = 256; c.height = 1;
+  const g = c.getContext("2d"), grad = g.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0.0, "rgba(0,0,0,0)");
+  grad.addColorStop(0.25, "#2ba8b5");
+  grad.addColorStop(0.5, "#3baa6a");
+  grad.addColorStop(0.7, "#e8a93a");
+  grad.addColorStop(1.0, "#d9534f");
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 1);
+  return g.getImageData(0, 0, 256, 1).data;
+})();
+
+function drawHeat(points) {
+  const canvas = $("heat"), box = $("map").getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, Math.round(box.width * dpr)), h = Math.max(1, Math.round(box.height * dpr));
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+  const r = w * 0.03;
+  for (const [x, y] of points) {
+    const px = x * w, py = y * h;
+    const g = ctx.createRadialGradient(px, py, 0, px, py, r);
+    g.addColorStop(0, "rgba(0,0,0,0.2)");
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(px - r, py - r, r * 2, r * 2);
+  }
+  const img = ctx.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (!a) continue;
+    const k = Math.min(255, a * 1.3) * 4;
+    d[i] = palette[k]; d[i + 1] = palette[k + 1]; d[i + 2] = palette[k + 2];
+    d[i + 3] = Math.min(235, 60 + a * 2.5);
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// ------------------------------------------------------------------ render a snapshot
+function render(s) {
+  last = s;
+  $("clock").textContent = hhmmss(s.time);
+  const o = s.occupancy;
+  $("kInside").textContent = fmt(o.inside_now);
+  const pct = Math.min(100, 100 * o.inside_now / s.site_capacity);
+  $("kInsideBar").style.width = pct + "%";
+  $("kInsideBar").style.background = pct >= 80 ? COLORS.red : pct >= 60 ? COLORS.amber : COLORS.green;
+  $("kInsideSub").textContent = `${pct.toFixed(0)}% of ${fmt(s.site_capacity)} site capacity`;
+  $("kEntered").textContent = fmt(o.entries_today);
+  $("kLeft").textContent = fmt(o.exits_today);
+  $("kRejected").textContent = fmt(o.rejected_today);
+  const rej = Object.entries(o.rejected_by_reason).filter(([, n]) => n).map(([k, n]) => `${REASONS[k]} ${n}`);
+  $("kRejectedSub").textContent = rej.join(" · ") || "none today";
+  const online = s.scanners.filter((x) => x.status === "online").length;
+  $("kScanners").textContent = `${online}/${s.scanners.length}`;
+  const off = s.scanners.filter((x) => x.status === "offline").map((x) => x.label);
+  const waiting = s.scanners.filter((x) => x.status === "not_connected").length;
+  $("kScannersSub").textContent = off.length ? `Offline: ${off.join(", ")}`
+    : waiting ? `${waiting} not connected yet` : "all reporting";
+
+  for (const z of s.zones) {
+    const shape = $(`zs-${z.id}`);
+    if (shape) {
+      shape.setAttribute("fill", COLORS[z.level] + "33");
+      shape.setAttribute("stroke", COLORS[z.level]);
+      $(`zl-${z.id}`).textContent = `Zone ${z.id} · ${Math.round(z.pct)}%`;
+    }
+  }
+  setHTML("zoneCards", s.zones.map((z) => `
+    <div class="zone-card" style="border-left-color:${COLORS[z.level]}">
+      <div class="name">Zone ${z.id} · ${esc(z.name)}</div>
+      <div class="nums"><span class="pct lv-${z.level}">${Math.round(z.pct)}%</span>
+        <span class="muted">${fmt(z.count)} / ${fmt(z.capacity)}</span></div>
+      <div class="bar"><div style="width:${Math.min(100, z.pct)}%;background:${COLORS[z.level]}"></div></div>
+      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>
+    </div>`).join(""));
+
+  renderAlerts(s);
+  renderActions(s);
+  renderGates(s);
+  renderScans(s.recent_scans);
+  drawHeat(s.heat);
+  renderDemoStatus(s.sim);
+}
+
+function quietestZone(s, except) {
+  return s.zones.filter((z) => z.id !== except).sort((a, b) => a.pct - b.pct)[0];
+}
+
+function renderAlerts(s) {
+  const open = s.alerts.filter((a) => !a.resolved_at);
+  $("alertCount").textContent = open.length;
+  const recommending = s.actions.find((a) => a.kind === "recommend_zone");
+  setHTML("alerts", s.alerts.length ? s.alerts.slice(0, 6).map((a) => {
+    const cls = a.resolved_at ? "resolved" : a.kind === "zone_red" ? "red" : a.kind === "gate_offline" ? "gate" : "";
+    let btns = "";
+    if (!a.resolved_at) {
+      if (!a.acknowledged_at) btns += `<button class="small ghost" data-ack="${a.id}">Acknowledge</button>`;
+      if (a.kind.startsWith("zone_") && !recommending) {
+        const q = quietestZone(s, a.ref);
+        btns += `<button class="small" data-recommend="${q.id}">Recommend Zone ${q.id}</button>`;
+      }
+    }
+    return `<li class="alert ${cls}"><div>${esc(a.message)}</div>
+      <div class="meta">${hhmmss(a.created_at)}${a.acknowledged_at ? " · acknowledged" : ""}${a.resolved_at ? " · resolved " + hhmmss(a.resolved_at) : ""}</div>
+      ${btns ? `<div class="btns">${btns}</div>` : ""}</li>`;
+  }).join("") : `<li class="empty">No alerts. Everything is calm.</li>`);
+}
+
+function renderActions(s) {
+  const label = (a) => a.kind === "recommend_zone" ? `Visitors advised: <b>visit Zone ${esc(a.payload.zone)} first</b>`
+    : a.kind === "hold_entry" ? "<b>Entry on hold</b> at the gates" : esc(a.kind);
+  setHTML("actions", s.actions.length ? s.actions.map((a) => `
+    <li class="action-row"><span>${label(a)}<br><small class="muted">since ${hhmmss(a.created_at)}</small></span>
+      <button class="small ghost" data-end="${a.id}">${a.kind === "hold_entry" ? "Release" : "End"}</button></li>`).join("")
+    : `<li class="empty">No active actions.</li>`);
+  const holding = s.actions.some((a) => a.kind === "hold_entry");
+  $("btnHold").disabled = holding;
+  $("btnHold").textContent = holding ? "Entry on hold" : "Hold entry";
+}
+
+function renderGates(s) {
+  const word = { online: "Online", offline: "Offline: saving scans", not_connected: "Not connected" };
+  setHTML("gates", s.scanners.map((g) => `
+    <li class="gate-row"><span class="st ${g.status}"></span>
+      <span class="info">${esc(g.label)}<small>${word[g.status]}${g.last_scan_at ? " · last scan " + hhmmss(g.last_scan_at) : ""}</small></span>
+      <span class="nums"><span class="ok">${fmt(g.accepted)} ✓</span><br><span class="bad">${fmt(g.rejected)} ✗</span></span></li>`).join(""));
+}
+
+function renderScans(list) {
+  setHTML("scans", list.length ? list.map((x) => `
+    <li><span>${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
+      <span class="${x.result === "accepted" ? "ok" : "bad"}">${x.result === "accepted" ? "Accepted" : REASONS[x.reason]}</span></li>`).join("")
+    : `<li class="empty">No scans yet today.</li>`);
+}
+
+function renderDemoStatus(sim) {
+  const names = { normal: "Normal day", festival_rush: "Festival rush" };
+  $("demoStatus").textContent = sim.running
+    ? `Simulating: ${names[sim.scenario] || sim.scenario}, ${fmt(sim.inside)} virtual visitors` +
+      (sim.offline_scanner ? ` · ${sim.offline_scanner} offline for ${sim.offline_seconds_left}s` : "")
+    : "Simulation paused";
+}
+
+function toast(a) {
+  const el = document.createElement("div");
+  el.className = "toast " + (a.kind === "zone_red" ? "red" : a.kind === "gate_offline" ? "gate" : "");
+  el.textContent = a.message;
+  const box = $("toasts");
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove();
+  setTimeout(() => el.remove(), 7000);
+}
+
+// ------------------------------------------------------------------ live connection
+function connect() {
+  const es = new EventSource("/api/stream/manager");
+  es.onopen = () => { $("conn").className = "pill pill-live"; $("conn").textContent = "Live"; };
+  es.onerror = () => { $("conn").className = "pill pill-wait"; $("conn").textContent = "Reconnecting…"; };
+  es.addEventListener("snapshot", (e) => render(JSON.parse(e.data)));
+  es.addEventListener("alert", (e) => toast(JSON.parse(e.data)));
+  es.addEventListener("scan", (e) => {               // real scanner phones show up instantly
+    if (!last) return;
+    last.recent_scans = [JSON.parse(e.data), ...last.recent_scans].slice(0, 8);
+    renderScans(last.recent_scans);
+  });
+}
+
+async function refresh() { try { render(await api("/api/dashboard")); } catch (e) { console.error(e); } }
+
+// ------------------------------------------------------------------ buttons
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    if (b.dataset.ack) await api(`/api/alerts/${b.dataset.ack}/ack`, {});
+    else if (b.dataset.recommend) await api("/api/actions", { kind: "recommend_zone", payload: { zone: b.dataset.recommend } });
+    else if (b.dataset.end) await api(`/api/actions/${b.dataset.end}/end`, {});
+    else if (b.id === "btnRecommend") await api("/api/actions", { kind: "recommend_zone", payload: { zone: $("recZone").value } });
+    else if (b.id === "btnHold") await api("/api/actions", { kind: "hold_entry", payload: {} });
+    else if (b.dataset.sim) await api("/api/demo/sim", { action: b.dataset.sim });
+    else if (b.dataset.scenario) await api("/api/demo/scenario", { name: b.dataset.scenario });
+    else if (b.id === "btnReset") { if (!confirm("Reset the demo? This clears all visitors, scans and alerts.")) return; await api("/api/demo/reset", {}); }
+    else if (b.id === "demoToggle") { $("demo").hidden = !$("demo").hidden; return; }
+    else return;
+    refresh();
+  } catch (err) { toast({ kind: "zone_red", message: "Action failed: " + err.message }); }
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() === "d" && !e.target.closest("input,select,textarea")) $("demo").hidden = !$("demo").hidden;
+});
+
+// ------------------------------------------------------------------ start
+(async () => {
+  site = await api("/api/site");
+  setupMap();
+  if (new URLSearchParams(location.search).has("demo")) $("demo").hidden = false;
+  await refresh();
+  connect();
+})();

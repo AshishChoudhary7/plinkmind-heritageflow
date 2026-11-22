@@ -50,7 +50,8 @@ async def _sim_loop(app: FastAPI):
 async def lifespan(app: FastAPI):
     conn = db.connect()
     db.init_schema(conn)
-    site = db.load_site(conn)
+    db.load_site(conn)
+    db.clear_simulated(conn)
     app.state.db = conn
     app.state.site = db.site_bundle(conn)
     app.state.signer = tk.Signer(config.KEY_PATH)

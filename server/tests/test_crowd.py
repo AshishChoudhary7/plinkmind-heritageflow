@@ -140,6 +140,16 @@ def test_alerts_open_and_resolve(world):
     assert crowd.acknowledge(conn, first, "t5") and not crowd.acknowledge(conn, first, "t6")
 
 
+def test_alert_does_not_flap_around_the_line(conn):
+    db.load_site(conn)
+    z = {"id": "B", "name": "Rampart Walk", "capacity": 400, "count": 322, "pct": 80.5, "level": "red"}
+    crowd.update_alerts(conn, [z], [], "t1")
+    z |= {"pct": 78.5, "level": "amber"}                       # just under the line: stays red
+    assert crowd.update_alerts(conn, [z], [], "t2") == []
+    z |= {"pct": 76.0, "level": "amber"}                       # clearly down: switches to amber
+    assert [a["kind"] for a in crowd.update_alerts(conn, [z], [], "t3")] == ["zone_amber"]
+
+
 def test_only_one_recommendation_at_a_time(conn):
     db.load_site(conn)
     crowd.start_action(conn, "recommend_zone", {"zone": "C"}, "t1")
