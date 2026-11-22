@@ -194,6 +194,18 @@ function arStep(r) {
     ? `<img class="ar-photo" src="${esc(ahead.image)}" alt="">`
     : `<div class="ar-photo map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>`;
   const arriving = s.kind === "arrive";
+  if (navVideo) {                     // a recorded AR navigation clip, if one was added: it has its own arrows
+    return `<div class="ar-view">
+      <video class="ar-photo" src="${NAV_VIDEO}" autoplay muted loop playsinline></video>
+      <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
+        <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
+      ${arriving ? `<div class="ar-pin">🏁<span>You've arrived</span></div>` : ""}
+      <div class="ar-mini" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></div>
+    </div>
+    <div class="vnav ar-nav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
+      <span class="small muted">Step ${dir.step + 1} of ${n}</span>
+      <button class="gold" id="stepNext" ${dir.step === n - 1 ? "disabled" : ""}>Next ›</button></div>`;
+  }
   const ground = arriving
     ? `<div class="ar-pin">🏁<span>You've arrived</span></div>`
     : `<div class="ar-ground"><div class="ar-track" style="--turn:${GROUND[s.kind] ?? 0}deg">
@@ -212,12 +224,17 @@ function arStep(r) {
   ${s.passes ? `<p class="small">You'll pass the <b>${esc(s.passes.title)}</b> on the way.</p>` : ""}`;
 }
 
+// Optional recorded AR navigation clip: drop it in web/shared/video/ar_navigation.mp4 and the AR guide uses it
+const NAV_VIDEO = "/static/shared/video/ar_navigation.mp4";
+let navVideo = false;
+fetch(NAV_VIDEO, { method: "HEAD" }).then((r) => { navVideo = r.ok; }).catch(() => {});
+
 // The camera feed lives in one <video> that is moved into the AR view after each redraw, so it never restarts
 let camState = "off";         // off | starting | live | denied
 const camVideo = Object.assign(document.createElement("video"), { autoplay: true, muted: true, playsInline: true });
 camVideo.className = "ar-live";
 async function syncCamera() {
-  const slot = document.getElementById("arSlot");
+  const slot = navVideo ? null : document.getElementById("arSlot");
   if (!slot) { if (camVideo.srcObject && currentTab() !== "map") stopCamera(); return; }
   if (camState === "off" && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
     camState = "starting";
