@@ -1,4 +1,4 @@
--- HeritageFlow XR demo: SQLite schema
+-- Plinkmind Audience Flow: SQLite schema
 -- Site content (loaded from data/demo_fort.json)
 
 CREATE TABLE IF NOT EXISTS site (

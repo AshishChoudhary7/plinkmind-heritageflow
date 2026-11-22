@@ -1,4 +1,4 @@
-# HeritageFlow XR Demo: Design (Step 1, for review)
+# Plinkmind Audience Flow: Design (Step 1, for review)
 
 *Plinkmind · 22 Nov 2026 · Matches the decisions in `../demo_plan_draft.md`*
 
@@ -9,7 +9,7 @@ Please review this before Step 2 starts. Anything changed here is cheap to chang
 ## 1. The setup in one picture
 
 ```
-                  ┌─────────────────────────────── DemoFort-WiFi (access point, no internet) ─────────────────────────────┐
+                  ┌─────────────────────────────── HeritageFort-WiFi (access point, no internet) ─────────────────────────────┐
                   │                                                                                                         │
   Visitor phone ──┤  https://<laptop-ip>:8443/visitor/   ← visitor web app (ticket, map, stories, crowd info, AR, my data) │
   Scanner phone ──┤  https://<laptop-ip>:8443/scanner/   ← gate scanner (camera reads the visitor's QR)                     │
@@ -155,7 +155,7 @@ HF1.<ticket data>.<signature>
 
 ## 10. Questions for review
 
-1. **Fort names:** OK with *DemoFort*, *Sun Gate*, *Palace Courtyard*, etc.? Any name changes are just edits to `demo_fort.json`.
+1. **Fort names:** OK with *Heritage Fort* (originally DemoFort), *Sun Gate*, *Palace Courtyard*, etc.? Any name changes are just edits to `demo_fort.json`.
 2. **Zone capacities:** 600 / 400 / 300 (1,300 total). This decides how quickly the demo turns red.
 3. **Exit-only East Gate:** fine, or should both gates allow entry?
 4. **Images:** please copy the Flow images (bird's-eye fort, monuments) into `web/shared/map/` and `web/shared/images/` when convenient. Placeholders are used until then.

@@ -2,7 +2,7 @@
   "site": {
     "id": "demofort",
     "name": "Heritage Fort",
-    "note": "Fictional fort used for demos. All places, history and names are made up.",
+    "note": "Heritage Fort: sample site. All places, history and names are made up.",
     "wifi_name": "HeritageFort-WiFi",
     "opening_hours": "08:00-18:00",
     "site_capacity": 1300,
@@ -176,7 +176,7 @@
       "x": 0.755,
       "y": 0.74,
       "summary": "The grand entrance arch, facing the morning sun.",
-      "story": "Visitors and traders once entered DemoFort through this arch. Its carved sun disc caught the first light each morning, and guards opened the heavy wooden doors at sunrise. Look up to see the iron spikes that kept war elephants from charging the doors.",
+      "story": "Visitors and traders once entered Heritage Fort through this arch. Its carved sun disc caught the first light each morning, and guards opened the heavy wooden doors at sunrise. Look up to see the iron spikes that kept war elephants from charging the doors.",
       "image": "/static/shared/images/monuments/M01_sun_gate.jpg",
       "node": "N02"
     },

@@ -1,4 +1,4 @@
-# DemoFort: Monument Image Prompts (Google Flow), version 2
+# Heritage Fort: Monument Image Prompts (Google Flow), version 2
 
 Version 1 was blocked by Flow ("This generation might violate our policies").
 

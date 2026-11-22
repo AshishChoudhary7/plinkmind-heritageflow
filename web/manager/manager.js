@@ -1,4 +1,4 @@
-// DemoFort Control Room: live dashboard fed by the site server (Server-Sent Events).
+// Audience Flow control room: live dashboard fed by the site server (Server-Sent Events).
 const $ = (id) => document.getElementById(id);
 const COLORS = { green: "#3baa6a", amber: "#e8a93a", red: "#d9534f" };
 const REASONS = {

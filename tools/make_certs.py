@@ -1,14 +1,14 @@
-"""Create a local certificate authority (CA) and an https certificate for the demo server.
+"""Create a local certificate authority (CA) and an https certificate for the Audience Flow site server.
 
 Phones only allow the camera (QR scanning, AR) and offline mode on secure https pages.
-We make our own CA, install it once on the demo phones, and sign the server certificate with it.
+We make our own CA, install it once on the site's phones, and sign the server certificate with it.
 
 Usage:
     python tools/make_certs.py                      # uses this laptop's current IP addresses
     python tools/make_certs.py --ip 192.168.8.10    # add the fixed IP the access point gives the laptop
 
 Outputs (in demo/certs/):
-    ca.crt          -> install this on the demo phones ("CA certificate")
+    ca.crt          -> install this on the site's phones ("CA certificate")
     ca.key          -> keep private; reused so phones don't need reinstalling
     server.crt/.key -> used by the server; remade any time the IP changes
 """
@@ -52,8 +52,8 @@ def load_or_make_ca(out: Path):
         key = serialization.load_pem_private_key(key_p.read_bytes(), None)
         return key, x509.load_pem_x509_certificate(crt_p.read_bytes())
     key = ec.generate_private_key(ec.SECP256R1())
-    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "HeritageFlow Demo Local CA"),
-                      x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Plinkmind demo")])
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Audience Flow Site Local CA"),
+                      x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Plinkmind")])
     now = dt.datetime.now(dt.timezone.utc)
     cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
             .serial_number(x509.random_serial_number())
@@ -99,7 +99,7 @@ def main():
     make_server_cert(CERT_DIR, ips)
     print(f"Certificates written to {CERT_DIR}")
     print("Valid for:", ", ".join(HOSTNAMES + ips))
-    print("Install certs/ca.crt on each demo phone once (Android: Settings > Security > Install a certificate > CA).")
+    print("Install certs/ca.crt on each phone once (Android: Settings > Security > Install a certificate > CA).")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Simulated walks for REAL phones.
 
-A demo fort has no real GPS, so once a phone's ticket is scanned in at the gate, we walk that visitor along the
+The sample fort has no real GPS, so once a phone's ticket is scanned in at the gate, we walk that visitor along the
 fort's walkways from monument to monument. Their phone shows the position as "My position (simulated)", and,
 if they switched location sharing on, the control room sees them like any other visitor.
 """

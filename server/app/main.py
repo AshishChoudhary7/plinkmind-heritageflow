@@ -1,4 +1,4 @@
-"""HeritageFlow XR demo server: one service for the visitor app, gate scanners and manager website."""
+"""Plinkmind Audience Flow site server: one service for the visitor app, gate scanners and control room."""
 import asyncio
 import io
 import json
@@ -81,7 +81,7 @@ async def lifespan(app: FastAPI):
     conn.close()
 
 
-app = FastAPI(title="HeritageFlow XR demo", lifespan=lifespan)
+app = FastAPI(title="Plinkmind Audience Flow", lifespan=lifespan)
 
 
 def _conn():
@@ -199,6 +199,20 @@ async def update_visitor(visitor_id: str, body: VisitorPatch):
     return {"id": visitor_id, "location_opt_in": body.location_opt_in}
 
 
+@app.delete("/api/visitors/{visitor_id}")
+async def delete_visitor(visitor_id: str):
+    """'Delete my data': remove the visitor and their location history; the ticket stays only as an anonymous count."""
+    conn = _conn()
+    with conn:
+        pings = conn.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (visitor_id,)).fetchone()[0]
+        n = conn.execute("DELETE FROM visitors WHERE id = ?", (visitor_id,)).rowcount   # pings go too; tickets lose the link
+        if not n:
+            raise HTTPException(404, "unknown visitor")
+        conn.execute("INSERT INTO deletion_log (deleted_at, rows_removed) VALUES (?, ?)", (db.now(), 1 + pings))
+    app.state.sim.remove_phone(visitor_id)
+    return {"deleted": True}
+
+
 class PingIn(BaseModel):
     visitor_id: str
     x: float
@@ -289,12 +303,12 @@ async def server_addresses(request: Request):
 
 @app.get("/setup/ca.crt")
 async def setup_ca():
-    """Our local certificate authority, for installing on demo phones (public part only)."""
+    """Our local certificate authority, for installing on the site's phones (public part only)."""
     path = config.CERT_DIR / "ca.crt"
     if not path.exists():
         raise HTTPException(404, "run tools/make_certs.py first")
     return Response(path.read_bytes(), media_type="application/x-x509-ca-cert",
-                    headers={"Content-Disposition": 'attachment; filename="HeritageFlow-demo-CA.crt"'})
+                    headers={"Content-Disposition": 'attachment; filename="AudienceFlow-site-CA.crt"'})
 
 
 @app.get("/api/public-key")

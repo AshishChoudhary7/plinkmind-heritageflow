@@ -1,6 +1,6 @@
 import { places, planRoute } from "./route.js";
 
-// DemoFort visitor app. Works on the site Wi-Fi with no internet, and keeps working if the Wi-Fi drops:
+// Audience Flow visitor app. Works on the site Wi-Fi with no internet, and keeps working if the Wi-Fi drops:
 // the site content, images and the ticket are saved on the phone.
 const $ = (sel, el = document) => el.querySelector(sel);
 const view = $("#view");
@@ -312,7 +312,8 @@ const screens = {
       </div>
       <h3 style="margin-top:18px">Start your visit</h3>
       <a class="row" href="#/monument/${hero.id}"><img src="${esc(hero.image)}" alt=""><div><b>${esc(hero.title)}</b><br>
-        <span class="small muted">${esc(hero.summary)}</span></div></a>`;
+        <span class="small muted">${esc(hero.summary)}</span></div></a>
+      <p class="powered">Powered by <b>Plinkmind Audience Flow</b></p>`;
   },
 
   ticket() {
@@ -461,7 +462,10 @@ const screens = {
         <ul class="small"><li>A random ID made on this phone: <code>${esc(visitorId())}</code></li>
           <li>Your ticket for today</li><li>Your map position, only if sharing is on (deleted after 30 minutes)</li></ul>
         <p class="small muted">No name, phone number, email or photos. No cameras watch visitors.</p></div>
-      <div class="card"><b>Delete my data</b><p class="small muted">Arrives in a later build step.</p></div>`;
+      <div class="card"><b>Delete my data</b><p class="small muted">Removes your ID, your position history and the link to
+        your ticket from the site server, and clears this phone. It can't be undone.</p>
+        <button class="ghost block" id="deleteData">Delete my data</button></div>
+      <p class="powered">Powered by <b>Plinkmind Audience Flow</b></p>`;
   },
 
   welcome() {
@@ -472,7 +476,8 @@ const screens = {
       <div class="card" style="margin-top:14px;text-align:left"><div class="switch"><span><b>Share my location anonymously</b><br>
         <span class="small muted">Helps us guide visitors away from crowded areas. You can change this any time.</span></span>
         <input type="checkbox" id="welcomeLoc" checked aria-label="Share my location anonymously"></div></div>
-      <button class="gold block" id="startVisit">Start my visit</button></div>`;
+      <button class="gold block" id="startVisit">Start my visit</button>
+      <p class="powered">Powered by <b>Plinkmind Audience Flow</b></p></div>`;
   },
 };
 
@@ -524,7 +529,7 @@ async function refreshTicket() {
   } catch { /* offline */ }
 }
 
-// Inside the fort (ticket scanned in), the demo server walks this visitor around; show that position on the map.
+// Inside the fort (ticket scanned in), the site server walks this visitor around (sample site: no real GPS); show that position on the map.
 let walkTick = 0;
 async function followMyWalk() {
   const t = store.get("ticket");
@@ -570,6 +575,14 @@ document.addEventListener("click", async (e) => {
     location.hash = "#/ticket";                 // the ticket comes first
     render();
   } else if (el.id === "getTicket") getTicket();
+  else if (el.id === "deleteData") {
+    if (!confirm("Delete your data? Your ticket stops being linked to this phone. This can't be undone.")) return;
+    try { await api(`/api/visitors/${visitorId()}`, { method: "DELETE" }); }
+    catch (err) { if (err.status !== 404) { toast("Couldn't reach the site server. Try again on the site Wi-Fi."); return; } }
+    ["vid", "ticket", "qrsvg", "here", "locOptIn", "welcomed"].forEach((k) => store.del(k));
+    toast("Your data has been deleted.");
+    setTimeout(() => { location.hash = "#/ticket"; location.reload(); }, 1200);
+  }
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }

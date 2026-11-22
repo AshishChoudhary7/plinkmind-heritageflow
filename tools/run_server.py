@@ -1,4 +1,4 @@
-"""Start the demo server on this laptop.
+"""Start the Plinkmind Audience Flow site server on this laptop.
 
     .venv\\Scripts\\python tools\\run_server.py              # https, for phones on the Wi-Fi
     .venv\\Scripts\\python tools\\run_server.py --http --lan # plain http, phones on the Wi-Fi (no certificate)
@@ -44,17 +44,17 @@ def main():
         if args.lan:
             from make_certs import local_ips  # noqa: E402
             ips = [ip for ip in local_ips() if ip != "127.0.0.1"]
-            print("HeritageFlow demo server (http, no certificate). On phones open one of:")
+            print("Audience Flow site server (http, no certificate). On phones open one of:")
             for ip in ips:
                 print(f"   http://{ip}:{port}/setup/")
         else:
-            print(f"HeritageFlow demo server (development) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
+            print(f"Audience Flow site server (this laptop only) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
         uvicorn.run("app.main:app", host=host, port=port, app_dir=str(ROOT / "server"), **QUICK_STOP)
         return
     cert, key = config.CERT_DIR / "server.crt", config.CERT_DIR / "server.key"
     if not cert.exists():
         sys.exit("No certificate yet. Run:  .venv\\Scripts\\python tools\\make_certs.py")
-    print(f"HeritageFlow demo server on https://0.0.0.0:{port}  (Ctrl+C to stop)")
+    print(f"Audience Flow site server on https://0.0.0.0:{port}  (Ctrl+C to stop)")
     uvicorn.run("app.main:app", host=config.HOST, port=port, ssl_certfile=str(cert), ssl_keyfile=str(key),
                 app_dir=str(ROOT / "server"), **QUICK_STOP)
 

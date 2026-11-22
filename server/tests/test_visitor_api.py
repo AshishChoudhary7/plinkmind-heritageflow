@@ -63,6 +63,21 @@ def test_plaque_and_link_qr(client):
     assert client.get("/api/link-qr.svg?path=http://evil.example").status_code == 400
 
 
+def test_delete_my_data(client):
+    vid = "v_delete_me_0001"
+    client.post("/api/visitors", json={"id": vid, "location_opt_in": True})
+    t = client.post("/api/tickets", json={"visitor_id": vid}).json()
+    client.post("/api/pings", json={"visitor_id": vid, "x": 0.6, "y": 0.55})
+    conn = client.app.state.db
+    before = conn.execute("SELECT COUNT(*) FROM deletion_log").fetchone()[0]
+    assert client.delete(f"/api/visitors/{vid}").json() == {"deleted": True}
+    assert conn.execute("SELECT COUNT(*) FROM visitors WHERE id = ?", (vid,)).fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0] == 0
+    assert conn.execute("SELECT visitor_id FROM tickets WHERE id = ?", (t["id"],)).fetchone()[0] is None   # anonymous now
+    assert conn.execute("SELECT COUNT(*) FROM deletion_log").fetchone()[0] == before + 1
+    assert client.delete(f"/api/visitors/{vid}").status_code == 404
+
+
 def test_server_addresses_skip_loopback(client):
     addrs = client.get("/api/server-addresses").json()["addresses"]
     assert all("127.0.0.1" not in a and "169.254." not in a for a in addrs)

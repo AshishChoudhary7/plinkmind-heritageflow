@@ -1,8 +1,10 @@
-# HeritageFlow XR: Offline Demo
+# Plinkmind Audience Flow
 
-A working demo of HeritageFlow XR that runs entirely offline on one laptop: a local server, a visitor web app, a gate scanner app and a manager website. The site is a fictional fort (*DemoFort*).
+**Audience Flow** (Plinkmind Audience Flow Management Software) runs a heritage site entirely offline from one laptop or mini-PC: a site server, a visitor web app, a gate scanner app and a control room. The bundled sample site is *Heritage Fort*.
 
-Design: [docs/architecture.md](docs/architecture.md) · Demo plan: [../demo_plan_draft.md](../demo_plan_draft.md)
+Design: [docs/architecture.md](docs/architecture.md) · Original plan: [../demo_plan_draft.md](../demo_plan_draft.md)
+
+> Internal names left unchanged on purpose: the `demo/` folder, `data/demo_fort.json`, the `/api/demo/...` presenter controls and the site id `demofort` (it is part of every signed ticket).
 
 ## First-time setup (Windows)
 
@@ -12,7 +14,7 @@ python -m venv .venv
 .venv\Scripts\python tools\make_certs.py
 ```
 
-Install `certs\ca.crt` on each demo phone once:
+Install `certs\ca.crt` on each phone once:
 Android → *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
 
 ## Run
@@ -49,11 +51,11 @@ The firewall and Wi-Fi notes below apply to http too (use the port you chose).
 1. Start the server: `.venv\Scripts\python tools\run_server.py --sim`
 2. **Windows Firewall:** when Windows asks, allow Python on the network. If no prompt appears, or the office network is
    set as *Public*, run this once in an **administrator** PowerShell:
-   `New-NetFirewallRule -DisplayName "HeritageFlow demo 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow`
+   `New-NetFirewallRule -DisplayName "Audience Flow 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow`
 3. Find the laptop's Wi-Fi address with `ipconfig` (*Wireless LAN adapter Wi-Fi → IPv4 Address*).
    If it's new, run `tools\make_certs.py` again.
 4. On each phone, on the same Wi-Fi, open `https://<laptop-ip>:8443/setup/` and follow the steps there to install the
-   demo certificate (once per phone).
+   site certificate (once per phone).
 5. Visitor phone → `/visitor/` · scanner phone → `/scanner/` · laptop → `/manager/?demo`
 
 **If a phone can't load the page:**

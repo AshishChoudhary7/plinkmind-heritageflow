@@ -1,4 +1,4 @@
-// DemoFort gate scanner: reads visitor QR tickets with the phone camera.
+// Audience Flow gate scanner: reads visitor QR tickets with the phone camera.
 // Online: the site server decides. Offline: the scanner checks the signature itself, remembers which
 // tickets it has seen, and uploads the saved scans when the Wi-Fi comes back.
 const $ = (id) => document.getElementById(id);
