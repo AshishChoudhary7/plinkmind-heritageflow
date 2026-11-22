@@ -529,12 +529,12 @@
       "N01": {
         "x": 0.755,
         "y": 0.8,
-        "name": "outside the Sun Gate"
+        "name": "Sun Gate forecourt"
       },
       "N02": {
         "x": 0.745,
         "y": 0.7,
-        "name": "inside the Sun Gate"
+        "name": "Sun Gate inner court"
       },
       "N03": {
         "x": 0.7,
@@ -629,7 +629,7 @@
       "N21": {
         "x": 0.88,
         "y": 0.66,
-        "name": "East Gate"
+        "name": "East Gate passage"
       }
     },
     "edges": [

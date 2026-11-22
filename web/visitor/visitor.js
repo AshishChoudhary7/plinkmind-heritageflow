@@ -77,6 +77,7 @@ async function loadSite() {
     // warm the offline cache with every image the app may show
     const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image),
       "/static/shared/video/ar_reconstruction.mp4"].filter(Boolean);
+    if (explore) imgs.push(explore.odop.image, ...explore.gi_crafts.map((g) => g.image), ...explore.listings.map((l) => l.image));
     imgs.forEach((src) => fetch(src).catch(() => {}));
   } catch { setOnline(false); }
   try { explore = await api("/api/explore"); store.set("explore", explore); } catch { /* keep saved copy */ }
@@ -138,22 +139,26 @@ function exploreSection() {
   const o = explore.odop;
   return `
     <h3 style="margin-top:18px">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
-    <div class="odop"><div class="odop-tag">${esc(o.scheme)}</div>
+    <div class="odop">${o.image ? `<img class="odop-img" src="${esc(o.image)}" alt="${esc(o.product)}" title="${esc(o.credit)}">` : ""}
+      <div class="odop-body"><div class="odop-tag">${esc(o.scheme)}</div>
       <b>${esc(explore.district)}'s product: ${esc(o.product)}</b>
-      <p class="small">${esc(o.summary)}</p></div>
+      <p class="small">${esc(o.summary)}</p></div></div>
     <div class="hscroll">${explore.gi_crafts.map((g) => `
-      <div class="craft"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div>`).join("")}</div>
+      <div class="craft">${g.image ? `<img src="${esc(g.image)}" alt="" title="${esc(g.credit)}">` : ""}
+        <div class="craft-body"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div></div>`).join("")}</div>
     <h3 style="margin-top:16px">Local artisans &amp; shops worth a visit</h3>
     <div class="list">${explore.listings.map((l) => `
-      <div class="row listing"><span class="licon">${LISTING_ICON[l.category] || "📍"}</span><div><b>${esc(l.name)}</b>
+      <div class="row listing">${l.image ? `<img class="limg" src="${esc(l.image)}" alt="" title="${esc(l.credit)}">`
+        : `<span class="licon">${LISTING_ICON[l.category] || "📍"}</span>`}<div><b>${esc(l.name)}</b>
         <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span><br>
-        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>`;
+        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>
+    ${explore.image_note ? `<p class="credits">Photos: Wikimedia Commons contributors, free licences (tap and hold a photo for its credit).</p>` : ""}`;
 }
 
 // ------------------------------------------------------------------ directions drawing
 function routeLayer(r, W, H) {
   const pts = r.path.map((p) => `${(p.x * W).toFixed(1)},${(p.y * H).toFixed(1)}`).join(" ");
-  const active = dir.mode === "visual" ? r.steps[dir.step] : null;
+  const active = dir.mode === "ar" ? r.steps[dir.step] : null;
   let highlight = "";
   if (active && active.to) {
     const i0 = r.path.findIndex((p) => p.id === active.node.id), i1 = r.path.findIndex((p) => p.id === active.to.id);
@@ -178,22 +183,60 @@ function routeLayer(r, W, H) {
 }
 
 const ARROW = { start: "⬆", straight: "⬆", left: "⬅", right: "➡", "left-sharp": "↙", "right-sharp": "↘", back: "↩", arrive: "🏁" };
+// which way the ground arrows point for each kind of step
+const GROUND = { start: 0, straight: 0, left: -70, right: 70, "left-sharp": -110, "right-sharp": 110, back: 180 };
 
-function visualStep(r) {
+// AR-style guide: the phone camera (or a photo of the next landmark) with arrows painted "on the ground"
+function arStep(r) {
   const s = r.steps[dir.step], n = r.steps.length;
-  // a photo of the landmark at this step, or a close-up of the map around this point
-  const pic = s.landmark
-    ? `<img src="${esc(s.landmark.image)}" alt="${esc(s.landmark.title)}"><span class="pic-cap">${esc(s.landmark.title)}</span>`
-    : `<div class="map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>
-       <span class="pic-cap">${esc(s.node.name || "")}</span>`;
-  return `<div class="vstep">
-    <div class="vpic">${pic}<span class="arrow">${ARROW[s.kind] || "⬆"}</span></div>
-    <div class="vtext"><span class="small muted">Step ${dir.step + 1} of ${n}</span>
-      <p>${esc(s.text)}</p>
-      ${s.passes ? `<p class="small">You'll pass the <b>${esc(s.passes.title)}</b> on the way.</p>` : ""}
-      ${s.metres ? `<p class="small muted">Walk about ${Math.round(s.metres)} m</p>` : ""}
-      <div class="vnav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
-        <button class="gold" id="stepNext" ${dir.step === n - 1 ? "disabled" : ""}>Next ›</button></div></div></div>`;
+  const ahead = r.steps[dir.step + 1]?.landmark || s.landmark;
+  const fallback = ahead
+    ? `<img class="ar-photo" src="${esc(ahead.image)}" alt="">`
+    : `<div class="ar-photo map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>`;
+  const arriving = s.kind === "arrive";
+  const ground = arriving
+    ? `<div class="ar-pin">🏁<span>You've arrived</span></div>`
+    : `<div class="ar-ground"><div class="ar-track" style="--turn:${GROUND[s.kind] ?? 0}deg">
+         <i></i><i></i><i></i><i></i></div></div>`;
+  return `<div class="ar-view">
+    <div class="ar-cam" id="arSlot">${fallback}</div>
+    <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "⬆"}</span>
+      <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
+    ${ground}
+    <div class="ar-mini" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"><i></i></div>
+    <div class="ar-cap">${camState === "live" ? "Live camera" : "Camera preview (demo photo)"}${ahead ? ` · next: ${esc(ahead.title)}` : ""}</div>
+  </div>
+  <div class="vnav ar-nav"><button class="ghost" id="stepPrev" ${dir.step === 0 ? "disabled" : ""}>‹ Back</button>
+    <span class="small muted">Step ${dir.step + 1} of ${n}</span>
+    <button class="gold" id="stepNext" ${dir.step === n - 1 ? "disabled" : ""}>Next ›</button></div>
+  ${s.passes ? `<p class="small">You'll pass the <b>${esc(s.passes.title)}</b> on the way.</p>` : ""}`;
+}
+
+// The camera feed lives in one <video> that is moved into the AR view after each redraw, so it never restarts
+let camState = "off";         // off | starting | live | denied
+const camVideo = Object.assign(document.createElement("video"), { autoplay: true, muted: true, playsInline: true });
+camVideo.className = "ar-live";
+async function syncCamera() {
+  const slot = document.getElementById("arSlot");
+  if (!slot) { if (camVideo.srcObject && currentTab() !== "map") stopCamera(); return; }
+  if (camState === "off" && window.isSecureContext && navigator.mediaDevices?.getUserMedia) {
+    camState = "starting";
+    try {
+      camVideo.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      camState = "live";
+      render();
+    } catch { camState = "denied"; }
+  }
+  if (camState === "live" && camVideo.parentElement !== slot) {
+    slot.prepend(camVideo);
+    camVideo.play().catch(() => {});
+  }
+}
+function stopCamera() {
+  camVideo.srcObject?.getTracks().forEach((t) => t.stop());
+  camVideo.srcObject = null;
+  camVideo.remove();
+  camState = "off";
 }
 
 function crowdMap() {
@@ -293,7 +336,7 @@ const screens = {
         <label>To<select id="dirTo"><option value="">Choose where to go…</option>${grouped(dir.to)}</select></label></div>
         <label class="avoid"><input type="checkbox" id="dirAvoid" ${dir.avoid ? "checked" : ""}> Avoid crowded areas</label>
         ${r ? `<div class="seg"><button class="${dir.mode === "overview" ? "on" : ""}" data-mode="overview">🗺 Map overview</button>
-          <button class="${dir.mode === "visual" ? "on" : ""}" data-mode="visual">👣 Visual guide</button></div>` : ""}
+          <button class="${dir.mode === "ar" ? "on" : ""}" data-mode="ar">📱 AR guide</button></div>` : ""}
       </div>
       ${r ? `<div class="route-sum"><b>${r.minutes} min walk</b> · about ${r.metres} m · ${r.steps.length} steps
         ${r.crowdedZones.length ? `<br><span class="warn-txt">Passes crowded Zone ${r.crowdedZones.join(", ")}. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
@@ -302,7 +345,7 @@ const screens = {
         <img src="${esc(m.image)}" alt="Map of DemoFort">
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${facilities}${routeSvg}${mons}${me}</svg>
       </div>
-      ${r && dir.mode === "visual" ? visualStep(r) : ""}
+      ${r && dir.mode === "ar" ? arStep(r) : ""}
       ${r && dir.mode === "overview" ? `<ol class="steps">${r.steps.map((s, i) => `
         <li><span class="sn">${i + 1}</span><span>${esc(s.text)}${s.metres ? ` <span class="muted">· ${Math.round(s.metres)} m</span>` : ""}</span></li>`).join("")}</ol>` : ""}
       <div class="map-tools">
@@ -407,6 +450,7 @@ function render() {
   const [, tab = "", arg] = location.hash.split("/");
   const fn = screens[tab || "home"] || screens.home;
   paint(fn(arg));
+  syncCamera();
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === (tab || "home")));
 }
 
@@ -492,7 +536,7 @@ document.addEventListener("click", async (e) => {
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
-  else if (el.dataset.mode) { dir.mode = el.dataset.mode; dir.step = 0; render(); }
+  else if (el.dataset.mode) { dir.mode = el.dataset.mode; dir.step = 0; if (dir.mode !== "ar") stopCamera(); render(); }
   else if (el.id === "stepNext") { dir.step++; render(); }
   else if (el.id === "stepPrev") { dir.step = Math.max(0, dir.step - 1); render(); }
   else if (el.dataset.route) { setDestination("m:" + el.dataset.route); }
