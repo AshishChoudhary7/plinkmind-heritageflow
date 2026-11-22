@@ -29,6 +29,25 @@ Connect the phones to the same Wi-Fi, then open:
 
 If the laptop's IP changes (e.g. a new access point), run `tools\make_certs.py --ip <new-ip>` again. The phones don't need the certificate reinstalled.
 
+### Testing with phones on an existing Wi-Fi (e.g. the office)
+
+1. Start the server: `.venv\Scripts\python tools\run_server.py --sim`
+2. **Windows Firewall:** when Windows asks, allow Python on the network. If no prompt appears, or the office network is
+   set as *Public*, run this once in an **administrator** PowerShell:
+   `New-NetFirewallRule -DisplayName "HeritageFlow demo 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow`
+3. Find the laptop's Wi-Fi address with `ipconfig` (*Wireless LAN adapter Wi-Fi → IPv4 Address*).
+   If it's new, run `tools\make_certs.py` again.
+4. On each phone, on the same Wi-Fi, open `https://<laptop-ip>:8443/setup/` and follow the steps there to install the
+   demo certificate (once per phone).
+5. Visitor phone → `/visitor/` · scanner phone → `/scanner/` · laptop → `/manager/?demo`
+
+**If a phone can't load the page:**
+- The Wi-Fi may block devices from talking to each other ("client isolation"). Use a phone hotspot instead, with
+  mobile data off.
+- A VPN on the laptop (e.g. Cloudflare WARP) can also block it: pause the VPN while testing.
+
+**Camera scanning** needs Chrome on Android. On other browsers the scanner shows a "type or paste a ticket code" box.
+
 ### Just this laptop (no phones, no certificates)
 
 ```powershell
