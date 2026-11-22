@@ -29,7 +29,22 @@ Connect the phones to the same Wi-Fi, then open:
 
 If the laptop's IP changes (e.g. a new access point), run `tools\make_certs.py --ip <new-ip>` again. The phones don't need the certificate reinstalled.
 
-### Testing with phones on an existing Wi-Fi (e.g. the office)
+### Quickest: plain http on the Wi-Fi (no certificate)
+
+```powershell
+.venv\Scripts\python tools\run_server.py --http --lan --sim --port 8080
+```
+
+On the laptop, open `http://<laptop-ip>:8080/setup/` (not `localhost`, so the QR codes work for phones). Phones scan the
+QR codes there.
+
+**On http, phones switch off the camera and offline mode.** Fix it once per phone (Chrome on Android, no certificate):
+- Open `chrome://flags`, search **Insecure origins treated as secure**, set **Enabled**, enter `http://<laptop-ip>:8080`, tap **Relaunch**.
+- Without this, everything else works, and the scanner can still use *Type or paste a ticket code*.
+
+The firewall and Wi-Fi notes below apply to http too (use the port you chose).
+
+### Testing with phones on an existing Wi-Fi with https (e.g. the office)
 
 1. Start the server: `.venv\Scripts\python tools\run_server.py --sim`
 2. **Windows Firewall:** when Windows asks, allow Python on the network. If no prompt appears, or the office network is

@@ -221,6 +221,21 @@ async def link_qr(request: Request, path: str = "/visitor/"):
     return _qr_svg(str(request.base_url).rstrip("/") + path)
 
 
+@app.get("/api/server-addresses")
+async def server_addresses(request: Request):
+    """This laptop's network addresses, so the setup page can point phones at the right one."""
+    import socket
+    ips = set()
+    try:
+        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            ips.add(info[4][0])
+    except socket.gaierror:
+        pass
+    ips = sorted(ip for ip in ips if not ip.startswith(("127.", "169.254.")))
+    port = request.url.port
+    return {"addresses": [f"{request.url.scheme}://{ip}{':' + str(port) if port else ''}" for ip in ips]}
+
+
 @app.get("/setup/ca.crt")
 async def setup_ca():
     """Our local certificate authority, for installing on demo phones (public part only)."""

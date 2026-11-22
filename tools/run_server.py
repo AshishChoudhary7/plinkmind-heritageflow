@@ -1,7 +1,8 @@
 """Start the demo server on this laptop.
 
-    .venv\\Scripts\\python tools\\run_server.py            # https, for phones on the Wi-Fi
-    .venv\\Scripts\\python tools\\run_server.py --http     # plain http on this laptop only (development)
+    .venv\\Scripts\\python tools\\run_server.py              # https, for phones on the Wi-Fi
+    .venv\\Scripts\\python tools\\run_server.py --http --lan # plain http, phones on the Wi-Fi (no certificate)
+    .venv\\Scripts\\python tools\\run_server.py --http       # plain http on this laptop only (development)
     add --sim to start the crowd simulator straight away
 
 Phones on the same Wi-Fi open https://<laptop-ip>:8443/visitor/ (visitor app),
@@ -16,11 +17,13 @@ import uvicorn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
+sys.path.insert(0, str(ROOT / "tools"))
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--http", action="store_true", help="plain http on 127.0.0.1 only (no phones)")
+    ap.add_argument("--http", action="store_true", help="plain http (no certificate)")
+    ap.add_argument("--lan", action="store_true", help="with --http: let phones on the Wi-Fi connect")
     ap.add_argument("--sim", action="store_true", help="start the crowd simulator immediately")
     ap.add_argument("--port", type=int)
     args = ap.parse_args()
@@ -30,8 +33,16 @@ def main():
 
     port = args.port or config.PORT
     if args.http:
-        print(f"HeritageFlow demo server (development) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
-        uvicorn.run("app.main:app", host="127.0.0.1", port=port, app_dir=str(ROOT / "server"))
+        host = "0.0.0.0" if args.lan else "127.0.0.1"
+        if args.lan:
+            from make_certs import local_ips  # noqa: E402
+            ips = [ip for ip in local_ips() if ip != "127.0.0.1"]
+            print("HeritageFlow demo server (http, no certificate). On phones open one of:")
+            for ip in ips:
+                print(f"   http://{ip}:{port}/setup/")
+        else:
+            print(f"HeritageFlow demo server (development) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
+        uvicorn.run("app.main:app", host=host, port=port, app_dir=str(ROOT / "server"))
         return
     cert, key = config.CERT_DIR / "server.crt", config.CERT_DIR / "server.key"
     if not cert.exists():

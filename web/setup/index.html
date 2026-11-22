@@ -6,6 +6,7 @@
 <title>DemoFort - Phone setup</title>
 <link rel="stylesheet" href="/static/shared/base.css">
 <style>
+  [hidden] { display: none !important; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
   .qr { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
   .qr img { width: 100%; max-width: 200px; }
@@ -18,7 +19,28 @@
 <body>
 <header class="bar"><h1>HeritageFlow XR &middot; Phone setup</h1></header>
 <main>
-  <section class="card noprint">
+  <section class="card noprint" id="localWarn" hidden style="border-color:var(--amber)">
+    <b>Open this page with the laptop's Wi-Fi address</b>, not <code>localhost</code>: the QR codes below use the address
+    in your browser bar, and phones can't reach “localhost”. Try:
+    <div id="addrList" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card noprint" id="httpSteps" hidden>
+    <h2 style="margin-top:0">1. Allow the camera on this page (once per phone, Chrome on Android)</h2>
+    <p class="muted">This demo runs on plain <code>http</code>. Phones switch off the camera and offline mode on such pages
+      unless you tell Chrome to trust this address. Without this step everything else still works, and the gate
+      scanner can still use “type or paste a ticket code”.</p>
+    <ol>
+      <li>Connect the phone to the same Wi-Fi as the laptop.</li>
+      <li>In Chrome's address bar type <code>chrome://flags</code> and search for
+        <b>Insecure origins treated as secure</b>.</li>
+      <li>Set it to <b>Enabled</b> and type this address in its box:<br>
+        <code id="origin" style="font-size:16px"></code> <button id="copy" style="margin-left:6px">Copy</button></li>
+      <li>Tap <b>Relaunch</b> at the bottom of the screen.</li>
+    </ol>
+  </section>
+
+  <section class="card noprint" id="httpsSteps">
     <h2 style="margin-top:0">1. Trust the demo server (once per phone)</h2>
     <p class="muted">Phones only allow the camera and offline mode on secure pages, so each demo phone needs our demo certificate once.</p>
     <ol>
@@ -50,6 +72,21 @@
 </main>
 <script>
   document.getElementById("here").textContent = location.origin + "/setup/";
+  if (["localhost", "127.0.0.1"].includes(location.hostname)) {
+    document.getElementById("localWarn").hidden = false;
+    fetch("/api/server-addresses").then((r) => r.json()).then((d) => {
+      document.getElementById("addrList").innerHTML = d.addresses.length
+        ? d.addresses.map((a) => `<a class="btn" style="margin:4px 6px 0 0" href="${a}/setup/">${a}/setup/</a>`).join("")
+        : "No network address found: is the laptop on Wi-Fi?";
+    });
+  }
+  const plainHttp = location.protocol === "http:";
+  document.getElementById("httpSteps").hidden = !plainHttp;
+  document.getElementById("httpsSteps").hidden = plainHttp;
+  document.getElementById("origin").textContent = location.origin;
+  document.getElementById("copy").onclick = () => navigator.clipboard?.writeText(location.origin)
+    .then(() => { document.getElementById("copy").textContent = "Copied"; })
+    .catch(() => { document.getElementById("copy").textContent = "Copy by hand"; });
   fetch("/api/site").then((r) => r.json()).then((s) => {
     document.getElementById("plaques").innerHTML = s.monuments.map((m, i) =>
       `<div class="qr"><img src="/api/monuments/${m.id}/plaque.svg" alt=""><b>${i + 1}. ${m.title}</b><br>

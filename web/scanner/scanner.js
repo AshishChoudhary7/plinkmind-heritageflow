@@ -53,7 +53,7 @@ async function api(path, body) {
 const b64d = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 let pubKey = null;
 async function publicKey() {
-  if (pubKey || !keyInfo) return pubKey;
+  if (pubKey || !keyInfo || !crypto.subtle) return pubKey;          // no crypto.subtle on plain http pages
   try { pubKey = await crypto.subtle.importKey("raw", b64d(keyInfo.key), { name: "Ed25519" }, false, ["verify"]); }
   catch { pubKey = null; }                                         // very old browser: can't check offline
   return pubKey;
@@ -181,11 +181,14 @@ async function loadKey() {
 // ------------------------------------------------------------------ camera
 let detector = null, stream = null;
 function setCamMsg() {
-  $("camMsg").textContent = !detector ? "Camera scanning needs Chrome on Android. Use “Type or paste a ticket code” below."
+  $("camMsg").textContent = !window.isSecureContext
+    ? "Camera is switched off on this http page. Open /setup/ for the one-time Chrome setting, or type the code below."
+    : !detector ? "Camera scanning needs Chrome on Android. Use “Type or paste a ticket code” below."
     : "Hold the visitor's QR code inside the frame";
 }
 
 async function startCamera() {
+  if (!window.isSecureContext || !navigator.mediaDevices) { setCamMsg(); return; }
   if ("BarcodeDetector" in window) {
     try { detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch { detector = null; }
   }

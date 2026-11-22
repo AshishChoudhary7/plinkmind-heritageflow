@@ -63,6 +63,11 @@ def test_plaque_and_link_qr(client):
     assert client.get("/api/link-qr.svg?path=http://evil.example").status_code == 400
 
 
+def test_server_addresses_skip_loopback(client):
+    addrs = client.get("/api/server-addresses").json()["addresses"]
+    assert all("127.0.0.1" not in a and "169.254." not in a for a in addrs)
+
+
 def test_new_pages_are_served(client):
     for path in ("/visitor/sw.js", "/visitor/visitor.js", "/visitor/manifest.webmanifest", "/scanner/scanner.js",
                  "/setup/", "/manager/manager.js"):
