@@ -26,7 +26,7 @@ OPERATIONAL_TABLES = ("pings", "scans", "tickets", "visitors", "alerts", "staff_
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
-    conn = sqlite3.connect(path or config.DB_PATH, check_same_thread=False)
+    conn = sqlite3.connect(path or config.DB_PATH, check_same_thread=False, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     conn.execute("PRAGMA journal_mode = WAL")   # survives a sudden power cut better
@@ -47,9 +47,11 @@ def init_schema(conn: sqlite3.Connection) -> None:
 def clear_simulated(conn: sqlite3.Connection) -> None:
     """Remove virtual visitors left over from a previous run (the simulator starts fresh each time)."""
     with conn:
+        # one bulk delete per table (deleting visitor by visitor was very slow on a full day of data)
+        conn.execute("DELETE FROM pings WHERE visitor_id IN (SELECT id FROM visitors WHERE source = 'sim')")
         conn.execute("DELETE FROM scans WHERE source = 'sim'")
         conn.execute("DELETE FROM tickets WHERE source = 'sim'")
-        conn.execute("DELETE FROM visitors WHERE source = 'sim'")      # their pings go with them
+        conn.execute("DELETE FROM visitors WHERE source = 'sim'")
         conn.execute("UPDATE scanners SET last_seen_at = NULL")        # scanners re-announce themselves
 
 

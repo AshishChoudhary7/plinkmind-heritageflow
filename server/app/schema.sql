@@ -133,4 +133,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 CREATE INDEX IF NOT EXISTS idx_scans_time   ON scans(received_at);
 CREATE INDEX IF NOT EXISTS idx_pings_time   ON pings(at);
 CREATE INDEX IF NOT EXISTS idx_pings_zone   ON pings(zone_id, at);
+CREATE INDEX IF NOT EXISTS idx_pings_vis    ON pings(visitor_id, at);   -- fast deletes and latest-ping lookups
+CREATE INDEX IF NOT EXISTS idx_tickets_src  ON tickets(source, status);
+CREATE INDEX IF NOT EXISTS idx_scans_src    ON scans(source);
 CREATE INDEX IF NOT EXISTS idx_tickets_vis  ON tickets(visitor_id);
