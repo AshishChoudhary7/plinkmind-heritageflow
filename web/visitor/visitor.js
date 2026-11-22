@@ -249,8 +249,9 @@ const screens = {
       <div class="ticket">
         <div class="qr">${store.get("qrsvg") || `<img src="/api/tickets/${esc(t.id)}/qr.svg" alt="Ticket QR code">`}</div>
         <p><span class="status ${status}">${esc(word)}</span></p>
-        <p class="tid">${esc(t.id)} · ${esc(t.visit_date)}</p>
-        <p class="small muted">Show this at the Sun Gate. Turn your screen brightness up.<br>Works without internet.</p>
+        <p class="tid"><span class="small muted">Ticket number</span><br><b>${esc(t.id)}</b> · ${esc(t.visit_date)}</p>
+        <p class="small muted">Show this at the Sun Gate with your screen brightness up.<br>
+          If the scanner can't read it, staff can type the ticket number. Works without internet.</p>
       </div>`;
   },
 
@@ -428,8 +429,11 @@ async function refreshTicket() {
     try { const r = await api(`/api/visitors/${visitorId()}/ticket`); store.set("ticket", r); await saveQr(r.id); } catch { /* none */ }
     return;
   }
-  if (t.visit_date < new Date().toLocaleDateString("en-CA")) {      // local date as YYYY-MM-DD
-    store.del("ticket"); store.del("qrsvg"); return;   // yesterday's ticket
+  if (t.visit_date < new Date().toLocaleDateString("en-CA")      // yesterday's ticket (local date as YYYY-MM-DD)
+      || (t.qr || "").startsWith("HF1.")) {                       // old long format: get a new, easier-to-scan one
+    store.del("ticket"); store.del("qrsvg");
+    if (currentTab() === "ticket") render();
+    return;
   }
   try {
     const r = await api(`/api/tickets/${t.id}`);

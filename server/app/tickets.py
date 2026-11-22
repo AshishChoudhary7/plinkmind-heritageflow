@@ -7,7 +7,9 @@ QR text:  HF1.<payload>.<signature>
 Scanners hold only the public key, so they can spot fakes and edits with no network.
 """
 import base64
+import hashlib
 import json
+from datetime import date, timedelta
 import re
 import secrets
 import sqlite3
@@ -54,13 +56,62 @@ class Signer:
         return b64e(self.public_key.public_bytes(serialization.Encoding.Raw, serialization.PublicFormat.Raw))
 
     def make_qr(self, data: dict) -> str:
+        """Original (long) format, HF1. Still accepted at the gates."""
         payload = b64e(json.dumps(data, separators=(",", ":"), sort_keys=True).encode())
         return f"{PREFIX}.{payload}.{b64e(self._key.sign(payload.encode()))}"
 
+    def make_compact_qr(self, ticket_id: str, site_id: str, visit_date: str, ticket_type: str = "standard") -> str:
+        """Compact format, HF2: about 120 characters instead of 180, so the QR has far fewer, bigger squares and
+        phones can read it off another phone's screen."""
+        payload = pack_compact(ticket_id, site_id, visit_date, ticket_type)
+        return COMPACT_PREFIX + base64.b32encode(payload + self._key.sign(payload)).decode().rstrip("=")
 
-def read_qr(qr: str, public_key: Ed25519PublicKey) -> tuple[dict | None, str | None]:
+
+# ---------------------------------------------------------------- compact ticket format (HF2)
+# HF2:<base32 of: ticket id (5 bytes) | visit date as days since 2020-01-01 (2) | type (1) | site tag (2) | signature (64)>
+# Upper-case letters and digits only, which QR codes store in their compact "alphanumeric" mode.
+COMPACT_PREFIX = "HF2:"
+EPOCH = date(2020, 1, 1)
+TYPES = ["standard", "child", "senior", "student", "vip"]
+
+
+def site_tag(site_id: str) -> bytes:
+    return hashlib.sha256(site_id.encode()).digest()[:2]
+
+
+def pack_compact(ticket_id: str, site_id: str, visit_date: str, ticket_type: str) -> bytes:
+    tid = bytes.fromhex(ticket_id[1:])
+    if len(tid) != 5:
+        raise ValueError("compact tickets need ids like T1A2B3C4D5E")
+    days = (date.fromisoformat(visit_date) - EPOCH).days
+    kind = TYPES.index(ticket_type) if ticket_type in TYPES else 0
+    return tid + days.to_bytes(2, "big") + bytes([kind]) + site_tag(site_id)
+
+
+def read_compact(text: str, public_key, site_id: str | None) -> tuple[dict | None, str | None]:
+    try:
+        raw = base64.b32decode(text + "=" * (-len(text) % 8))
+    except (ValueError, base64.binascii.Error):
+        return None, INVALID_QR
+    if len(raw) != 74:
+        return None, INVALID_QR
+    payload, sig = raw[:10], raw[10:]
+    try:
+        public_key.verify(sig, payload)
+    except InvalidSignature:
+        return None, SIGNATURE_ERROR
+    visit = EPOCH + timedelta(days=int.from_bytes(payload[5:7], "big"))
+    same_site = site_id is not None and payload[8:10] == site_tag(site_id)
+    return {"t": "T" + payload[:5].hex().upper(), "s": site_id if same_site else "other-site",
+            "d": visit.isoformat(), "k": TYPES[payload[7]] if payload[7] < len(TYPES) else "standard"}, None
+
+
+def read_qr(qr: str, public_key: Ed25519PublicKey, site_id: str | None = None) -> tuple[dict | None, str | None]:
     """Check the QR text itself. Returns (ticket data, None) or (None, reason)."""
-    parts = (qr or "").strip().split(".")
+    text = (qr or "").strip()
+    if text.upper().startswith(COMPACT_PREFIX):
+        return read_compact(text[len(COMPACT_PREFIX):].upper(), public_key, site_id)
+    parts = text.split(".")
     if len(parts) != 3 or parts[0] != PREFIX:
         return None, INVALID_QR
     payload, sig = parts[1], parts[2]
@@ -93,7 +144,7 @@ def ensure_visitor(conn: sqlite3.Connection, visitor_id: str, created_at: str, s
 def issue_ticket(conn: sqlite3.Connection, signer: Signer, site_id: str, visitor_id: str | None,
                  visit_date: str, issued_at: str, ticket_type: str = "standard", source: str = "real") -> dict:
     tid = new_ticket_id()
-    qr = signer.make_qr({"t": tid, "s": site_id, "d": visit_date, "k": ticket_type})
+    qr = signer.make_compact_qr(tid, site_id, visit_date, ticket_type)
     conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, ticket_type, qr_payload, status, source, issued_at)"
                  " VALUES (?,?,?,?,?, 'valid', ?, ?)",
                  (tid, visitor_id, visit_date, ticket_type, qr, source, issued_at))

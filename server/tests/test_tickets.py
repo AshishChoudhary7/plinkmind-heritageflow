@@ -29,9 +29,41 @@ def do_scan(conn, signer, qr, direction="entry", scanner="SC1", at=T):
 def test_qr_round_trip(env):
     conn, signer = env
     t = issue(conn, signer)
-    data, reason = tk.read_qr(t["qr"], signer.public_key)
+    data, reason = tk.read_qr(t["qr"], signer.public_key, SITE)
     assert reason is None and data == {"t": t["id"], "s": SITE, "d": TODAY, "k": "standard"}
-    assert t["qr"].startswith("HF1.")
+    assert t["qr"].startswith("HF2:")
+
+
+def test_ticket_qr_is_small_enough_to_scan_off_a_screen(env):
+    import segno
+    conn, signer = env
+    t = issue(conn, signer)
+    q = segno.make(t["qr"], error="l")
+    assert q.mode == "alphanumeric" and q.version <= 5         # was version 9 (53 x 53) with the long format
+    assert len(t["qr"]) <= 125
+
+
+def test_old_long_format_tickets_still_work(env):
+    conn, signer = env
+    tk.ensure_visitor(conn, "visitor_old1", T)
+    qr = signer.make_qr({"t": "TAAAAABBBBB", "s": SITE, "d": TODAY, "k": "standard"})
+    conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, qr_payload, status, issued_at)"
+                 " VALUES ('TAAAAABBBBB', 'visitor_old1', ?, ?, 'valid', ?)", (TODAY, qr, T))
+    assert do_scan(conn, signer, qr)["result"] == "accepted"
+
+
+def test_staff_can_type_the_ticket_number(env):
+    conn, signer = env
+    t = issue(conn, signer)
+    assert do_scan(conn, signer, t["id"].lower())["result"] == "accepted"
+    assert do_scan(conn, signer, t["id"], scanner="SC2")["reason"] == tk.ALREADY_USED
+    assert do_scan(conn, signer, "T0000000000")["reason"] == tk.INVALID_QR
+
+
+def test_compact_ticket_for_another_site_is_invalid(env):
+    conn, signer = env
+    qr = signer.make_compact_qr("T1234567890", "otherfort", TODAY)
+    assert do_scan(conn, signer, qr)["reason"] == tk.INVALID_TICKET
 
 
 @pytest.mark.parametrize("qr", ["", "hello", "https://example.com", "HF1.only-two", "HF1.@@@.@@@", "XX1.a.b"])
@@ -43,10 +75,12 @@ def test_garbage_is_invalid_qr(env, qr):
 def test_edited_ticket_is_signature_error(env):
     """Someone changes the date inside the QR: the signature no longer matches."""
     conn, signer = env
+    import base64
     t = issue(conn, signer)
-    prefix, payload, sig = t["qr"].split(".")
-    forged = tk.b64e(tk.b64d(payload).replace(b"2026-11-22", b"2026-11-23"))
-    assert do_scan(conn, signer, f"{prefix}.{forged}.{sig}")["reason"] == tk.SIGNATURE_ERROR
+    raw = bytearray(base64.b32decode(t["qr"][4:] + "=" * (-len(t["qr"][4:]) % 8)))
+    raw[6] += 1                                              # move the visit date by one day
+    forged = "HF2:" + base64.b32encode(bytes(raw)).decode().rstrip("=")
+    assert do_scan(conn, signer, forged)["reason"] == tk.SIGNATURE_ERROR
 
 
 def test_ticket_signed_by_another_key_is_signature_error(env):

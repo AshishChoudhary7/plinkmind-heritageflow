@@ -1,10 +1,12 @@
 """Gate scans: decide Accepted / Rejected, record entry and exit, and count who is inside."""
+import re
 import sqlite3
 from datetime import datetime, timedelta
 
 from . import tickets as tk
 
 SCANNER_ONLINE_SECONDS = 20
+TICKET_NUMBER = re.compile(r"^T[0-9A-F]{10}$")
 
 MESSAGES = {
     tk.INVALID_QR: "Invalid QR: this is not a DemoFort ticket",
@@ -33,7 +35,11 @@ def process_scan(conn: sqlite3.Connection, public_key, site_id: str, scanner_id:
     if direction not in sc["directions"].split(","):
         raise ScanError(f"{sc['gate_id']} does not allow {direction}")
 
-    data, reason = tk.read_qr(qr, public_key)
+    typed = (qr or "").strip().upper()
+    if TICKET_NUMBER.match(typed):                 # staff typed the short ticket number printed under the QR
+        row = conn.execute("SELECT qr_payload FROM tickets WHERE id = ?", (typed,)).fetchone()
+        qr = row["qr_payload"] if row else typed
+    data, reason = tk.read_qr(qr, public_key, site_id)
     ticket_id = data["t"] if data else None
     ticket = None
     if data:

@@ -59,16 +59,50 @@ async function publicKey() {
   return pubKey;
 }
 
+// Compact tickets (HF2:): base32 of ticket id(5) | days since 2020-01-01 (2) | type (1) | site tag (2) | signature (64)
+function b32d(s) {
+  const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0, val = 0; const out = [];
+  for (const ch of s.toUpperCase()) {
+    const i = A.indexOf(ch);
+    if (i < 0) throw new Error("bad base32");
+    val = (val << 5) | i; bits += 5;
+    if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; }
+  }
+  return new Uint8Array(out);
+}
+const hex = (bytes) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+
+async function readTicket(qr) {
+  const text = qr.trim();
+  if (/^HF2:/i.test(text)) {
+    let raw;
+    try { raw = b32d(text.slice(4)); } catch { return null; }
+    if (raw.length !== 74) return null;
+    const payload = raw.slice(0, 10), days = (payload[5] << 8) | payload[6];
+    const d = new Date(Date.UTC(2020, 0, 1) + days * 86400000).toISOString().slice(0, 10);
+    let siteOk = true;
+    if (crypto.subtle && keyInfo) {
+      const tag = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(keyInfo.site))).slice(0, 2);
+      siteOk = tag[0] === payload[8] && tag[1] === payload[9];
+    }
+    return { t: "T" + hex(payload.slice(0, 5)), s: siteOk ? keyInfo?.site : "other-site", d, signed: payload, sig: raw.slice(10) };
+  }
+  const parts = text.split(".");
+  if (parts.length !== 3 || parts[0] !== "HF1") return null;
+  try {
+    const data = JSON.parse(new TextDecoder().decode(b64d(parts[1])));
+    if (!data.t || !data.s || !data.d) return null;
+    return { ...data, signed: new TextEncoder().encode(parts[1]), sig: b64d(parts[2]) };
+  } catch { return null; }
+}
+
 async function checkOffline(qr, direction) {
-  const parts = qr.trim().split(".");
-  if (parts.length !== 3 || parts[0] !== "HF1") return { reason: "invalid_qr" };
-  let data;
-  try { data = JSON.parse(new TextDecoder().decode(b64d(parts[1]))); } catch { return { reason: "invalid_qr" }; }
-  if (!data.t || !data.s || !data.d) return { reason: "invalid_qr" };
+  const data = await readTicket(qr);
+  if (!data) return { reason: "invalid_qr" };
   const key = await publicKey();
   if (key) {
-    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, b64d(parts[2]), new TextEncoder().encode(parts[1]))
-      .catch(() => false);
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, data.sig, data.signed).catch(() => false);
     if (!ok) return { reason: "signature_error", ticket: data.t };
   }
   if (data.s !== keyInfo.site || data.d !== today()) return { reason: "invalid_ticket", ticket: data.t };
@@ -195,7 +229,9 @@ async function startCamera() {
   setCamMsg();
   if (!detector) return;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    // higher resolution and continuous focus help with codes shown on another phone's screen
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: {
+      facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 }, advanced: [{ focusMode: "continuous" }] } });
     const v = $("video");
     v.srcObject = stream;
     await v.play();

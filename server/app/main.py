@@ -154,9 +154,10 @@ async def get_ticket(ticket_id: str):
     return dict(row)
 
 
-def _qr_svg(text: str, dark: str = "#14213d") -> Response:
+def _qr_svg(text: str, dark: str = "#14213d", error: str = "m") -> Response:
     buf = io.BytesIO()
-    segno.make(text, error="m").save(buf, kind="svg", scale=8, border=2, dark=dark, xmldecl=False)
+    # border=4: the full white margin the QR standard asks for; cameras find codes much more easily with it
+    segno.make(text, error=error).save(buf, kind="svg", scale=8, border=4, dark=dark, xmldecl=False)
     return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
 
 
@@ -166,7 +167,8 @@ async def ticket_qr(ticket_id: str):
     row = _conn().execute("SELECT qr_payload FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
     if not row:
         raise HTTPException(404, "unknown ticket")
-    return _qr_svg(row["qr_payload"])
+    # pure black on white, low error-correction level = fewest, biggest squares: easiest to read off a phone screen
+    return _qr_svg(row["qr_payload"], dark="#000000", error="l")
 
 
 @app.get("/api/visitors/{visitor_id}/ticket")

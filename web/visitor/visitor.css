@@ -60,7 +60,8 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 /* ticket */
 .ticket { background: #fff; border-radius: 22px; padding: 20px; text-align: center; border: 1px solid var(--line);
   box-shadow: 0 6px 24px #14213d14; }
-.ticket .qr { background: #fff; padding: 8px; border-radius: 12px; display: inline-block; width: min(78vw, 300px); }
+.ticket .qr { background: #fff; padding: 0; border-radius: 12px; display: inline-block; width: min(86vw, 360px); }
+.ticket .tid b { font-size: 20px; color: var(--navy); letter-spacing: 1.5px; }
 .ticket .qr svg, .ticket .qr img { width: 100%; height: auto; display: block; }
 .ticket .tid { font-family: Consolas, monospace; letter-spacing: 1px; color: var(--muted); }
 .status { display: inline-block; padding: 4px 12px; border-radius: 99px; font-size: 13px; font-weight: 700; }
