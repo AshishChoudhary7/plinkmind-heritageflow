@@ -2,17 +2,41 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DemoFort - Gate scanner</title>
-<link rel="stylesheet" href="/static/shared/base.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1628">
+<title>DemoFort Gate Scanner</title>
+<link rel="stylesheet" href="scanner.css">
 </head>
 <body>
-<header class="bar"><h1>HeritageFlow XR &middot; Gate scanner</h1>
-<div class="dots"><span style="background:var(--green)"></span><span style="background:var(--amber)"></span><span style="background:var(--red)"></span></div></header>
-<main id="app"><div class="card muted">Loading...</div></main>
-<script type="module">
-import { showSiteSummary } from "/static/shared/placeholder.js";
-showSiteSummary(document.getElementById("app"), "Gate scanner");
-</script>
+<header class="bar">
+  <div><b id="laneName">Gate scanner</b><small id="dirName"></small></div>
+  <div class="right"><span id="net" class="net">…</span><button id="btnSetup" class="ghost small">Settings</button></div>
+</header>
+
+<section id="setup" class="panel" hidden>
+  <h2>Scanner setup</h2>
+  <label>Lane<select id="selLane"></select></label>
+  <label>Direction<select id="selDir"></select></label>
+  <label class="check"><input type="checkbox" id="chkOffline"> Pretend the Wi-Fi is down (demo)</label>
+  <button id="btnSave" class="go">Save and start scanning</button>
+  <p class="hint">The scanner keeps the site's public key, so it can check tickets even with no Wi-Fi.
+    Scans made offline are uploaded automatically when the connection comes back.</p>
+</section>
+
+<section id="scan" class="scan" hidden>
+  <div class="camera"><video id="video" playsinline muted></video><div class="frame"></div>
+    <p id="camMsg" class="cam-msg">Starting camera…</p></div>
+  <div class="stats">
+    <div><b id="nOk">0</b><span>accepted</span></div>
+    <div><b id="nBad">0</b><span>rejected</span></div>
+    <div><b id="nQueue">0</b><span>waiting to upload</span></div>
+  </div>
+  <details class="manual"><summary>Type or paste a ticket code</summary>
+    <textarea id="manualCode" rows="3" placeholder="HF1.…"></textarea>
+    <button id="btnManual" class="go">Check ticket</button></details>
+</section>
+
+<div id="result" class="result" hidden><div class="big" id="resBig"></div><div id="resMsg"></div><div id="resTag" class="tag"></div></div>
+<script type="module" src="scanner.js"></script>
 </body>
 </html>

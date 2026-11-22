@@ -1,11 +1,13 @@
 """HeritageFlow XR demo server: one service for the visitor app, gate scanners and manager website."""
 import asyncio
+import io
 import json
 import logging
 from contextlib import asynccontextmanager
 
+import segno
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -28,6 +30,8 @@ async def _monitor_loop(app: FastAPI):
             app.state.broker.publish("snapshot", snap)
             for a in snap["new_alerts"]:
                 app.state.broker.publish("alert", a)
+            if app.state.vbroker.listeners:
+                app.state.vbroker.publish("crowd", crowd.visitor_crowd(app.state.db, app.state.site, now))
             n += 1
             if n % 30 == 0:                      # about once a minute
                 with app.state.db:
@@ -55,7 +59,8 @@ async def lifespan(app: FastAPI):
     app.state.db = conn
     app.state.site = db.site_bundle(conn)
     app.state.signer = tk.Signer(config.KEY_PATH)
-    app.state.broker = Broker()
+    app.state.broker = Broker()          # manager screens
+    app.state.vbroker = Broker()         # visitor phones
     app.state.sim = Simulator(conn, app.state.signer, app.state.site)
     tasks = []
     if config.BACKGROUND:
@@ -133,6 +138,97 @@ async def get_ticket(ticket_id: str):
     if not row:
         raise HTTPException(404, "unknown ticket")
     return dict(row)
+
+
+def _qr_svg(text: str, dark: str = "#14213d") -> Response:
+    buf = io.BytesIO()
+    segno.make(text, error="m").save(buf, kind="svg", scale=8, border=2, dark=dark, xmldecl=False)
+    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+
+
+@app.get("/api/tickets/{ticket_id}/qr.svg")
+async def ticket_qr(ticket_id: str):
+    """The ticket as a QR image. The phone stores it, so it shows even with no Wi-Fi."""
+    row = _conn().execute("SELECT qr_payload FROM tickets WHERE id = ?", (ticket_id,)).fetchone()
+    if not row:
+        raise HTTPException(404, "unknown ticket")
+    return _qr_svg(row["qr_payload"])
+
+
+@app.get("/api/visitors/{visitor_id}/ticket")
+async def visitor_ticket(visitor_id: str):
+    """Today's ticket for this phone (lets the app recover its ticket after a refresh)."""
+    row = _conn().execute(
+        "SELECT id, visit_date, ticket_type, status, qr_payload AS qr, issued_at FROM tickets"
+        " WHERE visitor_id = ? AND visit_date = ? ORDER BY issued_at DESC LIMIT 1",
+        (visitor_id, db.local_now().date().isoformat())).fetchone()
+    if not row:
+        raise HTTPException(404, "no ticket today")
+    return dict(row)
+
+
+class VisitorPatch(BaseModel):
+    location_opt_in: bool
+
+
+@app.patch("/api/visitors/{visitor_id}")
+async def update_visitor(visitor_id: str, body: VisitorPatch):
+    with _conn() as conn:
+        n = conn.execute("UPDATE visitors SET location_opt_in = ? WHERE id = ?",
+                         (int(body.location_opt_in), visitor_id)).rowcount
+        if not body.location_opt_in:                  # switching off also forgets where they have been
+            conn.execute("DELETE FROM pings WHERE visitor_id = ?", (visitor_id,))
+    if not n:
+        raise HTTPException(404, "unknown visitor")
+    return {"id": visitor_id, "location_opt_in": body.location_opt_in}
+
+
+class PingIn(BaseModel):
+    visitor_id: str
+    x: float
+    y: float
+    method: str = Field(default="im_here", pattern="^(gps|im_here)$")
+
+
+@app.post("/api/pings")
+async def ping(body: PingIn):
+    try:
+        with _conn() as conn:
+            zone = crowd.add_ping(conn, app.state.site, body.visitor_id, body.x, body.y, body.method, db.now())
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {"zone": zone}
+
+
+@app.get("/api/monuments/{monument_id}/plaque.svg")
+async def monument_plaque(monument_id: str, request: Request):
+    """QR for the printed plaque next to a monument: opens its story in the visitor app."""
+    if not _conn().execute("SELECT 1 FROM monuments WHERE id = ?", (monument_id,)).fetchone():
+        raise HTTPException(404, "unknown monument")
+    base = str(request.base_url).rstrip("/")
+    return _qr_svg(f"{base}/visitor/?plaque={monument_id}#/monument/{monument_id}")
+
+
+@app.get("/api/link-qr.svg")
+async def link_qr(request: Request, path: str = "/visitor/"):
+    """QR that opens one of the demo apps on this server (for posters and the setup page)."""
+    if not path.startswith("/") or len(path) > 200:
+        raise HTTPException(400, "path must start with /")
+    return _qr_svg(str(request.base_url).rstrip("/") + path)
+
+
+@app.get("/setup/ca.crt")
+async def setup_ca():
+    """Our local certificate authority, for installing on demo phones (public part only)."""
+    path = config.CERT_DIR / "ca.crt"
+    if not path.exists():
+        raise HTTPException(404, "run tools/make_certs.py first")
+    return Response(path.read_bytes(), media_type="application/x-x509-ca-cert",
+                    headers={"Content-Disposition": 'attachment; filename="HeritageFlow-demo-CA.crt"'})
 
 
 @app.get("/api/public-key")
@@ -219,17 +315,13 @@ async def dashboard():
     return crowd.dashboard(_conn(), app.state.site, db.local_now(), app.state.sim.status(), update=False)
 
 
-@app.get("/api/stream/manager")
-async def stream_manager(request: Request):
-    """Server-Sent Events: 'snapshot' every 2 s, plus 'scan' and 'alert' as they happen."""
-    broker: Broker = app.state.broker
+def _sse(request: Request, broker: Broker, first_event: str, first_data) -> StreamingResponse:
     q = broker.subscribe()
-    first = crowd.dashboard(_conn(), app.state.site, db.local_now(), app.state.sim.status(), update=False)
 
     async def gen():
         try:
             yield "retry: 2000\n\n"
-            yield f"event: snapshot\ndata: {json.dumps(first, separators=(',', ':'))}\n\n"
+            yield f"event: {first_event}\ndata: {json.dumps(first_data, separators=(',', ':'))}\n\n"
             while not await request.is_disconnected():
                 try:
                     yield await asyncio.wait_for(q.get(), timeout=15)
@@ -240,6 +332,24 @@ async def stream_manager(request: Request):
 
     return StreamingResponse(gen(), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+
+@app.get("/api/stream/manager")
+async def stream_manager(request: Request):
+    """Server-Sent Events: 'snapshot' every 2 s, plus 'scan' and 'alert' as they happen."""
+    first = crowd.dashboard(_conn(), app.state.site, db.local_now(), app.state.sim.status(), update=False)
+    return _sse(request, app.state.broker, "snapshot", first)
+
+
+@app.get("/api/stream/visitor")
+async def stream_visitor(request: Request):
+    """Server-Sent Events for phones: 'crowd' (levels + advice) every 2 s."""
+    return _sse(request, app.state.vbroker, "crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
+
+
+@app.get("/api/crowd")
+async def crowd_for_visitors():
+    return crowd.visitor_crowd(_conn(), app.state.site, db.local_now())
 
 
 @app.post("/api/alerts/{alert_id}/ack")
@@ -270,6 +380,7 @@ async def action_start(body: ActionIn):
     except ValueError as e:
         raise HTTPException(400, str(e))
     app.state.broker.publish("action", a)
+    app.state.vbroker.publish("crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
     return a
 
 
@@ -279,6 +390,7 @@ async def action_end(action_id: int):
         if not crowd.end_action(conn, action_id, db.now()):
             raise HTTPException(404, "no such active action")
     app.state.broker.publish("action_end", {"id": action_id})
+    app.state.vbroker.publish("crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
     return {"ok": True}
 
 
@@ -332,4 +444,5 @@ async def root():
 app.mount("/visitor", StaticFiles(directory=config.WEB_DIR / "visitor", html=True), name="visitor")
 app.mount("/manager", StaticFiles(directory=config.WEB_DIR / "manager", html=True), name="manager")
 app.mount("/scanner", StaticFiles(directory=config.WEB_DIR / "scanner", html=True), name="scanner")
+app.mount("/setup", StaticFiles(directory=config.WEB_DIR / "setup", html=True), name="setup")
 app.mount("/static/shared", StaticFiles(directory=config.WEB_DIR / "shared"), name="shared")

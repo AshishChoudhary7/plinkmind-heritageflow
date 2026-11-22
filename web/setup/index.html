@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DemoFort - Phone setup</title>
+<link rel="stylesheet" href="/static/shared/base.css">
+<style>
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .qr { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+  .qr img { width: 100%; max-width: 200px; }
+  ol li { margin-bottom: 10px; line-height: 1.5; }
+  code { background: var(--light); padding: 2px 6px; border-radius: 6px; }
+  a.btn { display: inline-block; background: var(--navy); color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-weight: 600; }
+  @media print { header, .noprint { display: none; } .qr { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="bar"><h1>HeritageFlow XR &middot; Phone setup</h1></header>
+<main>
+  <section class="card noprint">
+    <h2 style="margin-top:0">1. Trust the demo server (once per phone)</h2>
+    <p class="muted">Phones only allow the camera and offline mode on secure pages, so each demo phone needs our demo certificate once.</p>
+    <ol>
+      <li>Connect the phone to the same Wi-Fi as the laptop.</li>
+      <li>On the phone, open this page: <code id="here"></code>. Chrome will warn that the connection isn't private:
+        tap <b>Advanced</b>, then <b>Proceed</b>. This is expected the first time only.</li>
+      <li>Tap <a class="btn" href="/setup/ca.crt">Download demo certificate</a></li>
+      <li>Android: <b>Settings → Security &amp; privacy → More security settings → Encryption &amp; credentials →
+        Install a certificate → CA certificate</b>, then pick the downloaded file (named <code>HeritageFlow-demo-CA</code>).
+        The menu names vary a little by phone; search Settings for “certificate”.</li>
+      <li>Close Chrome completely and open the page again: there should be no warning now.</li>
+    </ol>
+  </section>
+
+  <section class="card noprint">
+    <h2 style="margin-top:0">2. Open the apps</h2>
+    <div class="grid">
+      <div class="qr"><img src="/api/link-qr.svg?path=/visitor/" alt=""><b>Visitor app</b><br><a href="/visitor/">/visitor/</a></div>
+      <div class="qr"><img src="/api/link-qr.svg?path=/scanner/" alt=""><b>Gate scanner</b><br><a href="/scanner/">/scanner/</a></div>
+      <div class="qr"><img src="/api/link-qr.svg?path=/manager/" alt=""><b>Control room</b><br><a href="/manager/">/manager/</a></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 style="margin-top:0">3. Monument plaques <span class="muted noprint">(print this page, or scan from the screen)</span></h2>
+    <p class="muted noprint">Scanning a plaque with the visitor phone's camera opens that monument's story and tells the system where the visitor is.</p>
+    <div class="grid" id="plaques"></div>
+  </section>
+</main>
+<script>
+  document.getElementById("here").textContent = location.origin + "/setup/";
+  fetch("/api/site").then((r) => r.json()).then((s) => {
+    document.getElementById("plaques").innerHTML = s.monuments.map((m, i) =>
+      `<div class="qr"><img src="/api/monuments/${m.id}/plaque.svg" alt=""><b>${i + 1}. ${m.title}</b><br>
+       <span class="muted">Zone ${m.zone_id}</span></div>`).join("");
+  });
+</script>
+</body>
+</html>

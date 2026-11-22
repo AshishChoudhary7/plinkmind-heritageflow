@@ -157,6 +157,38 @@ def prune_pings(conn, now: datetime) -> int:
     return conn.execute("DELETE FROM pings WHERE at < ?", (cutoff,)).rowcount
 
 
+# ---------------------------------------------------------------- what visitors see
+def visitor_crowd(conn, site: dict, now: datetime) -> dict:
+    """Crowd info for the visitor app: levels and advice only. No counts of people, no positions."""
+    zones = zone_estimates(conn, now, site)
+    actions = active_actions(conn)
+    rec = next((a["payload"].get("zone") for a in actions if a["kind"] == "recommend_zone"), None)
+    names = {z["id"]: z["name"] for z in site["zones"]}
+    busy = [z["id"] for z in zones if z["level"] == "red"]
+    return {
+        "time": now.isoformat(timespec="seconds"),
+        "zones": [{"id": z["id"], "name": z["name"], "level": z["level"], "pct": int(5 * round(z["pct"] / 5))}
+                  for z in zones],
+        "recommend": {"zone": rec, "name": names.get(rec), "busy": busy} if rec else None,
+        "entry_on_hold": any(a["kind"] == "hold_entry" for a in actions),
+    }
+
+
+def add_ping(conn, site: dict, visitor_id: str, x: float, y: float, method: str, at: str) -> str | None:
+    """Store one anonymous location point (only for visitors who switched location on)."""
+    row = conn.execute("SELECT location_opt_in FROM visitors WHERE id = ?", (visitor_id,)).fetchone()
+    if row is None:
+        raise LookupError("unknown visitor")
+    if not row["location_opt_in"]:
+        raise PermissionError("location sharing is switched off")
+    if not (0 <= x <= 1 and 0 <= y <= 1):
+        raise ValueError("position outside the map")
+    zone = zone_of(x, y, site["zones"])
+    conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,?,?)",
+                 (visitor_id, zone, round(x, 4), round(y, 4), method, at))
+    return zone
+
+
 # ---------------------------------------------------------------- the whole picture
 def dashboard(conn, site: dict, now: datetime, sim_status: dict | None = None, update: bool = True) -> dict:
     """Everything the manager website shows, in one snapshot. With update=True it also opens/closes alerts."""

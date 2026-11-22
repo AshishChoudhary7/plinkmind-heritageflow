@@ -8,6 +8,7 @@
   color: var(--text);
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); min-height: 100%; }
 button, select { font: inherit; }
 .muted { color: var(--muted); font-weight: 400; }
