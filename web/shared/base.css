@@ -1,0 +1,20 @@
+/* HeritageFlow XR demo: shared look (same colours as the decks and video) */
+:root {
+  --navy: #14213d; --navy2: #1f3157; --gold: #e0a458; --teal: #2ba8b5;
+  --green: #3baa6a; --amber: #e8a93a; --red: #d9534f;
+  --light: #f3f5f9; --text: #1b2433; --muted: #5b6678; --border: #d9dee7;
+  --radius: 12px;
+  font-family: "Segoe UI", Roboto, system-ui, sans-serif;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--light); }
+header.bar { background: var(--navy); color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 10px; }
+header.bar h1 { font-size: 18px; margin: 0; font-weight: 600; }
+header.bar .dots { display: flex; gap: 6px; margin-left: auto; }
+header.bar .dots span { width: 10px; height: 10px; border-radius: 50%; }
+main { padding: 16px; max-width: 960px; margin: 0 auto; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
+.muted { color: var(--muted); }
+.status-ok { color: var(--green); font-weight: 600; }
+.status-bad { color: var(--red); font-weight: 600; }

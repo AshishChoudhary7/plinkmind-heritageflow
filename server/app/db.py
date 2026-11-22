@@ -1,0 +1,111 @@
+"""SQLite access: create tables and load the site content from the JSON file."""
+import json
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import config
+
+SCHEMA = Path(__file__).with_name("schema.sql")
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def connect(path: str | None = None) -> sqlite3.Connection:
+    conn = sqlite3.connect(path or config.DB_PATH, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA journal_mode = WAL")   # survives a sudden power cut better
+    return conn
+
+
+def init_schema(conn: sqlite3.Connection) -> None:
+    conn.executescript(SCHEMA.read_text(encoding="utf-8"))
+    conn.commit()
+
+
+class SiteDataError(ValueError):
+    pass
+
+
+def validate_site(data: dict) -> None:
+    """Catch mistakes in the site file before they reach the apps."""
+    zone_ids = {z["id"] for z in data["zones"]}
+    gate_ids = {g["id"] for g in data["gates"]}
+    errors = []
+    for kind in ("zones", "gates", "scanners", "monuments", "places"):
+        ids = [item["id"] for item in data[kind]]
+        if len(ids) != len(set(ids)):
+            errors.append(f"duplicate id in {kind}")
+    for m in data["monuments"]:
+        if m["zone_id"] not in zone_ids:
+            errors.append(f"monument {m['id']} has unknown zone {m['zone_id']}")
+    for s in data["scanners"]:
+        if s["gate_id"] not in gate_ids:
+            errors.append(f"scanner {s['id']} has unknown gate {s['gate_id']}")
+    for z in data["zones"]:
+        if len(z["polygon"]) < 3:
+            errors.append(f"zone {z['id']} polygon needs at least 3 points")
+    points = [tuple(p) for z in data["zones"] for p in z["polygon"]]
+    points += [(o["x"], o["y"]) for o in data["gates"] + data["monuments"] + data["places"] if "x" in o]
+    for x, y in points:
+        if not (0 <= x <= 1 and 0 <= y <= 1):
+            errors.append(f"coordinate ({x}, {y}) outside 0-1")
+    if errors:
+        raise SiteDataError("; ".join(errors))
+
+
+def load_site(conn: sqlite3.Connection, site_file: Path | None = None) -> dict:
+    """Replace site content with the JSON file. Operational data (tickets, scans...) is untouched."""
+    data = json.loads(Path(site_file or config.SITE_FILE).read_text(encoding="utf-8"))
+    validate_site(data)
+    site = data["site"]
+    with conn:
+        for table in ("places", "monuments", "scanners", "gates", "zones", "site"):
+            conn.execute(f"DELETE FROM {table}")
+        conn.execute("INSERT INTO site (id, name, data_json) VALUES (?, ?, ?)",
+                     (site["id"], site["name"], json.dumps(site)))
+        conn.executemany(
+            "INSERT INTO zones (id, name, capacity, description, polygon_json) VALUES (?,?,?,?,?)",
+            [(z["id"], z["name"], z["capacity"], z.get("description"), json.dumps(z["polygon"]))
+             for z in data["zones"]])
+        conn.executemany(
+            "INSERT INTO gates (id, name, directions, x, y) VALUES (?,?,?,?,?)",
+            [(g["id"], g["name"], ",".join(g["directions"]), g.get("x"), g.get("y")) for g in data["gates"]])
+        conn.executemany(
+            "INSERT INTO scanners (id, gate_id, label) VALUES (?,?,?)",
+            [(s["id"], s["gate_id"], s["label"]) for s in data["scanners"]])
+        conn.executemany(
+            "INSERT INTO monuments (id, zone_id, title, summary, story, image, audio, x, y) VALUES (?,?,?,?,?,?,?,?,?)",
+            [(m["id"], m["zone_id"], m["title"], m.get("summary"), m.get("story"),
+              m.get("image"), m.get("audio"), m.get("x"), m.get("y")) for m in data["monuments"]])
+        conn.executemany(
+            "INSERT INTO places (id, category, name, description, price, hours, location, inside_site, x, y, last_updated)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            [(p["id"], p["category"], p["name"], p.get("description"), p.get("price"), p.get("hours"),
+              p.get("location"), int(p.get("inside_site", False)), p.get("x"), p.get("y"), p["last_updated"])
+             for p in data["places"]])
+        conn.execute("INSERT INTO audit_log (at, actor, action, detail_json) VALUES (?,?,?,?)",
+                     (now(), "system", "load_site", json.dumps({"site": site["id"]})))
+    return data
+
+
+def site_bundle(conn: sqlite3.Connection) -> dict:
+    """Everything the apps need to draw the site: the start of the offline content pack."""
+    site_row = conn.execute("SELECT * FROM site").fetchone()
+    site = json.loads(site_row["data_json"])
+    site["content_version"] = site_row["content_version"]
+    zones = [dict(r) | {"polygon": json.loads(r["polygon_json"])} for r in conn.execute("SELECT * FROM zones ORDER BY id")]
+    for z in zones:
+        z.pop("polygon_json")
+    gates = [dict(r) | {"directions": r["directions"].split(",")} for r in conn.execute("SELECT * FROM gates ORDER BY id")]
+    return {
+        "site": site,
+        "zones": zones,
+        "gates": gates,
+        "scanners": [dict(r) for r in conn.execute("SELECT id, gate_id, label FROM scanners ORDER BY id")],
+        "monuments": [dict(r) for r in conn.execute("SELECT * FROM monuments ORDER BY id")],
+        "places": [dict(r) | {"inside_site": bool(r["inside_site"])} for r in conn.execute("SELECT * FROM places ORDER BY id")],
+    }

@@ -1,0 +1,507 @@
+{
+  "site": {
+    "id": "demofort",
+    "name": "DemoFort",
+    "note": "Fictional fort used for demos. All places, history and names are made up.",
+    "wifi_name": "DemoFort-WiFi",
+    "opening_hours": "08:00-18:00",
+    "site_capacity": 1300,
+    "crowd_levels": {
+      "amber_from_pct": 60,
+      "red_from_pct": 80
+    },
+    "map": {
+      "image": "/static/shared/map/fort_birdseye.jpg",
+      "width": 2048,
+      "height": 1143,
+      "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
+      "placeholder": false
+    }
+  },
+  "zones": [
+    {
+      "id": "A",
+      "name": "Palace Courtyard",
+      "capacity": 600,
+      "description": "The main courtyard and halls just inside the Sun Gate.",
+      "polygon": [
+        [
+          0.37,
+          0.47
+        ],
+        [
+          0.55,
+          0.42
+        ],
+        [
+          0.77,
+          0.42
+        ],
+        [
+          0.77,
+          0.7
+        ],
+        [
+          0.55,
+          0.7
+        ],
+        [
+          0.37,
+          0.63
+        ]
+      ]
+    },
+    {
+      "id": "B",
+      "name": "Rampart Walk",
+      "capacity": 400,
+      "description": "The long walls and bastions around the fort, with views over the valley.",
+      "polygon": [
+        [
+          0.08,
+          0.34
+        ],
+        [
+          0.2,
+          0.33
+        ],
+        [
+          0.3,
+          0.52
+        ],
+        [
+          0.37,
+          0.66
+        ],
+        [
+          0.48,
+          0.7
+        ],
+        [
+          0.62,
+          0.73
+        ],
+        [
+          0.62,
+          0.9
+        ],
+        [
+          0.42,
+          0.87
+        ],
+        [
+          0.3,
+          0.77
+        ],
+        [
+          0.18,
+          0.63
+        ],
+        [
+          0.09,
+          0.5
+        ]
+      ]
+    },
+    {
+      "id": "C",
+      "name": "Garden Pavilion",
+      "capacity": 300,
+      "description": "A quiet garden with a domed pavilion and an old stepwell at the back of the fort.",
+      "polygon": [
+        [
+          0.4,
+          0.1
+        ],
+        [
+          0.64,
+          0.1
+        ],
+        [
+          0.64,
+          0.34
+        ],
+        [
+          0.4,
+          0.34
+        ]
+      ]
+    }
+  ],
+  "gates": [
+    {
+      "id": "G1",
+      "name": "Sun Gate (main)",
+      "directions": [
+        "entry",
+        "exit"
+      ],
+      "x": 0.755,
+      "y": 0.77
+    },
+    {
+      "id": "G2",
+      "name": "East Gate",
+      "directions": [
+        "exit"
+      ],
+      "x": 0.89,
+      "y": 0.66
+    }
+  ],
+  "scanners": [
+    {
+      "id": "SC1",
+      "gate_id": "G1",
+      "label": "Sun Gate - lane 1"
+    },
+    {
+      "id": "SC2",
+      "gate_id": "G1",
+      "label": "Sun Gate - lane 2"
+    },
+    {
+      "id": "SC3",
+      "gate_id": "G2",
+      "label": "East Gate"
+    }
+  ],
+  "monuments": [
+    {
+      "id": "M01",
+      "zone_id": "A",
+      "title": "Sun Gate",
+      "x": 0.755,
+      "y": 0.74,
+      "summary": "The grand entrance arch, facing the morning sun.",
+      "story": "Visitors and traders once entered DemoFort through this arch. Its carved sun disc caught the first light each morning, and guards opened the heavy wooden doors at sunrise. Look up to see the iron spikes that kept war elephants from charging the doors.",
+      "image": "/static/shared/images/monuments/M01_sun_gate.jpg"
+    },
+    {
+      "id": "M02",
+      "zone_id": "A",
+      "title": "Hall of Public Audience",
+      "x": 0.66,
+      "y": 0.46,
+      "summary": "An open hall where the ruler heard the people.",
+      "story": "Rows of sandstone pillars hold up this open hall. Here the ruler sat on a raised platform to listen to complaints and settle disputes. The hall was built open on three sides so that crowds could gather and hear every decision.",
+      "image": "/static/shared/images/monuments/M02_hall_of_public_audience.jpg"
+    },
+    {
+      "id": "M03",
+      "zone_id": "A",
+      "title": "Mirror Pavilion",
+      "x": 0.45,
+      "y": 0.49,
+      "summary": "A room covered in tiny mirrors that sparkle in lamplight.",
+      "story": "Thousands of small convex mirrors cover the walls and ceiling of this pavilion. A single oil lamp was enough to make the whole room glitter like a night sky. Craftsmen spent years setting each mirror into lime plaster by hand.",
+      "image": "/static/shared/images/monuments/M03_mirror_pavilion.jpg"
+    },
+    {
+      "id": "M04",
+      "zone_id": "A",
+      "title": "Carved Pillar Court",
+      "x": 0.67,
+      "y": 0.58,
+      "summary": "A courtyard of richly carved pillars, no two alike.",
+      "story": "Look closely: each of the sixteen pillars here is carved with a different pattern of flowers, birds and dancers. Stone carvers from different villages competed to make the finest pillar.",
+      "image": "/static/shared/images/monuments/M04_carved_pillar_court.jpg"
+    },
+    {
+      "id": "M05",
+      "zone_id": "B",
+      "title": "North Bastion",
+      "x": 0.13,
+      "y": 0.43,
+      "summary": "The strongest corner of the walls.",
+      "story": "This rounded bastion guarded the only road up the hill. Its walls are almost four metres thick. From the top, sentries could see riders approaching long before they reached the fort.",
+      "image": "/static/shared/images/monuments/M05_north_bastion.jpg"
+    },
+    {
+      "id": "M06",
+      "zone_id": "B",
+      "title": "Valley Viewpoint",
+      "x": 0.45,
+      "y": 0.74,
+      "summary": "A raised terrace with the widest view from the fort.",
+      "story": "This raised stone terrace looks out over the whole valley. A great bronze bell hung here and was rung on festival days so that villages below could hear the celebrations. On clear evenings you can see five hills on the horizon.",
+      "image": "/static/shared/images/monuments/M06_valley_viewpoint.jpg"
+    },
+    {
+      "id": "M07",
+      "zone_id": "B",
+      "title": "Watchtower Walk",
+      "x": 0.24,
+      "y": 0.58,
+      "summary": "A narrow path along the western wall.",
+      "story": "Guards walked this narrow path day and night, passing signals from tower to tower with flags and lamps. The path is just wide enough for two people, so please keep to the left.",
+      "image": "/static/shared/images/monuments/M07_watchtower_walk.jpg"
+    },
+    {
+      "id": "M08",
+      "zone_id": "C",
+      "title": "Garden Pavilion",
+      "x": 0.51,
+      "y": 0.14,
+      "summary": "A domed pavilion in the middle of the royal garden.",
+      "story": "The royal family came here on hot afternoons. Water channels once ran around the pavilion to cool the air, and musicians played from the small balconies above.",
+      "image": "/static/shared/images/monuments/M08_garden_pavilion.jpg"
+    },
+    {
+      "id": "M09",
+      "zone_id": "C",
+      "title": "Old Stepwell",
+      "x": 0.43,
+      "y": 0.29,
+      "summary": "A deep stepwell that stored rainwater for the dry months.",
+      "story": "Over one hundred steps lead down to the water in this stepwell. It collected monsoon rain to supply the fort through the long dry season. The lower steps stay cool even on the hottest days.",
+      "image": "/static/shared/images/monuments/M09_old_stepwell.jpg"
+    },
+    {
+      "id": "M10",
+      "zone_id": "C",
+      "title": "Fountain Terrace",
+      "x": 0.51,
+      "y": 0.24,
+      "summary": "A terrace of fountains fed by the stepwell.",
+      "story": "Clay pipes carried water from the stepwell to these fountains using only the slope of the hill. On festival nights, the fountains were lit with floating lamps.",
+      "image": "/static/shared/images/monuments/M10_fountain_terrace.jpg"
+    }
+  ],
+  "places": [
+    {
+      "id": "P01",
+      "category": "food",
+      "name": "Courtyard Chai Stall",
+      "description": "Tea, coffee and snacks inside the fort.",
+      "price": "₹20-80",
+      "hours": "08:00-18:00",
+      "location": "Inside, near Zone A",
+      "inside_site": true,
+      "x": 0.5,
+      "y": 0.58,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P02",
+      "category": "food",
+      "name": "Garden Cafe",
+      "description": "Light meals and cold drinks with garden views.",
+      "price": "₹80-250",
+      "hours": "10:00-17:30",
+      "location": "Inside, Zone C",
+      "inside_site": true,
+      "x": 0.58,
+      "y": 0.28,
+      "last_updated": "2026-11-15"
+    },
+    {
+      "id": "P03",
+      "category": "food",
+      "name": "Hilltop Thali House",
+      "description": "Local vegetarian thali.",
+      "price": "₹180-300",
+      "hours": "11:00-22:00",
+      "location": "0.6 km from Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-10"
+    },
+    {
+      "id": "P04",
+      "category": "food",
+      "name": "Old Bazaar Sweets",
+      "description": "Traditional sweets and namkeen.",
+      "price": "₹50-200",
+      "hours": "09:00-21:00",
+      "location": "1.1 km, Old Bazaar",
+      "inside_site": false,
+      "last_updated": "2026-10-02"
+    },
+    {
+      "id": "P05",
+      "category": "food",
+      "name": "Lakeside Kitchen",
+      "description": "North Indian and continental.",
+      "price": "₹250-600",
+      "hours": "12:00-23:00",
+      "location": "2.4 km, Lake Road",
+      "inside_site": false,
+      "last_updated": "2026-11-12"
+    },
+    {
+      "id": "P06",
+      "category": "shopping",
+      "name": "Fort Craft Shop",
+      "description": "Block prints, miniatures and souvenirs.",
+      "price": "₹100-3,000",
+      "hours": "09:00-18:00",
+      "location": "Inside, near Sun Gate",
+      "inside_site": true,
+      "x": 0.7,
+      "y": 0.74,
+      "last_updated": "2026-11-17"
+    },
+    {
+      "id": "P07",
+      "category": "shopping",
+      "name": "Old Bazaar Textiles",
+      "description": "Bandhani and handloom fabric.",
+      "price": "₹300-5,000",
+      "hours": "10:00-21:00",
+      "location": "1.0 km, Old Bazaar",
+      "inside_site": false,
+      "last_updated": "2026-11-05"
+    },
+    {
+      "id": "P08",
+      "category": "shopping",
+      "name": "Silver Lane Jewellers",
+      "description": "Traditional silver jewellery.",
+      "price": "₹500+",
+      "hours": "10:30-20:30",
+      "location": "1.3 km, Silver Lane",
+      "inside_site": false,
+      "last_updated": "2026-09-20"
+    },
+    {
+      "id": "P09",
+      "category": "shopping",
+      "name": "Potters' Corner",
+      "description": "Blue pottery and clay work.",
+      "price": "₹150-2,500",
+      "hours": "09:00-19:00",
+      "location": "1.8 km, Potters' Street",
+      "inside_site": false,
+      "last_updated": "2026-11-11"
+    },
+    {
+      "id": "P10",
+      "category": "stay",
+      "name": "Haveli Guest House",
+      "description": "Restored family haveli with 8 rooms.",
+      "price": "₹2,500-4,500 / night",
+      "hours": "Check-in 12:00",
+      "location": "0.9 km from Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-14"
+    },
+    {
+      "id": "P11",
+      "category": "stay",
+      "name": "Valley View Hotel",
+      "description": "Mid-range hotel with fort views.",
+      "price": "₹3,500-6,000 / night",
+      "hours": "Check-in 13:00",
+      "location": "2.0 km, Valley Road",
+      "inside_site": false,
+      "last_updated": "2026-11-09"
+    },
+    {
+      "id": "P12",
+      "category": "stay",
+      "name": "Backpackers' Nest",
+      "description": "Dorms and budget rooms.",
+      "price": "₹600-1,500 / night",
+      "hours": "24 hours",
+      "location": "1.5 km, Station Road",
+      "inside_site": false,
+      "last_updated": "2026-10-28"
+    },
+    {
+      "id": "P13",
+      "category": "transport",
+      "name": "Sun Gate Auto Stand",
+      "description": "Auto-rickshaws to the city.",
+      "price": "₹100-250",
+      "hours": "07:00-21:00",
+      "location": "Outside Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P14",
+      "category": "transport",
+      "name": "City Bus Stop - Fort Road",
+      "description": "Buses 7 and 12 to the city centre.",
+      "price": "₹20",
+      "hours": "Every 20 min, 07:00-20:00",
+      "location": "0.3 km from Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-16"
+    },
+    {
+      "id": "P15",
+      "category": "transport",
+      "name": "Fort Parking",
+      "description": "Car and coach parking.",
+      "price": "Car ₹50, coach ₹200",
+      "hours": "07:30-18:30",
+      "location": "0.2 km from Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P16",
+      "category": "transport",
+      "name": "Taxi Booking Desk",
+      "description": "Pre-paid taxis to the station and airport.",
+      "price": "₹400-1,200",
+      "hours": "08:00-19:00",
+      "location": "Outside Sun Gate",
+      "inside_site": false,
+      "last_updated": "2026-11-13"
+    },
+    {
+      "id": "P17",
+      "category": "facilities",
+      "name": "Toilets - Sun Gate",
+      "description": "Clean toilets, wheelchair accessible.",
+      "price": "Free",
+      "hours": "08:00-18:00",
+      "location": "Inside, near Sun Gate",
+      "inside_site": true,
+      "x": 0.8,
+      "y": 0.8,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P18",
+      "category": "facilities",
+      "name": "Drinking Water - Garden",
+      "description": "Filtered drinking water.",
+      "price": "Free",
+      "hours": "08:00-18:00",
+      "location": "Inside, Zone C",
+      "inside_site": true,
+      "x": 0.61,
+      "y": 0.18,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P19",
+      "category": "facilities",
+      "name": "First Aid Room",
+      "description": "Staffed first aid and wheelchair loan.",
+      "price": "Free",
+      "hours": "08:00-18:00",
+      "location": "Inside, Zone A",
+      "inside_site": true,
+      "x": 0.72,
+      "y": 0.64,
+      "last_updated": "2026-11-18"
+    },
+    {
+      "id": "P20",
+      "category": "facilities",
+      "name": "Cloakroom",
+      "description": "Bag storage while you visit.",
+      "price": "₹20 per bag",
+      "hours": "08:00-18:00",
+      "location": "Inside, near Sun Gate",
+      "inside_site": true,
+      "x": 0.73,
+      "y": 0.82,
+      "last_updated": "2026-11-18"
+    }
+  ]
+}
