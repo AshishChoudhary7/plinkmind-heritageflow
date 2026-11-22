@@ -18,11 +18,16 @@ HEARTBEAT_EVERY = 5
 OFFLINE_SECONDS = 45
 
 SCENARIOS = {
-    # arrivals per second, which zone people go to first, how many zones they visit, seconds per zone
+    # rate: arrivals per second · first: which zone people go to first · visits: zones per visit · dwell: seconds
+    # groups: tour groups arriving together every (min, max) seconds, (min, max) people, heading for one zone
+    # hold: keep this zone inside a % band once it gets there (so a jam lasts, instead of growing forever)
     "normal": {"rate": 2.0, "first": {"A": 0.55, "B": 0.3, "C": 0.15}, "visits": (2, 4),
-               "dwell": {"A": (40, 100), "B": (40, 100), "C": (40, 100)}},
-    "festival_rush": {"rate": 5.0, "first": {"A": 0.85, "B": 0.1, "C": 0.05}, "visits": (1, 2),
-                      "dwell": {"A": (100, 160), "B": (40, 80), "C": (40, 80)}},
+               "dwell": {"A": (40, 100), "B": (40, 100), "C": (40, 100)},
+               "groups": {"every": (35, 70), "size": (20, 35), "first": {"A": 0.55, "B": 0.35, "C": 0.1}}},
+    "festival_rush": {"rate": 5.5, "first": {"A": 0.85, "B": 0.1, "C": 0.05}, "visits": (1, 2),
+                      "dwell": {"A": (120, 180), "B": (40, 80), "C": (40, 80)},
+                      "groups": {"every": (30, 50), "size": (25, 40), "first": {"A": 1.0}},
+                      "hold": {"zone": "A", "band": (86, 96)}},
 }
 FOLLOW_ADVICE = 0.3         # share of new arrivals who follow "Visit Zone X first"
 MOVE_RATE_WHEN_ADVISED = 0.007   # per second, chance someone in a red/amber zone moves on after advice
@@ -56,6 +61,7 @@ class Simulator:
         self.visitors: dict[str, SimVisitor] = {}
         self.t = 0.0                      # simulator clock, seconds
         self._arrival_debt = 0.0
+        self._next_group = 20.0           # first tour group arrives 20 s after starting
         self._next_heartbeat = 0.0
         self.offline_scanner: str | None = None
         self.offline_until = 0.0
@@ -123,6 +129,7 @@ class Simulator:
         if name not in SCENARIOS:
             raise ValueError(f"unknown scenario {name}")
         self.scenario, self.params = name, SCENARIOS[name]
+        self._next_group = self.t + 8           # a group arrives soon after switching, so the change is visible
 
     def reset(self) -> None:
         self.running = False
@@ -159,6 +166,28 @@ class Simulator:
                 hold = True
         return recommend, hold
 
+    def _pct(self, zone: str, counts: dict) -> float:
+        return 100 * counts[zone] / self.zones[zone]["capacity"]
+
+    def _quietest(self, counts: dict) -> str:
+        return min(self.zones, key=lambda k: self._pct(k, counts))
+
+    def _hold_factor(self, counts: dict) -> tuple[float, str | None]:
+        """Festival rush: once the jammed zone is inside its red band, slow arrivals so it stays there for a while
+        (real crowds plateau at a bottleneck rather than growing forever)."""
+        hold = self.params.get("hold")
+        if not hold:
+            return 1.0, None
+        # whichever zone is fullest sets the pace (after staff advice the jam can move)
+        z = max(self.zones, key=lambda k: counts[k] / self.zones[k]["capacity"])
+        pct = 100 * counts[z] / self.zones[z]["capacity"]
+        lo, hi = hold["band"]
+        if pct >= hi:
+            return 0.25, z
+        if pct >= lo:
+            return 0.6, None
+        return 1.0, None
+
     def _dwell(self, zone: str) -> float:
         lo, hi = self.params["dwell"][zone]
         return self.rng.uniform(lo, hi)
@@ -177,7 +206,7 @@ class Simulator:
         x = y = None
         if v.pos_zone == v.zone and v.x is not None:       # same zone: wander a few steps, like a person would
             for _ in range(8):
-                nx, ny = v.x + self.rng.gauss(0, 0.012), v.y + self.rng.gauss(0, 0.012)
+                nx, ny = v.x + self.rng.gauss(0, 0.018), v.y + self.rng.gauss(0, 0.018)
                 if crowd.point_in_polygon(nx, ny, poly):
                     x, y = round(nx, 4), round(ny, 4)
                     break
@@ -186,7 +215,7 @@ class Simulator:
         v.x, v.y, v.pos_zone = x, y, v.zone
         self.conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,'sim',?)",
                           (v.vid, v.zone, x, y, at))
-        v.next_ping = self.t + self.rng.uniform(5, 8)
+        v.next_ping = self.t + self.rng.uniform(3, 5)
 
     def _new_visitor(self, now_iso: str, first_zone: str, scanner: str) -> SimVisitor:
         vid = "sim_" + secrets.token_hex(6)
@@ -235,16 +264,30 @@ class Simulator:
                 for v in self.visitors.values():
                     v.pending_sync = False
 
-            # arrivals
+            # arrivals: a steady stream, plus tour groups arriving together
             if not hold:
-                self._arrival_debt += self.params["rate"] * dt
+                factor, full_zone = self._hold_factor(counts)
+                self._arrival_debt += self.params["rate"] * factor * dt
                 n = int(self._arrival_debt)
                 self._arrival_debt -= n
                 for _ in range(n):
-                    first = (recommend if recommend and self.rng.random() < FOLLOW_ADVICE
-                             else self._pick(self.params["first"]))
+                    if recommend and self.rng.random() < FOLLOW_ADVICE:
+                        # follow the advice while that zone has room; once it fills, people spread out
+                        first = recommend if self._pct(recommend, counts) < 70 else self._quietest(counts)
+                    else:
+                        first = self._pick(self.params["first"])
                     self._new_visitor(at, first, self.rng.choice(ENTRY_SCANNERS))
                     counts[first] += 1
+                g = self.params.get("groups")
+                if g and self.t >= self._next_group:
+                    target = self._pick(g["first"])
+                    if recommend or target == full_zone:       # advice is on, or the jam is at its peak:
+                        target = min(self.zones,               # the guide takes the group somewhere quiet
+                                     key=lambda k: counts[k] / self.zones[k]["capacity"])
+                    for _ in range(self.rng.randint(*g["size"])):
+                        self._new_visitor(at, target, self.rng.choice(ENTRY_SCANNERS))
+                        counts[target] += 1
+                    self._next_group = self.t + self.rng.uniform(*g["every"])
 
             # moving on, following advice, leaving
             leaving = []
@@ -272,7 +315,7 @@ class Simulator:
 
     def _advised_destination(self, current: str, recommend: str, counts: dict) -> str:
         """Half go where staff advised (unless it's already red); the rest pick the quietest other zone."""
-        if self._level(recommend, counts) != "red" and self.rng.random() < 0.5:
+        if self._pct(recommend, counts) < 70 and self.rng.random() < 0.5:
             return recommend
         others = [z for z in self.zones if z != current]
         return min(others, key=lambda z: counts[z] / self.zones[z]["capacity"])

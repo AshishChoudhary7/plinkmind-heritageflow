@@ -49,13 +49,30 @@ def test_crowd_level_thresholds(pct, want):
 
 
 # ---------------------------------------------------------------- simulator scenarios
-def test_normal_day_stays_green(world):
+def test_normal_day_is_mostly_green_never_red(world):
+    """Tour groups make short busy moments (amber), but a normal day never turns red."""
     conn, site, sim, clock, run, levels = world
     sim.start(clock["now"])
-    run(180)
-    lv = levels()
-    assert all(z["level"] == "green" for z in lv.values()), lv
+    samples = []
+    for _ in range(18):
+        run(10)
+        samples += [z["level"] for z in levels().values()]
+    assert "red" not in samples
+    assert samples.count("green") / len(samples) >= 0.8
     assert 300 < len(sim.visitors) < 800
+
+
+def test_festival_rush_stays_red_until_staff_act(world):
+    conn, site, sim, clock, run, levels = world
+    sim.start(clock["now"])
+    run(60)
+    sim.set_scenario("festival_rush")
+    run(100)
+    reds = 0
+    for _ in range(12):                       # the next two minutes, with no staff action
+        run(10)
+        reds += levels()["A"]["level"] == "red"
+    assert reds >= 10
 
 
 def test_festival_rush_turns_zone_a_red_and_advice_brings_it_down(world):

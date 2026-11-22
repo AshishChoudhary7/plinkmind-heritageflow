@@ -54,7 +54,7 @@ function setupMap() {
 
 // Visitors as dots: one per person, coloured by how busy their zone is, gliding to each new position
 const dots = new Map();          // id -> {sx, sy, tx, ty, t0, zone}
-const GLIDE_MS = 2500;
+const GLIDE_MS = 3000;           // a bit longer than the 2 s between updates, so dots never stop dead
 
 function updateDots(points) {
   const now = performance.now(), seen = new Set();
