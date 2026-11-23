@@ -1,0 +1,7 @@
+// Android Studio project for the Plinkmind visitor app. The quick way to build without Android Studio is
+// tools/build_android.py (it also copies the AR pages from web/ into app/src/main/assets first; run it once
+// before building here).
+pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+rootProject.name = "Plinkmind"
+include ":app"

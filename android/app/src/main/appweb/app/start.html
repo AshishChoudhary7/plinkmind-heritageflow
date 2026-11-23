@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plinkmind</title>
+<style>
+  :root { --navy: #14213d; --gold: #e0a458; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; background: var(--navy); color: #fff; }
+  main { max-width: 480px; margin: 0 auto; padding: 34px 20px 30px; }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo img { width: 54px; height: 54px; }
+  h1 { font-size: 26px; margin: 0; } .sub { color: #cfd6e4; font-size: 14px; margin: 2px 0 0; }
+  .card { background: #ffffff12; border-radius: 16px; padding: 16px; margin-top: 18px; }
+  .card h2 { font-size: 17px; margin: 0 0 6px; }
+  .card p { color: #cfd6e4; font-size: 14px; line-height: 1.45; margin: 0 0 10px; }
+  label { font-size: 13px; color: #cfd6e4; }
+  input { width: 100%; font: inherit; font-size: 17px; padding: 12px; border-radius: 11px; border: 0; margin: 6px 0 10px; }
+  button, a.btn { display: block; width: 100%; text-align: center; text-decoration: none; font: inherit; font-weight: 700;
+    border: 0; border-radius: 12px; padding: 13px; margin-top: 8px; }
+  .gold { background: var(--gold); color: #1b1300; } .ghost { background: #ffffff1a; color: #fff; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .err { background: #d9534f33; border: 1px solid #d9534f; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 16px; }
+  .going { text-align: center; margin-top: 60px; color: #cfd6e4; }
+  .small { font-size: 12px; color: #9fb0c8; margin-top: 18px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo"><img src="icon.svg" alt=""><div><h1>Plinkmind</h1><p class="sub">Your guide to the site</p></div></div>
+
+  <div id="going" class="going" hidden><p>Opening <b id="goingTo"></b>…</p>
+    <button class="ghost" id="change">Change site</button></div>
+
+  <div id="form">
+    <div id="err" class="err" hidden>Couldn't reach the site. Check you're on the site Wi-Fi and the address is right.</div>
+    <div class="card"><h2>Connect to the site</h2>
+      <p>Join the site's Wi-Fi, then enter the address shown on the site's setup page or on the laptop.</p>
+      <label for="addr">Site address</label>
+      <input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.137.1:8080">
+      <button class="gold" id="go">Open the visitor guide</button>
+      <div class="two"><button class="ghost" data-port="8080">Heritage Fort</button>
+        <button class="ghost" data-port="8081">Campus Live</button></div>
+    </div>
+    <div class="card"><h2>AR experiences</h2>
+      <p>Built into the app, so they work even without the site server.</p>
+      <a class="btn ghost" href="/visitor/ar/card.html">🏛 AR restoration (site card)</a>
+      <a class="btn ghost" href="/visitor/ar/nav.html">🧭 AR navigation</a>
+    </div>
+    <p class="small">Tip: scanning a site's visitor QR code with the phone camera can also open it here.</p>
+  </div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const last = q.get("last") || "";
+  const clean = (v) => {                       // accept "192.168.1.5:8080", "http://…/visitor/" and similar
+    v = v.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+    if (v && !/:\d+$/.test(v)) v += ":8080";
+    return v;
+  };
+  const go = (hostPort) => { if (hostPort) location.href = `http://${hostPort}/visitor/`; };
+  const host = () => clean($("addr").value || $("addr").placeholder).replace(/:\d+$/, "");
+
+  $("addr").value = last.replace(/^https?:\/\//, "");
+  $("go").onclick = () => go(clean($("addr").value || $("addr").placeholder));
+  $("addr").onkeydown = (e) => { if (e.key === "Enter") $("go").click(); };
+  document.querySelectorAll("[data-port]").forEach((b) => { b.onclick = () => go(`${host()}:${b.dataset.port}`); });
+  $("change").onclick = () => { clearTimeout(timer); $("going").hidden = true; $("form").hidden = false; };
+
+  let timer;
+  if (q.get("error")) $("err").hidden = false;
+  else if (last) {                             // came back to the app: carry on to the last site after a moment
+    $("form").hidden = true; $("going").hidden = false;
+    $("goingTo").textContent = last.replace(/^https?:\/\//, "");
+    timer = setTimeout(() => go(clean(last)), 900);
+  }
+</script>
+</body>
+</html>

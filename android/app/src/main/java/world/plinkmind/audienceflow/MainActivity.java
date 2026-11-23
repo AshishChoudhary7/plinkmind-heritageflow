@@ -1,0 +1,189 @@
+package world.plinkmind.audienceflow;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.WindowManager;
+import android.webkit.PermissionRequest;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Plinkmind visitor app for Android.
+ *
+ * The visitor guide (map, ticket, crowd levels) is loaded live from the site server on the laptop, over the site's
+ * Wi-Fi. The AR pages (ruin restoration on the site card, and the walking guide) are built into the app and served
+ * from https://appassets.androidplatform.net: that address counts as secure, so the camera is allowed without any
+ * certificate or Chrome flag.
+ */
+public class MainActivity extends Activity {
+    static final String APP_HOST = "appassets.androidplatform.net";
+    static final String START_PAGE = "https://" + APP_HOST + "/app/start.html";
+    static final int CAMERA_REQUEST = 7;
+
+    private WebView web;
+    private PermissionRequest pendingCamera;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setStatusBarColor(Color.parseColor("#14213d"));
+
+        web = new WebView(this);
+        web.setBackgroundColor(Color.parseColor("#14213d"));
+        setContentView(web);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        // lets the visitor app know it is inside the app, so it shows the live AR buttons
+        s.setUserAgentString(s.getUserAgentString() + " PlinkmindApp/" + BuildInfo.VERSION);
+
+        web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Chrome());
+
+        if (saved != null) web.restoreState(saved);
+        else open(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        open(intent);
+    }
+
+    /** A scanned visitor QR opens that site; otherwise the start page, which goes on to the last site used. */
+    private void open(Intent intent) {
+        Uri data = intent == null ? null : intent.getData();
+        if (data != null && "http".equals(data.getScheme())) {
+            prefs().edit().putString("server", data.getScheme() + "://" + data.getAuthority()).apply();
+            web.loadUrl(data.toString());
+        } else {
+            web.loadUrl(START_PAGE + "?last=" + Uri.encode(prefs().getString("server", "")));
+        }
+    }
+
+    private SharedPreferences prefs() {
+        return getSharedPreferences("plinkmind", MODE_PRIVATE);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        web.saveState(out);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (web.canGoBack()) web.goBack();
+        else super.onBackPressed();
+    }
+
+    // ------------------------------------------------------------------ built-in pages (AR + start page)
+    private class Client extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+            Uri u = req.getUrl();
+            if (!APP_HOST.equals(u.getHost())) return null;          // everything else loads normally
+            String path = u.getPath() == null ? "" : u.getPath();
+            if (path.endsWith("/")) path += "index.html";
+            Map<String, String> headers = new HashMap<>();
+            headers.put("Access-Control-Allow-Origin", "*");
+            headers.put("Cache-Control", "no-cache");
+            try {
+                InputStream in = getAssets().open("web" + path);
+                return new WebResourceResponse(mime(path), mime(path).startsWith("text") ? "utf-8" : null,
+                        200, "OK", headers, in);
+            } catch (IOException e) {
+                return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
+            }
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
+            String scheme = req.getUrl().getScheme();
+            if ("http".equals(scheme) || "https".equals(scheme)) {
+                Uri u = req.getUrl();
+                if ("http".equals(scheme) && u.getPath() != null && u.getPath().startsWith("/visitor")) {
+                    prefs().edit().putString("server", "http://" + u.getAuthority()).apply();
+                }
+                return false;                                         // stay inside the app
+            }
+            try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception ignored) { }
+            return true;
+        }
+
+        @Override
+        public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
+            // the laptop can't be reached: go back to the start page so the address can be checked
+            if (req.isForMainFrame() && !APP_HOST.equals(req.getUrl().getHost())) {
+                view.loadUrl(START_PAGE + "?error=1&last=" + Uri.encode(prefs().getString("server", "")));
+            }
+        }
+    }
+
+    static String mime(String path) {
+        String p = path.toLowerCase();
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".js") || p.endsWith(".mjs")) return "text/javascript";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".wasm")) return "application/wasm";
+        if (p.endsWith(".glb")) return "model/gltf-binary";
+        return "application/octet-stream";
+    }
+
+    // ------------------------------------------------------------------ camera for the AR pages
+    private class Chrome extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            runOnUiThread(() -> {
+                boolean wantsCamera = false;
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r)) wantsCamera = true;
+                }
+                if (!wantsCamera) { request.deny(); return; }
+                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+                } else {
+                    pendingCamera = request;
+                    requestPermissions(new String[]{Manifest.permission.CAMERA}, CAMERA_REQUEST);
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code != CAMERA_REQUEST || pendingCamera == null) return;
+        if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            pendingCamera.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+        } else {
+            pendingCamera.deny();
+        }
+        pendingCamera = null;
+    }
+}

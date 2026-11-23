@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>AR navigation · Audience Flow</title>
+<style>
+  :root { --navy: #14213d; --gold: #e0a458; --teal: #2ba8b5; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; touch-action: none; }
+  video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .nocam { position: fixed; inset: 0; background: linear-gradient(#5d7a99, #a9b9c9 45%, #8b7d6b 46%, #5e5444); }
+
+  .top { position: fixed; top: 0; left: 0; right: 0; z-index: 5; padding: max(10px, env(safe-area-inset-top)) 12px 10px;
+    background: linear-gradient(#000d, #0000); }
+  .bar { display: flex; align-items: center; gap: 8px; }
+  .bar button { font: inherit; font-size: 22px; color: #fff; background: none; border: 0; padding: 2px 8px; }
+  .bar b { font-size: 15px; } .bar small { display: block; color: #cfd6e4; font-size: 12px; }
+  .badge { margin-left: auto; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: #0008; }
+  .badge.on { background: #2e9e5ecc; }
+  .step { display: flex; gap: 12px; align-items: center; margin-top: 8px; background: #14213de6; border-radius: 16px;
+    padding: 12px 14px; box-shadow: 0 6px 24px #0007; }
+  .step .ic { font-size: 30px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px;
+    background: var(--gold); color: #1b1300; flex: none; }
+  .step .tx { font-size: 15px; line-height: 1.35; } .step .m { color: #cfd6e4; font-size: 13px; }
+
+  /* the arrow "painted on the ground"; it stays pointing the same real-world way while the phone turns */
+  .ground { position: fixed; left: 0; right: 0; bottom: 20%; height: 46%; perspective: 520px; pointer-events: none; z-index: 2; }
+  .arrow { position: absolute; left: 50%; bottom: 0; width: 170px; height: 300px; margin-left: -85px;
+    transform-origin: 50% 100%; will-change: transform; }
+  .arrow svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 14px #0009); }
+  .chev { animation: flow 1.4s linear infinite; }
+  .chev:nth-child(2) { animation-delay: .35s; } .chev:nth-child(3) { animation-delay: .7s; }
+  @keyframes flow { 0% { opacity: .15; } 40% { opacity: 1; } 100% { opacity: .15; } }
+  .side { position: fixed; top: 46%; z-index: 3; font-weight: 800; font-size: 16px; background: #000a; padding: 10px 14px;
+    border-radius: 99px; transform: translateY(-50%); }
+  .side.l { left: 10px; } .side.r { right: 10px; }
+  .pin { position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 3; text-align: center;
+    font-size: 64px; filter: drop-shadow(0 8px 14px #000a); }
+  .pin span { display: block; font-size: 17px; font-weight: 800; background: #2e9e5ee6; border-radius: 99px; padding: 6px 14px; }
+
+  .panel { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 5;
+    background: #14213de8; border-radius: 16px; padding: 10px 12px; display: flex; gap: 8px; align-items: center; }
+  .panel button { flex: 1; font: inherit; font-weight: 700; border: 0; border-radius: 11px; padding: 11px 8px; }
+  .panel button:disabled { opacity: .4; }
+  .gold { background: var(--gold); color: #1b1300; } .ghost { background: #ffffff1a; color: #fff; }
+  .count { font-size: 12px; color: #cfd6e4; flex: none; padding: 0 4px; }
+  .msg { position: fixed; left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); z-index: 4;
+    text-align: center; font-size: 13px; color: #e9eef7; }
+  .msg span { background: #000a; padding: 6px 12px; border-radius: 99px; }
+</style>
+</head>
+<body>
+<video id="cam" autoplay muted playsinline></video>
+<div id="nocam" class="nocam" hidden></div>
+
+<div class="top">
+  <div class="bar"><button id="back" aria-label="Back">‹</button>
+    <span><b id="dest">AR navigation</b><small>Follow the arrow on the ground</small></span>
+    <span id="badge" class="badge">Starting camera…</span></div>
+  <div class="step"><span class="ic" id="ic">↑</span>
+    <span class="tx"><b id="text">Head this way.</b><br><span class="m" id="metres"></span></span></div>
+</div>
+
+<div class="ground"><div class="arrow" id="arrow">
+  <svg viewBox="0 0 170 300" aria-hidden="true">
+    <defs><linearGradient id="g" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#2ba8b5" stop-opacity=".95"/><stop offset="1" stop-color="#5fe0ea" stop-opacity=".95"/></linearGradient></defs>
+    <path d="M85 4 L162 96 L118 96 L118 296 L52 296 L52 96 L8 96 Z" fill="url(#g)" stroke="#fff" stroke-width="5" stroke-linejoin="round"/>
+    <g fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+      <path class="chev" d="M58 262 L85 236 L112 262"/><path class="chev" d="M58 214 L85 188 L112 214"/>
+      <path class="chev" d="M58 166 L85 140 L112 166"/></g>
+  </svg></div></div>
+<div id="sideL" class="side l" hidden>‹ Turn left</div>
+<div id="sideR" class="side r" hidden>Turn right ›</div>
+<div id="pin" class="pin" hidden>🏁<span>You've arrived</span></div>
+
+<div class="msg" id="msg" hidden><span id="msgText"></span></div>
+<div class="panel">
+  <button class="ghost" id="prev">‹ Back</button>
+  <span class="count" id="count"></span>
+  <button class="ghost" id="recentre" title="Point the arrow the way you face now">⟳ Re-centre</button>
+  <button class="gold" id="next">Next ›</button>
+</div>
+
+<script>
+// AR walking guide. The camera shows what is in front of you; an arrow sits "on the ground" and keeps pointing the
+// same real-world way: turn the phone right and the arrow slides left, so it always shows where to walk.
+// Turning is read from the phone's motion sensors, relative to where it faced when the guide opened (no compass
+// or GPS needed, so it works indoors and offline). Route steps come from the visitor app in the page address.
+const $ = (id) => document.getElementById(id);
+const TURN = { start: 0, straight: 0, left: -90, right: 90, "left-sharp": -135, "right-sharp": 135, back: 180, arrive: 0 };
+const ICON = { start: "↑", straight: "↑", left: "←", right: "→", "left-sharp": "↙", "right-sharp": "↘", back: "↶", arrive: "⚑" };
+const FOV = 52;                       // rough sideways view of a phone camera held upright, in degrees
+
+let route = { to: "", steps: [{ t: "Head this way.", m: 0, k: "start" }] };
+try {
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h) route = JSON.parse(h);
+} catch { /* no route given: free "head this way" mode */ }
+let step = 0;
+let heading = null, smooth = null;    // where the phone's camera points, in degrees (relative)
+let base = null;                      // heading when the guide started = "straight ahead" for step 1
+let target = 0;                       // where the arrow should point, relative to base
+
+const wrap = (d) => ((d % 360) + 540) % 360 - 180;
+
+// --- camera
+(async () => {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+    $("cam").srcObject = s;
+    $("badge").textContent = "Live camera"; $("badge").className = "badge on";
+  } catch (e) {
+    $("cam").hidden = true; $("nocam").hidden = false;
+    $("badge").textContent = "No camera";
+    say(window.isSecureContext ? "Allow camera access to see the live view." : "The camera needs the Plinkmind app (or a secure address).");
+  }
+})();
+
+// --- which way is the camera pointing? (full rotation, so it stays steady with the phone held upright)
+function cameraHeading(a, b, g) {
+  const r = Math.PI / 180, cA = Math.cos(a * r), sA = Math.sin(a * r), cB = Math.cos(b * r), sB = Math.sin(b * r),
+    cG = Math.cos(g * r), sG = Math.sin(g * r);
+  const x = -cA * sG - sA * sB * cG, y = -sA * sG + cA * sB * cG;   // back-camera direction, flattened onto the ground
+  if (Math.hypot(x, y) < 0.15) return null;                         // phone lying flat: no clear direction
+  return Math.atan2(x, y) / r;                                       // clockwise degrees, like a compass
+}
+let sensed = false;
+addEventListener("deviceorientation", (e) => {
+  if (e.alpha == null) return;
+  const h = cameraHeading(e.alpha, e.beta, e.gamma);
+  if (h == null) return;
+  sensed = true; heading = h;
+  if (base == null) base = h;
+}, true);
+setTimeout(() => { if (!sensed) { base = base ?? 0; heading = heading ?? 0;
+  say("No motion sensor found: drag left or right to look around."); } }, 2000);
+
+// laptops and testing: drag or use the arrow keys to "turn the phone"
+let drag = null;
+addEventListener("pointerdown", (e) => { if (!e.target.closest("button")) drag = e.clientX; });
+addEventListener("pointermove", (e) => { if (drag != null && !sensed) { heading = (heading ?? 0) - (e.clientX - drag) / (innerWidth / FOV); drag = e.clientX; } });
+addEventListener("pointerup", () => { drag = null; });
+addEventListener("keydown", (e) => { if (!sensed && (e.key === "ArrowLeft" || e.key === "ArrowRight")) heading = (heading ?? 0) + (e.key === "ArrowRight" ? 5 : -5); });
+
+// --- steps
+function show() {
+  const s = route.steps[step], n = route.steps.length;
+  $("dest").textContent = route.to ? `To ${route.to}` : "AR navigation";
+  $("text").textContent = s.t;
+  $("metres").textContent = s.m ? `${Math.round(s.m)} m` : "";
+  $("ic").textContent = ICON[s.k] || "↑";
+  $("count").textContent = n > 1 ? `${step + 1} / ${n}` : "";
+  $("prev").disabled = step === 0; $("next").disabled = step >= n - 1;
+  $("pin").hidden = s.k !== "arrive";
+  $("arrow").style.visibility = s.k === "arrive" ? "hidden" : "";
+}
+// each step's way to walk = the previous way, turned by that step's turn (left = -90°, right = +90° ...)
+function targetFor(i) { let t = 0; for (let k = 1; k <= i; k++) t += TURN[route.steps[k].k] || 0; return t; }
+$("next").onclick = () => { step = Math.min(route.steps.length - 1, step + 1); target = targetFor(step); show(); };
+$("prev").onclick = () => { step = Math.max(0, step - 1); target = targetFor(step); show(); };
+$("recentre").onclick = () => { if (heading != null) base = wrap(heading - target); say("Arrow lined up with the way you're facing."); };
+$("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "/visitor/#/map"; };
+
+let msgTimer;
+function say(t) { $("msgText").textContent = t; $("msg").hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => { $("msg").hidden = true; }, 3500); }
+
+// --- draw: arrow slides opposite to the phone's turn, tilts the way to walk, and parks at the edge when far off
+function frame() {
+  if (heading != null && base != null) {
+    smooth = smooth == null ? heading : smooth + wrap(heading - smooth) * 0.18;     // calm the sensor jitter
+    const off = wrap(smooth - base - target);       // + = phone is turned right of the way to walk
+    const px = innerWidth / FOV;
+    const edge = Math.max(0, innerWidth / 2 - 130);
+    const x = Math.max(-edge, Math.min(edge, -off * px));
+    const lean = Math.max(-70, Math.min(70, -off));               // arrow leans toward the way to walk
+    $("arrow").style.transform = `translateX(${x}px) rotateX(58deg) rotateZ(${lean}deg)`;
+    const arrived = route.steps[step].k === "arrive";
+    $("sideL").hidden = arrived || off < 30; $("sideR").hidden = arrived || off > -30;
+  }
+  requestAnimationFrame(frame);
+}
+show();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

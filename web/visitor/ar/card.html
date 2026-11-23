@@ -40,8 +40,8 @@
 </head>
 <body>
 <div id="stage"></div>
-<header class="top"><a href="/visitor/#/ar" aria-label="Back">‹</a>
-  <span><b>AR restoration</b><small>Site card version · works on iPhone too</small></span>
+<header class="top"><a href="/visitor/#/ar" aria-label="Back" onclick="if (history.length > 1) { history.back(); return false; }">‹</a>
+  <span><b>AR restoration</b><small>Point the camera at the site card</small></span>
   <span id="badge" class="badge wait">Starting camera…</span></header>
 <div id="hint" class="hint" hidden><div class="frame"></div>Point the camera at the <b>whole site card</b>.<br>
   The ruin can sit on the circle in the middle.</div>

@@ -17,6 +17,9 @@ const DEFAULT_WORDS = {
 };
 const words = () => ({ ...DEFAULT_WORDS, ...(site?.site?.words || {}) });
 const feature = (k) => site?.site?.features?.[k] !== false;
+// Inside the Plinkmind Android app the AR pages are built into the app (a secure address, so the camera works)
+const IN_APP = /PlinkmindApp/.test(navigator.userAgent);
+const APP_AR = "https://appassets.androidplatform.net/visitor/ar/";
 const siteName = () => site?.site?.name || "the site";
 const wifiName = () => site?.site?.wifi_name || "the site Wi-Fi";
 
@@ -207,9 +210,12 @@ function arStep(r) {
     ? `<img class="ar-photo" src="${esc(ahead.image)}" alt="">`
     : `<div class="ar-photo map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>`;
   const arriving = s.kind === "arrive";
+  const live = IN_APP ? `<a class="ar-live" href="${APP_AR}nav.html#${encodeURIComponent(JSON.stringify({
+      to: r.steps[n - 1].landmark?.title || r.steps[n - 1].text.replace(/^Arrive at (the )?|\.$/g, ""),
+      steps: r.steps.map((x) => ({ t: x.text, m: Math.round(x.metres || 0), k: x.kind || "straight" })) }))}">📷 Open live AR guide</a>` : "";
   if (navVideo) {                     // a recorded AR navigation clip, if one was added: it has its own arrows
     // wide clip: show it whole in a 16:9 frame, with the step card underneath so nothing covers the arrows
-    return `<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
+    return `${live}<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
     <div class="ar-step-card"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span class="ar-step-text"><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}
         ${arriving ? `<br><span class="ar-done">🏁 You've arrived</span>` : ""}</span>
@@ -223,7 +229,7 @@ function arStep(r) {
     ? `<div class="ar-pin">🏁<span>You've arrived</span></div>`
     : `<div class="ar-ground"><div class="ar-track" style="--turn:${GROUND[s.kind] ?? 0}deg">
          <i></i><i></i><i></i><i></i></div></div>`;
-  return `<div class="ar-view">
+  return `${live}<div class="ar-view">
     <div class="ar-cam" id="arSlot">${fallback}</div>
     <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
@@ -472,8 +478,13 @@ const screens = {
       <video class="ar-video" src="/static/shared/video/ar_reconstruction.mp4" autoplay muted loop playsinline
         preload="auto" poster="${esc(monument("M05").image)}"></video>
       <div class="card" style="margin-top:12px"><b>See the fort as it once was</b>
-        <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p></div>
-      <p class="app-note">📲 For the full experience, download the Plinkmind app.</p>`;
+        <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p>
+        ${IN_APP ? `<a class="ar-live" href="${APP_AR}card.html">🏛 Start AR restoration</a>
+          <p class="small muted" style="margin-top:8px">Point the camera at the site card, then press Restore.</p>` : ""}</div>
+      ${IN_APP ? `<div class="card"><b>AR navigation</b>
+        <p class="muted">Live camera with an arrow on the ground that shows which way to walk.</p>
+        <a class="ar-live" href="#/map">🧭 Choose where to go</a></div>`
+        : `<p class="app-note">📲 For the full experience, download the Plinkmind app.</p>`}`;
   },
 
   me() {

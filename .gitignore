@@ -10,3 +10,7 @@ data/keys/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+# Android app: build output and copies of the web pages made at build time
+android/build/
+android/dist/
+android/app/src/main/assets/
