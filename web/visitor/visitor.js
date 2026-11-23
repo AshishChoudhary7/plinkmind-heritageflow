@@ -475,9 +475,9 @@ const screens = {
         <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p>
         <a style="display:block;text-align:center;text-decoration:none;padding:12px;border-radius:12px;font-weight:700;background:var(--gold);color:var(--navy)"
           href="/visitor/ar/">📷 Try it live</a>
-        <p class="small muted" style="margin-top:10px">At an AR restoration point, point the camera at the site card.
-          <a href="/visitor/ar/card.pdf" target="_blank">Print a site card</a> ·
-          <a href="/visitor/ar/?preview">See it on screen</a></p></div>`;
+        <p class="small muted" style="margin-top:10px">Tap the ground by a ruin and watch it rebuild (Android).
+          <a href="/visitor/ar/card.html">Site card version</a> ·
+          <a href="/visitor/ar/card.html?preview">See it on screen</a></p></div>`;
   },
 
   me() {
