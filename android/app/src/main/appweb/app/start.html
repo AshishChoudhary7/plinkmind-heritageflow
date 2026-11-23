@@ -31,23 +31,19 @@
 <main>
   <div class="logo"><img src="icon.svg" alt=""><div><h1>Plinkmind</h1><p class="sub">Your guide to the site</p></div></div>
 
-  <div id="going" class="going" hidden><p>Opening <b id="goingTo"></b>…</p>
+  <div id="going" class="going" hidden><p>Opening your ticket at <b id="goingTo"></b>…</p>
     <button class="ghost" id="change">Change site</button></div>
 
   <div id="form">
     <div id="err" class="err" hidden>Couldn't reach the site. Check you're on the site Wi-Fi and the address is right.</div>
     <div class="card"><h2>Connect to the site</h2>
-      <p>Join the site's Wi-Fi, then enter the address shown on the site's setup page or on the laptop.</p>
+      <p>Join the site's Wi-Fi, enter the address shown on the site's setup page or on the laptop, then get your QR ticket for today.</p>
       <label for="addr">Site address</label>
       <input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.137.1:8080">
-      <button class="gold" id="go">Open the visitor guide</button>
+      <button class="gold" id="go">🎟 Get my ticket</button>
+      <p style="margin:12px 0 0">Or pick the site:</p>
       <div class="two"><button class="ghost" data-port="8080">Heritage Fort</button>
         <button class="ghost" data-port="8081">Campus Live</button></div>
-    </div>
-    <div class="card"><h2>AR experiences</h2>
-      <p>Built into the app, so they work even without the site server.</p>
-      <a class="btn ghost" href="/visitor/ar/card.html">🏛 AR restoration (site card)</a>
-      <a class="btn ghost" href="/visitor/ar/nav.html">🧭 AR navigation</a>
     </div>
     <p class="small">Tip: scanning a site's visitor QR code with the phone camera can also open it here.</p>
   </div>
@@ -61,7 +57,7 @@
     if (v && !/:\d+$/.test(v)) v += ":8080";
     return v;
   };
-  const go = (hostPort) => { if (hostPort) location.href = `http://${hostPort}/visitor/`; };
+  const go = (hostPort) => { if (hostPort) location.href = `http://${hostPort}/visitor/#/ticket`; };
   const host = () => clean($("addr").value || $("addr").placeholder).replace(/:\d+$/, "");
 
   $("addr").value = last.replace(/^https?:\/\//, "");

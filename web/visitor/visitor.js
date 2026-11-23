@@ -38,6 +38,7 @@ let online = false;
 let picking = false;           // "I'm here" mode on the map
 // directions: from/to are place keys ("m:M03", "gate:G1", "z:C"...) or "here"; mode is map overview or visual guide
 const dir = { from: store.get("here") ? "here" : "gate:G1", to: null, avoid: true, mode: "overview", step: 0 };
+try { Object.assign(dir, JSON.parse(sessionStorage.getItem("dir") || "{}")); sessionStorage.removeItem("dir"); } catch { /* fine */ }  // back from the live guide
 
 function setOnline(v) {
   online = v;
@@ -202,6 +203,15 @@ const ARROW = { start: "↑", straight: "↑", left: "←", right: "→", "left-
 // which way the ground arrows point for each kind of step
 const GROUND = { start: 0, straight: 0, left: -70, right: 70, "left-sharp": -110, "right-sharp": 110, back: 180 };
 
+// Inside the app, "AR guide" opens the live camera guide built into the app, with this route's steps
+function liveGuideUrl(r) {
+  const last = r.steps[r.steps.length - 1];
+  return `${APP_AR}nav.html#${encodeURIComponent(JSON.stringify({
+    to: last.landmark?.title || last.text.replace(/^Arrive at (the )?|\.$/g, ""),
+    steps: r.steps.map((x) => ({ t: x.text, m: Math.round(x.metres || 0), k: x.kind || "straight" })) }))}`;
+}
+let lastRoute = null;
+
 // AR-style guide: the phone camera (or a photo of the next landmark) with arrows painted "on the ground"
 function arStep(r) {
   const s = r.steps[dir.step], n = r.steps.length;
@@ -210,12 +220,9 @@ function arStep(r) {
     ? `<img class="ar-photo" src="${esc(ahead.image)}" alt="">`
     : `<div class="ar-photo map-zoom" style="background-image:url('${esc(site.site.map.image)}');background-position:${(s.node.x * 100).toFixed(1)}% ${(s.node.y * 100).toFixed(1)}%"></div>`;
   const arriving = s.kind === "arrive";
-  const live = IN_APP ? `<a class="ar-live" href="${APP_AR}nav.html#${encodeURIComponent(JSON.stringify({
-      to: r.steps[n - 1].landmark?.title || r.steps[n - 1].text.replace(/^Arrive at (the )?|\.$/g, ""),
-      steps: r.steps.map((x) => ({ t: x.text, m: Math.round(x.metres || 0), k: x.kind || "straight" })) }))}">📷 Open live AR guide</a>` : "";
   if (navVideo) {                     // a recorded AR navigation clip, if one was added: it has its own arrows
     // wide clip: show it whole in a 16:9 frame, with the step card underneath so nothing covers the arrows
-    return `${live}<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
+    return `<div class="ar-clip" id="navSlot"><span class="ar-badge">AR view</span></div>
     <div class="ar-step-card"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span class="ar-step-text"><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}
         ${arriving ? `<br><span class="ar-done">🏁 You've arrived</span>` : ""}</span>
@@ -229,7 +236,7 @@ function arStep(r) {
     ? `<div class="ar-pin">🏁<span>You've arrived</span></div>`
     : `<div class="ar-ground"><div class="ar-track" style="--turn:${GROUND[s.kind] ?? 0}deg">
          <i></i><i></i><i></i><i></i></div></div>`;
-  return `${live}<div class="ar-view">
+  return `<div class="ar-view">
     <div class="ar-cam" id="arSlot">${fallback}</div>
     <div class="ar-top"><span class="ar-turn">${ARROW[s.kind] || "↑"}</span>
       <span><b>${esc(s.text)}</b>${s.metres ? `<br><span class="ar-dist">${Math.round(s.metres)} m</span>` : ""}</span></div>
@@ -371,6 +378,7 @@ const screens = {
     const r = toPlace ? planRoute(site, fromPlace || all[0], toPlace,
       { levels, avoid: dir.avoid, fromPoint: dir.from === "here" && here ? here : null }) : null;
     if (r) dir.step = Math.min(dir.step, r.steps.length - 1);
+    lastRoute = r;
     const opt = (p, sel) => `<option value="${esc(p.key)}" ${p.key === sel ? "selected" : ""}>${esc(p.label)}</option>`;
     const grouped = (sel) => ["Gates", "Monuments", "Facilities", "Zones"].map((g) => {
       const items = all.filter((p) => p.group === g);
@@ -473,18 +481,20 @@ const screens = {
 
   ar() {
     if (!feature("ar")) return screens.home();
+    if (IN_APP) {                 // the app: live AR on the site card instead of the video
+      return `<h2>AR / XR</h2>
+        <div class="card"><b>See the fort as it once was</b>
+          <p class="muted">Point the camera at the site card and watch the ruin rebuild, piece by piece, right on top of it.</p>
+          <a class="ar-go" href="${APP_AR}card.html">🏛 Start AR restoration</a>
+          <p class="small muted" style="margin-top:8px">Hold the whole card in view, then press Restore.</p></div>`;
+    }
     // a short clip of the AR reconstruction (no sound), playing on a loop
     return `<h2>AR / XR</h2>
       <video class="ar-video" src="/static/shared/video/ar_reconstruction.mp4" autoplay muted loop playsinline
         preload="auto" poster="${esc(monument("M05").image)}"></video>
       <div class="card" style="margin-top:12px"><b>See the fort as it once was</b>
-        <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p>
-        ${IN_APP ? `<a class="ar-live" href="${APP_AR}card.html">🏛 Start AR restoration</a>
-          <p class="small muted" style="margin-top:8px">Point the camera at the site card, then press Restore.</p>` : ""}</div>
-      ${IN_APP ? `<div class="card"><b>AR navigation</b>
-        <p class="muted">Live camera with an arrow on the ground that shows which way to walk.</p>
-        <a class="ar-live" href="#/map">🧭 Choose where to go</a></div>`
-        : `<p class="app-note">📲 For the full experience, download the Plinkmind app.</p>`}`;
+        <p class="muted">Point your phone at a marked ruin and the app shows it fully restored, right where it stood.</p></div>
+      <p class="app-note">📲 For the full experience, download the Plinkmind app.</p>`;
   },
 
   me() {
@@ -629,6 +639,10 @@ document.addEventListener("click", async (e) => {
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
+  else if (el.dataset.mode === "ar" && IN_APP && lastRoute) {
+    try { sessionStorage.setItem("dir", JSON.stringify({ ...dir, mode: "overview", step: 0 })); } catch { /* fine */ }
+    location.href = liveGuideUrl(lastRoute);
+  }
   else if (el.dataset.mode) {
     dir.mode = el.dataset.mode; dir.step = 0;
     if (dir.mode !== "ar") stopCamera();
