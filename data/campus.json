@@ -2,7 +2,7 @@
  "site": {
   "id": "campus",
   "name": "Campus Live",
-  "note": "Campus Live: three-zone office campus with two shared gates. Crowd movement is simulated.",
+  "note": "Campus Live: Bhamashah State Data Centre, Rajasthan International Centre and Bhamashah Techno Hub, Jhalana Institutional Area, Jaipur. Two shared gates; crowd movement is simulated.",
   "wifi_name": "CampusLive-WiFi",
   "opening_hours": "09:00-19:00",
   "site_capacity": 1100,
@@ -24,7 +24,7 @@
    "map_tile": "Find buildings and gates",
    "at_gate": "Show this at Gate 1 or Gate 2",
    "rush": "Event rush",
-   "welcome_line": "Your guide, ticket and map for the campus."
+   "welcome_line": "Your guide, ticket and map for the Data Centre, RIC and Bhamashah Techno Hub."
   },
   "map": {
    "image": "/static/shared/map/campus_aerial.jpg",
@@ -37,9 +37,9 @@
  "zones": [
   {
    "id": "A",
-   "name": "West Block",
+   "name": "Data Centre",
    "capacity": 300,
-   "description": "The long west building beside Gate 1, entered from the west road.",
+   "description": "Bhamashah State Data Centre, the Rajasthan government's main data centre.",
    "polygon": [
     [
      0.0265,
@@ -61,9 +61,9 @@
   },
   {
    "id": "B",
-   "name": "Central Campus",
+   "name": "RIC",
    "capacity": 500,
-   "description": "The three linked buildings B1, B2 and B3 and the lawns around them.",
+   "description": "Rajasthan International Centre: three linked blocks and the lawns around them.",
    "polygon": [
     [
      0.5375,
@@ -85,9 +85,9 @@
   },
   {
    "id": "C",
-   "name": "North Block",
+   "name": "BTH",
    "capacity": 300,
-   "description": "The curved building at the north end of the west road.",
+   "description": "Bhamashah Techno Hub, the state's startup incubator.",
    "polygon": [
     [
      0.1676,
@@ -112,7 +112,7 @@
   {
    "id": "B1",
    "parent": "B",
-   "name": "B1 North wing",
+   "name": "RIC North block",
    "capacity": 150,
    "polygon": [
     [
@@ -136,7 +136,7 @@
   {
    "id": "B2",
    "parent": "B",
-   "name": "B2 Main block",
+   "name": "RIC Central block",
    "capacity": 200,
    "polygon": [
     [
@@ -160,7 +160,7 @@
   {
    "id": "B3",
    "parent": "B",
-   "name": "B3 South wing",
+   "name": "RIC South block",
    "capacity": 150,
    "polygon": [
     [
@@ -222,67 +222,67 @@
   {
    "id": "M01",
    "zone_id": "A",
-   "title": "West Block",
+   "title": "Bhamashah State Data Centre",
    "x": 0.25,
    "y": 0.7978,
-   "summary": "The long building on the west side, nearest to Gate 1.",
-   "story": "The West Block runs along the west road, a short walk north from Gate 1. Its entrance faces the road at the drop-off point. Solar panels cover much of its roof. Up to 300 people can be inside at once, and the screens at the gates show when it is getting busy.",
-   "image": "/static/shared/images/campus/M01_west_block.jpg",
+   "summary": "Rajasthan's state data centre, which runs the government's RajMegh cloud.",
+   "story": "The Bhamashah State Data Centre was built by the Department of Information Technology and Communication, Government of Rajasthan, and opened in October 2018. It holds about 600 server racks, and its disaster recovery site is in Jodhpur. State departments run their online services here, and the RajMegh cloud is hosted from this building. Solar panels cover much of the roof. It is a secure facility: the entrance is on the west road, a short walk north from Gate 1.",
+   "image": "/static/shared/images/campus/M01_bhamashah_state_data_centre.jpg",
    "node": "DA"
   },
   {
    "id": "M02",
    "zone_id": "B",
-   "title": "B1 North wing",
+   "title": "RIC North block",
    "x": 0.75,
    "y": 0.3652,
-   "summary": "The northern of the three linked buildings, with entrances on both sides.",
-   "story": "B1 is the first of the three diagonal buildings in the centre of the campus. You can walk in from the inner walkway on the west or from the east road, and a covered link takes you straight through to B2 without going outside.",
-   "image": "/static/shared/images/campus/M02_b1_north_wing.jpg",
+   "summary": "The northern of the three blocks of the Rajasthan International Centre.",
+   "story": "The Rajasthan International Centre is made of three blocks set at 45 degrees to each other, a layout chosen for Rajasthan's hot, dry climate. The North block has entrances from the RIC walkway on the west and from the east road, and an inside link takes you straight through to the Central block.",
+   "image": "/static/shared/images/campus/M02_ric_north_block.jpg",
    "node": "IB1"
   },
   {
    "id": "M03",
    "zone_id": "B",
-   "title": "B2 Main block",
+   "title": "RIC Central block",
    "x": 0.7206,
    "y": 0.5674,
-   "summary": "The largest building, in the middle of the campus, linked to B1 and B3.",
-   "story": "B2 sits at the heart of the campus and is the biggest of the three linked buildings. It connects to B1 in the north and B3 in the south through covered links, and has entrances from both the inner walkway and the east road.",
-   "image": "/static/shared/images/campus/M03_b2_main_block.jpg",
+   "summary": "The largest of RIC's three blocks, linked to the North and South blocks.",
+   "story": "The Rajasthan International Centre opened in April 2023. It was designed by Jaipur architects Pramod Jain and Associates and modelled on the India International Centre in New Delhi, as a meeting place for thinkers, artists and artisans. Its facilities include an auditorium of about 700 seats with Jaisalmer-style walls, conference rooms, a boardroom, a library and e-library, a restaurant and an exhibition area. Stone from Jodhpur, Jaisalmer and other districts of Rajasthan is used throughout.",
+   "image": "/static/shared/images/campus/M03_ric_central_block.jpg",
    "node": "IB2"
   },
   {
    "id": "M04",
    "zone_id": "B",
-   "title": "B3 South wing",
+   "title": "RIC South block",
    "x": 0.8088,
    "y": 0.736,
-   "summary": "The southern building, closest to Gate 2 and the south lawn.",
-   "story": "B3 is the nearest building to Gate 2. Its south entrance opens on to the lawn, and its west entrance is on the inner walkway. Walk through the covered link to reach B2 and B1.",
-   "image": "/static/shared/images/campus/M04_b3_south_wing.jpg",
+   "summary": "RIC's southern block, the closest to Gate 2 and the lawn.",
+   "story": "The South block is the nearest part of the Rajasthan International Centre to Gate 2. Its south entrance opens on to the lawn and its west entrance is on the RIC walkway. Walk through the inside link to reach the Central and North blocks.",
+   "image": "/static/shared/images/campus/M04_ric_south_block.jpg",
    "node": "IB3"
   },
   {
    "id": "M05",
    "zone_id": "C",
-   "title": "North Block",
+   "title": "Bhamashah Techno Hub",
    "x": 0.3162,
    "y": 0.1461,
-   "summary": "The curved building at the north end of the west road.",
-   "story": "The North Block is the curved building at the top of the west road, the furthest point from the gates. Its entrance is at the drop-off by the road. Up to 300 people can be inside at once.",
-   "image": "/static/shared/images/campus/M05_north_block.jpg",
+   "summary": "The Rajasthan government's startup incubator, part of the iStart programme.",
+   "story": "Bhamashah Techno Hub opened in August 2018 as one of India's largest startup incubators. Its building of about one lakh square feet has room for around 700 startups, which get workspace, mentoring, fast internet and introductions to investors under the state's iStart programme. It is the curved building at the north end of the west road.",
+   "image": "/static/shared/images/campus/M05_bhamashah_techno_hub.jpg",
    "node": "DC"
   },
   {
    "id": "M06",
    "zone_id": "B",
-   "title": "South lawn",
+   "title": "RIC lawn",
    "x": 0.7059,
    "y": 0.8652,
-   "summary": "The open lawn between the two gates, a good place to meet.",
-   "story": "The south lawn lies between Gate 1 and Gate 2. Paths cross it from the inner walkway to Gate 2 and to the south entrance of B3, so it is the easiest place to meet before heading inside.",
-   "image": "/static/shared/images/campus/M06_south_lawn.jpg",
+   "summary": "The open lawn in front of RIC, between the two gates: a good place to meet.",
+   "story": "The RIC lawn lies between Gate 1 and Gate 2. Paths cross it from the RIC walkway to Gate 2 and to the south entrance of the South block, so it is the easiest place to meet before heading inside.",
+   "image": "/static/shared/images/campus/M06_ric_lawn.jpg",
    "node": "J18"
   }
  ],
@@ -391,7 +391,7 @@
    "J03": {
     "x": 0.4559,
     "y": 0.764,
-    "name": "West Block drop-off"
+    "name": "Data Centre drop-off"
    },
    "J04": {
     "x": 0.4559,
@@ -406,7 +406,7 @@
    "J06": {
     "x": 0.4559,
     "y": 0.2584,
-    "name": "North Block drop-off"
+    "name": "Techno Hub drop-off"
    },
    "J07": {
     "x": 0.4559,
@@ -421,17 +421,17 @@
    "J09": {
     "x": 0.886,
     "y": 0.382,
-    "name": "east road by B1"
+    "name": "east road by RIC North block"
    },
    "J10": {
     "x": 0.8912,
     "y": 0.5393,
-    "name": "east road by B2"
+    "name": "east road by RIC Central block"
    },
    "J11": {
     "x": 0.9412,
     "y": 0.7753,
-    "name": "east road by B3"
+    "name": "east road by RIC South block"
    },
    "J12": {
     "x": 0.9191,
@@ -441,22 +441,22 @@
    "J13": {
     "x": 0.5625,
     "y": 0.8539,
-    "name": "west end of the south lawn"
+    "name": "west end of the RIC lawn"
    },
    "J14": {
     "x": 0.5993,
     "y": 0.7303,
-    "name": "inner walkway by B3"
+    "name": "RIC walkway by the South block"
    },
    "J15": {
     "x": 0.5625,
     "y": 0.573,
-    "name": "inner walkway by B2"
+    "name": "RIC walkway by the Central block"
    },
    "J16": {
     "x": 0.5809,
     "y": 0.427,
-    "name": "inner walkway by B1"
+    "name": "RIC walkway by the North block"
    },
    "J17": {
     "x": 0.5037,
@@ -466,62 +466,62 @@
    "J18": {
     "x": 0.7426,
     "y": 0.8708,
-    "name": "middle of the south lawn"
+    "name": "middle of the RIC lawn"
    },
    "DA": {
     "x": 0.4265,
     "y": 0.764,
-    "name": "West Block entrance"
+    "name": "Data Centre entrance"
    },
    "DC": {
     "x": 0.4191,
     "y": 0.2612,
-    "name": "North Block entrance"
+    "name": "Techno Hub entrance"
    },
    "DB1W": {
     "x": 0.6309,
     "y": 0.3831,
-    "name": "B1 west entrance"
+    "name": "RIC North block west entrance"
    },
    "DB1E": {
     "x": 0.8713,
     "y": 0.3775,
-    "name": "B1 east entrance"
+    "name": "RIC North block east entrance"
    },
    "DB2W": {
     "x": 0.5735,
     "y": 0.5618,
-    "name": "B2 west entrance"
+    "name": "RIC Central block west entrance"
    },
    "DB2E": {
     "x": 0.8809,
     "y": 0.5365,
-    "name": "B2 east entrance"
+    "name": "RIC Central block east entrance"
    },
    "DB3W": {
     "x": 0.6971,
     "y": 0.718,
-    "name": "B3 west entrance"
+    "name": "RIC South block west entrance"
    },
    "DB3S": {
     "x": 0.8309,
     "y": 0.8135,
-    "name": "B3 south entrance"
+    "name": "RIC South block south entrance"
    },
    "IB1": {
     "x": 0.75,
     "y": 0.3775,
-    "name": "B1 lobby"
+    "name": "RIC North block"
    },
    "IB2": {
     "x": 0.7206,
     "y": 0.5562,
-    "name": "B2 lobby"
+    "name": "RIC Central block"
    },
    "IB3": {
     "x": 0.8088,
     "y": 0.7247,
-    "name": "B3 lobby"
+    "name": "RIC South block"
    }
   },
   "edges": [

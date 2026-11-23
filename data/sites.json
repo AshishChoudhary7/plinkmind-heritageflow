@@ -3,7 +3,7 @@
  "sites": [
   {"id": "demofort", "name": "Heritage Fort", "tagline": "Heritage site: monuments, gates and a guided visit",
    "port": 8080, "site_file": "demo_fort.json", "db": "heritageflow.db"},
-  {"id": "campus", "name": "Campus Live", "tagline": "Office campus: three zones, two shared gates",
+  {"id": "campus", "name": "Campus Live", "tagline": "Data Centre, RIC and Bhamashah Techno Hub, Jhalana, Jaipur",
    "port": 8081, "site_file": "campus.json", "db": "campus.db"}
  ]
 }
