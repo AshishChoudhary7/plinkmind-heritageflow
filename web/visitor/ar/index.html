@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>AR restoration · Audience Flow</title>
+<script type="importmap">{"imports": {
+  "three": "/static/shared/vendor/three.module.js",
+  "three/addons/renderers/CSS3DRenderer.js": "/static/shared/vendor/CSS3DRenderer.js",
+  "mindar-image-three": "/static/shared/vendor/mindar/mindar-image-three.prod.js"}}</script>
+<style>
+  :root { --navy: #14213d; --gold: #e0a458; --teal: #2ba8b5; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; }
+  #stage { position: fixed; inset: 0; }
+  #stage video { object-fit: cover; }
+  .top { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+    background: linear-gradient(#000c, #0000); z-index: 5; }
+  .top a { color: #fff; text-decoration: none; font-size: 22px; padding: 2px 8px; }
+  .top b { font-size: 16px; } .top small { display: block; color: #cfd6e4; font-size: 12px; }
+  .badge { margin-left: auto; font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: #0008; }
+  .badge.on { background: #2e9e5ecc; } .badge.wait { background: #e0a45899; color: #1b1300; }
+  .hint { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); text-align: center; z-index: 4;
+    background: #000a; padding: 14px 18px; border-radius: 14px; max-width: 86vw; font-size: 15px; line-height: 1.45; }
+  .hint .frame { width: 150px; height: 212px; border: 3px dashed var(--gold); border-radius: 10px; margin: 0 auto 10px; }
+  .panel { position: fixed; left: 10px; right: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 5;
+    background: #14213de8; border-radius: 16px; padding: 12px 14px; box-shadow: 0 8px 30px #0008; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .panel button { flex: 1; font: inherit; font-weight: 700; border: 0; border-radius: 11px; padding: 11px 10px; cursor: pointer; }
+  .gold { background: var(--gold); color: #1b1300; } .ghost { background: transparent; color: #fff; border: 1px solid #ffffff55 !important; }
+  input[type=range] { width: 100%; accent-color: var(--gold); margin: 12px 0 4px; }
+  .scale { display: flex; justify-content: space-between; font-size: 12px; color: #cfd6e4; }
+  .msg { font-size: 13px; color: #cfd6e4; margin-top: 6px; min-height: 18px; }
+  .err { position: fixed; inset: 0; display: grid; place-items: center; z-index: 9; background: #0d1628; padding: 24px; }
+  .err div { max-width: 460px; line-height: 1.5; } .err code { background: #ffffff1a; padding: 2px 6px; border-radius: 6px; }
+  .err a { color: var(--gold); }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<header class="top"><a href="/visitor/#/ar" aria-label="Back">‹</a>
+  <span><b>AR restoration</b><small>Chhatri pavilion · Heritage Fort</small></span>
+  <span id="badge" class="badge wait">Starting camera…</span></header>
+<div id="hint" class="hint" hidden><div class="frame"></div>Point the camera at the <b>whole site card</b>.<br>
+  The ruin can sit on the circle in the middle.</div>
+<div class="panel">
+  <div class="row">
+    <button id="btnRestore" class="gold">▶ Restore</button>
+    <button id="btnRuin" class="ghost">Show ruin</button>
+  </div>
+  <input id="slider" type="range" min="0" max="100" value="0" aria-label="Restoration">
+  <div class="scale"><span>Ruin today</span><span>Fully restored</span></div>
+  <div id="msg" class="msg"></div>
+</div>
+<div id="err" class="err" hidden><div id="errText"></div></div>
+<script type="module" src="ar.js"></script>
+</body>
+</html>

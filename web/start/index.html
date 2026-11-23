@@ -21,6 +21,12 @@
     border-radius: 10px; border: 1px solid var(--border); color: var(--navy); }
   .links a.main { background: var(--navy); color: #fff; border-color: var(--navy); }
   .links a:hover { filter: brightness(1.08); }
+  .ar { display: flex; gap: 18px; align-items: center; background: #fff; border: 1px solid var(--border); border-radius: 16px;
+    padding: 16px; margin-top: 16px; }
+  .ar img { width: 150px; height: 150px; flex: none; }
+  .ar h3 { margin: 0 0 4px; font-size: 19px; } .ar p { margin: 0 0 10px; font-size: 14px; }
+  .ar-links { max-width: 420px; }
+  @media (max-width: 560px) { .ar { flex-direction: column; text-align: center; } }
   footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
 </style>
 </head>
@@ -32,11 +38,21 @@
     <p class="muted">Each site has its own visitor app, gate scanner and control room. A visitor who scans a site's QR code
       only ever sees that site.</p></div>
   <div class="sites" id="sites"><p class="muted">Loading sites&hellip;</p></div>
+  <div class="ar" id="arCard">
+    <img id="arQr" alt="QR code for the AR restoration page">
+    <div><h3>AR restoration</h3>
+      <p class="muted">Put a crumpled sheet of paper (the "ruin") on the printed site card. Scan this QR with a phone and point
+        its camera at the card: the restored pavilion rises out of the ruin and stays locked to the card as you walk around.</p>
+      <div class="links ar-links">
+        <a class="main" href="/visitor/ar/card.pdf" target="_blank">Print the site card (A4)</a>
+        <a href="/visitor/ar/?preview">On-screen preview</a>
+      </div></div></div>
   <footer>Everything runs on this laptop and the local Wi-Fi. No internet needed.</footer>
 </main>
 <script>
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const base = (port) => `${location.protocol}//${location.hostname}:${port}`;
+  document.getElementById("arQr").src = "/api/link-qr.svg?path=/visitor/ar/";   // uses the laptop's Wi-Fi address
   fetch("/api/sites").then((r) => r.json()).then(async ({ sites }) => {
     // ask each site for its map picture, and whether it is running
     const info = await Promise.all(sites.map((s) =>

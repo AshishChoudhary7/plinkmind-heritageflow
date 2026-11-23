@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Developer tool: turns card.png into card.mind (what the camera looks for).
+     Run tools/ar_card_server.py, open http://localhost:8099/visitor/ar/compile.html and wait for "done". -->
+<html lang="en">
+<head><meta charset="utf-8"><title>Compile AR card</title>
+<script type="importmap">{"imports": {"three": "../../shared/vendor/three.module.js",
+  "three/addons/renderers/CSS3DRenderer.js": "../../shared/vendor/CSS3DRenderer.js"}}</script>
+</head>
+<body style="font-family:sans-serif">
+<p id="status">Compiling&hellip;</p>
+<script type="module">
+  import { Compiler } from "../../shared/vendor/mindar/mindar-image.prod.js";
+  const img = new Image();
+  img.src = "card.png";
+  await img.decode();
+  const compiler = new Compiler();
+  await compiler.compileImageTargets([img], (p) => { document.getElementById("status").textContent = `Compiling ${p.toFixed(0)}%`; });
+  const data = new Uint8Array(await compiler.exportData());
+  const r = await fetch("/save-card-mind", { method: "POST", body: data });   // tools/ar_card_server.py saves it
+  document.getElementById("status").textContent = `done: ${data.length} bytes, ${await r.text()}`;
+</script>
+</body>
+</html>
