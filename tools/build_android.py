@@ -37,6 +37,8 @@ WEB_FILES = {
     "app/icon.svg": "web/visitor/icon.svg",
     "static/shared/vendor/three.module.js": "web/shared/vendor/three.module.js",
     "static/shared/vendor/CSS3DRenderer.js": "web/shared/vendor/CSS3DRenderer.js",
+    "static/shared/vendor/jsqr/jsQR.js": "web/shared/vendor/jsqr/jsQR.js",
+    "static/shared/vendor/jsqr/LICENSE.txt": "web/shared/vendor/jsqr/LICENSE.txt",
 }
 
 

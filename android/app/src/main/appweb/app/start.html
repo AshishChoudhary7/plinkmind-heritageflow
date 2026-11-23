@@ -24,6 +24,14 @@
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .err { background: #d9534f33; border: 1px solid #d9534f; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 16px; }
   .going { text-align: center; margin-top: 60px; color: #cfd6e4; }
+  .or { text-align: center; color: #9fb0c8; font-size: 13px; margin: 14px 0 2px; }
+  .scan { position: fixed; inset: 0; background: #000; z-index: 9; }
+  .scan video { width: 100%; height: 100%; object-fit: cover; }
+  .scan .frame { position: absolute; left: 50%; top: 45%; width: 64vw; height: 64vw; max-width: 300px; max-height: 300px;
+    transform: translate(-50%, -50%); border: 3px solid var(--gold); border-radius: 18px; box-shadow: 0 0 0 100vmax #0008; }
+  .scan .say { position: absolute; left: 16px; right: 16px; top: max(18px, env(safe-area-inset-top)); text-align: center;
+    background: #000a; border-radius: 12px; padding: 10px 12px; font-size: 15px; }
+  .scan button { position: absolute; left: 16px; right: 16px; bottom: max(18px, env(safe-area-inset-bottom)); width: auto; }
   .small { font-size: 12px; color: #9fb0c8; margin-top: 18px; line-height: 1.5; }
 </style>
 </head>
@@ -37,17 +45,26 @@
   <div id="form">
     <div id="err" class="err" hidden>Couldn't reach the site. Check you're on the site Wi-Fi and the address is right.</div>
     <div class="card"><h2>Connect to the site</h2>
-      <p>Join the site's Wi-Fi, enter the address shown on the site's setup page or on the laptop, then get your QR ticket for today.</p>
+      <p>Join the site's Wi-Fi, then scan the <b>Plinkmind app</b> code on the site's setup page. The app finds the site
+        by itself and opens your ticket.</p>
+      <button class="gold" id="scan">📷 Scan site QR</button>
+      <p class="or">or type the address</p>
       <label for="addr">Site address</label>
       <input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.137.1:8080">
-      <button class="gold" id="go">🎟 Get my ticket</button>
+      <button class="ghost" id="go">🎟 Get my ticket</button>
       <p style="margin:12px 0 0">Or pick the site:</p>
       <div class="two"><button class="ghost" data-port="8080">Heritage Fort</button>
         <button class="ghost" data-port="8081">Campus Live</button></div>
     </div>
-    <p class="small">Tip: scanning a site's visitor QR code with the phone camera can also open it here.</p>
+    <p class="small">Tip: the site's Visitor app QR code works too.</p>
   </div>
 </main>
+<div id="scanner" class="scan" hidden>
+  <video id="cam" autoplay muted playsinline></video><div class="frame"></div>
+  <div class="say" id="say">Point at the Plinkmind app code on the setup page</div>
+  <button class="ghost" id="stopScan">Cancel</button>
+</div>
+<script src="/static/shared/vendor/jsqr/jsQR.js" defer></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
@@ -65,6 +82,62 @@
   $("addr").onkeydown = (e) => { if (e.key === "Enter") $("go").click(); };
   document.querySelectorAll("[data-port]").forEach((b) => { b.onclick = () => go(`${host()}:${b.dataset.port}`); });
   $("change").onclick = () => { clearTimeout(timer); $("going").hidden = true; $("form").hidden = false; };
+
+  // ---- scan the site's QR: it holds the site address (e.g. http://192.168.1.23:8080/visitor/#/ticket)
+  let stream = null, detector = null, scanning = false;
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+  function readCode(text) {
+    text = (text || "").trim();
+    if (/^WIFI:/i.test(text)) { $("say").textContent = "That's the Wi-Fi code. Join the Wi-Fi from the phone's camera app, then scan the Plinkmind app code."; return; }
+    let u;
+    try { u = new URL(text); } catch { u = null; }
+    if (!u || !/^https?:$/.test(u.protocol) || !u.host) { $("say").textContent = "That isn't a site code. Try the Plinkmind app code."; return; }
+    stopScan();
+    $("addr").value = u.host;
+    go(u.port ? u.host : `${u.hostname}:8080`);
+  }
+  async function frame() {
+    if (!scanning) return;
+    const v = $("cam");
+    if (v.readyState >= 2) {
+      try {
+        if (detector) {
+          const codes = await detector.detect(v);
+          if (codes[0]) { readCode(codes[0].rawValue); if (!scanning) return; }
+        } else if (window.jsQR) {
+          const w = 640, h = Math.round(640 * v.videoHeight / v.videoWidth) || 480;
+          canvas.width = w; canvas.height = h;
+          ctx.drawImage(v, 0, 0, w, h);
+          const code = jsQR(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: "dontInvert" });
+          if (code) { readCode(code.data); if (!scanning) return; }
+        }
+      } catch { /* next frame */ }
+    }
+    setTimeout(frame, 150);
+  }
+  async function startScan() {
+    clearTimeout(timer);
+    $("scanner").hidden = false; $("say").textContent = "Point at the Plinkmind app code on the setup page";
+    if ("BarcodeDetector" in window) {
+      try { if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] }); }
+      catch { detector = null; }
+    }
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+      $("cam").srcObject = stream;
+      scanning = true; frame();
+    } catch {
+      $("say").textContent = "The camera isn't available. Allow camera access for Plinkmind, or type the address.";
+    }
+  }
+  function stopScan() {
+    scanning = false;
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null; $("scanner").hidden = true;
+  }
+  $("scan").onclick = startScan;
+  $("stopScan").onclick = stopScan;
 
   let timer;
   if (q.get("error")) $("err").hidden = false;
