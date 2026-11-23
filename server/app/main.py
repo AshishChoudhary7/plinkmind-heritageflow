@@ -176,11 +176,14 @@ async def get_ticket(ticket_id: str):
     return dict(row)
 
 
-def _qr_svg(text: str, dark: str = "#14213d", error: str = "m") -> Response:
+def _qr_svg(text: str, dark: str = "#14213d", error: str = "m", cache: bool = True) -> Response:
+    """cache=False for QR codes that contain this laptop's address: the address changes with the Wi-Fi, and a
+    browser that kept yesterday's image would show a code that no longer opens."""
     buf = io.BytesIO()
     # border=4: the full white margin the QR standard asks for; cameras find codes much more easily with it
     segno.make(text, error=error).save(buf, kind="svg", scale=8, border=4, dark=dark, xmldecl=False)
-    return Response(buf.getvalue(), media_type="image/svg+xml", headers={"Cache-Control": "max-age=86400"})
+    return Response(buf.getvalue(), media_type="image/svg+xml",
+                    headers={"Cache-Control": "max-age=86400" if cache else "no-store"})
 
 
 @app.get("/api/tickets/{ticket_id}/qr.svg")
@@ -291,7 +294,7 @@ async def monument_plaque(monument_id: str, request: Request):
     """QR for the printed plaque next to a monument: opens its story in the visitor app."""
     if not _conn().execute("SELECT 1 FROM monuments WHERE id = ?", (monument_id,)).fetchone():
         raise HTTPException(404, "unknown monument")
-    return _qr_svg(_plaque_url(request, monument_id))
+    return _qr_svg(_plaque_url(request, monument_id), cache=False)
 
 
 @app.get("/api/monuments/{monument_id}/plaque-url")
@@ -304,7 +307,7 @@ async def link_qr(request: Request, path: str = "/visitor/"):
     """QR that opens one of the demo apps on this server (for posters and the setup page)."""
     if not path.startswith("/") or len(path) > 200:
         raise HTTPException(400, "path must start with /")
-    return _qr_svg(_public_base(request) + path)
+    return _qr_svg(_public_base(request) + path, cache=False)
 
 
 @app.get("/api/server-addresses")

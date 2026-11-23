@@ -78,6 +78,15 @@ def test_delete_my_data(client):
     assert client.delete(f"/api/visitors/{vid}").status_code == 404
 
 
+def test_qr_codes_with_the_laptop_address_are_never_cached(client):
+    # the laptop's address changes with the Wi-Fi; a cached image would point phones at an old address
+    for path in ("/api/link-qr.svg?path=/visitor/", "/api/monuments/M03/plaque.svg"):
+        assert client.get(path).headers["cache-control"] == "no-store", path
+    register(client)
+    t = client.post("/api/tickets", json={"visitor_id": VID}).json()
+    assert "max-age" in client.get(f"/api/tickets/{t['id']}/qr.svg").headers["cache-control"]   # ticket: no address
+
+
 def test_server_addresses_skip_loopback(client):
     addrs = client.get("/api/server-addresses").json()["addresses"]
     assert all("127.0.0.1" not in a and "169.254." not in a for a in addrs)
