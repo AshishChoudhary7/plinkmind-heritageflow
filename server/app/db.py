@@ -100,6 +100,16 @@ def validate_site(data: dict) -> None:
             for o in data[kind]:
                 if o.get("node") and o["node"] not in nodes:
                     errors.append(f"{o['id']} joins unknown junction {o['node']}")
+    for sz in data.get("subzones", []):
+        if sz["parent"] not in zone_ids:
+            errors.append(f"sub-zone {sz['id']} has unknown parent zone {sz['parent']}")
+        if any(not (0 <= x <= 1 and 0 <= y <= 1) for x, y in sz["polygon"]):
+            errors.append(f"sub-zone {sz['id']} has a coordinate outside 0-1")
+    scanner_ids = {s["id"] for s in data["scanners"]}
+    sim = data.get("simulation", {})
+    for sid in sim.get("entry_scanners", []) + [c[0] for c in sim.get("exit_choices", [])]:
+        if sid not in scanner_ids:
+            errors.append(f"simulation uses unknown scanner {sid}")
     if errors:
         raise SiteDataError("; ".join(errors))
 
@@ -123,6 +133,8 @@ def load_site(conn: sqlite3.Connection, site_file: Path | None = None) -> dict:
     data = json.loads(Path(site_file or config.SITE_FILE).read_text(encoding="utf-8"))
     validate_site(data)
     site = dict(data["site"])
+    site["subzones"] = data.get("subzones", [])       # parts of a zone (e.g. buildings inside a campus zone)
+    site["simulation"] = data.get("simulation", {})   # per-site crowd simulator settings
     if "paths" in data:   # walkway network, plus which junction each monument/gate/facility joins it at
         site["paths"] = dict(data["paths"], attach={o["id"]: o["node"] for kind in ("monuments", "gates", "places")
                                                     for o in data[kind] if o.get("node")})
@@ -158,6 +170,8 @@ def site_bundle(conn: sqlite3.Connection) -> dict:
         z.pop("polygon_json")
     gates = [dict(r) | {"directions": r["directions"].split(",")} for r in conn.execute("SELECT * FROM gates ORDER BY id")]
     paths = site.pop("paths", None)
+    subzones = site.pop("subzones", [])
+    simulation = site.pop("simulation", {})
     attach = paths.pop("attach", {}) if paths else {}
     bundle = {
         "site": site,
@@ -167,6 +181,8 @@ def site_bundle(conn: sqlite3.Connection) -> dict:
         "monuments": [dict(r) for r in conn.execute("SELECT * FROM monuments ORDER BY id")],
         "places": [dict(r) | {"inside_site": bool(r["inside_site"])} for r in conn.execute("SELECT * FROM places ORDER BY id")],
         "paths": paths,
+        "subzones": subzones,
+        "simulation": simulation,
     }
     for kind in ("gates", "monuments", "places"):
         for o in bundle[kind]:

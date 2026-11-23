@@ -19,6 +19,6 @@ def test_web_apps_are_served(client):
         assert client.get(path).status_code == 200, path
 
 
-def test_root_goes_to_visitor_app(client):
-    r = client.get("/", follow_redirects=False)
-    assert r.headers["location"] == "/visitor/"
+def test_root_is_the_site_picker(client):
+    r = client.get("/")
+    assert r.status_code == 200 and "Choose a site" in r.text

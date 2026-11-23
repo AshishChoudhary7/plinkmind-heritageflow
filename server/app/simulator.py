@@ -12,8 +12,11 @@ from datetime import datetime
 from . import crowd, scans
 from . import tickets as tk
 
+# Default gate set-up (Heritage Fort). A site file can replace these under "simulation".
 ENTRY_SCANNERS = ("SC1", "SC2")          # Sun Gate lanes
 EXIT_CHOICES = (("SC3", 0.7), ("SC1", 0.15), ("SC2", 0.15))   # most people leave by the East Gate
+WARM_SHARE = {"A": 0.42, "B": 0.29, "C": 0.29}
+IN_SUBZONE = 0.8            # share of people in a zone with sub-zones (buildings) who are inside one of them
 HEARTBEAT_EVERY = 5
 OFFLINE_SECONDS = 45
 
@@ -29,6 +32,19 @@ SCENARIOS = {
                       "groups": {"every": (30, 50), "size": (25, 40), "first": {"A": 1.0}},
                       "hold": {"zone": "A", "band": (86, 96)}},
 }
+
+
+def site_scenarios(sim_cfg: dict) -> dict:
+    """The standard scenarios, with any per-site changes from the site file laid on top."""
+    out = {}
+    for name, base in SCENARIOS.items():
+        merged = dict(base)
+        for k, v in (sim_cfg.get("scenarios", {}).get(name) or {}).items():
+            merged[k] = v
+        out[name] = merged
+    return out
+
+
 FOLLOW_ADVICE = 0.3         # share of new arrivals who follow "Visit Zone X first"
 MOVE_RATE_WHEN_ADVISED = 0.007   # per second, chance someone in a red/amber zone moves on after advice
 
@@ -55,9 +71,20 @@ class Simulator:
         lv = site["site"]["crowd_levels"]
         self.amber_from, self.red_from = lv["amber_from_pct"], lv["red_from_pct"]
         self.rng = rng or random.Random()
+        cfg = site.get("simulation") or {}
+        self.scenarios = site_scenarios(cfg)
+        self.entry_scanners = tuple(cfg.get("entry_scanners", ENTRY_SCANNERS))
+        self.exit_choices = {k: w for k, w in cfg.get("exit_choices", EXIT_CHOICES)}
+        self.offline_lane = cfg.get("offline_scanner", "SC2")
+        self.warm_share = cfg.get("warm_share", WARM_SHARE)
+        self.move_by_capacity = cfg.get("move_by_capacity", False)
+        self.scanner_ids = [sc["id"] for sc in site.get("scanners", [])] or ["SC1", "SC2", "SC3"]
+        self.subzones: dict[str, list] = {}
+        for sz in site.get("subzones") or []:
+            self.subzones.setdefault(sz["parent"], []).append(sz)
         self.running = False
         self.scenario = "normal"
-        self.params = SCENARIOS["normal"]
+        self.params = self.scenarios["normal"]
         self.visitors: dict[str, SimVisitor] = {}
         self.t = 0.0                      # simulator clock, seconds
         self._arrival_debt = 0.0
@@ -124,11 +151,11 @@ class Simulator:
 
     def set_scenario(self, name: str) -> None:
         if name == "gate_offline":
-            self.offline_scanner, self.offline_until = "SC2", self.t + OFFLINE_SECONDS
+            self.offline_scanner, self.offline_until = self.offline_lane, self.t + OFFLINE_SECONDS
             return
-        if name not in SCENARIOS:
+        if name not in self.scenarios:
             raise ValueError(f"unknown scenario {name}")
-        self.scenario, self.params = name, SCENARIOS[name]
+        self.scenario, self.params = name, self.scenarios[name]
         self._next_group = self.t + 8           # a group arrives soon after switching, so the change is visible
 
     def reset(self) -> None:
@@ -136,7 +163,7 @@ class Simulator:
         self.visitors.clear()
         self.phones.clear()
         self.offline_scanner, self.offline_queue = None, []
-        self.scenario, self.params = "normal", SCENARIOS["normal"]
+        self.scenario, self.params = "normal", self.scenarios["normal"]
 
     # ------------------------------------------------------------ helpers
     def _pick(self, weights: dict) -> str:
@@ -201,17 +228,40 @@ class Simulator:
                            source="sim")
         return False
 
+    def _arrival_area(self, zone: str) -> list:
+        """Where in the zone a newcomer ends up: mostly inside one of its buildings, if it has any."""
+        subs = self.subzones.get(zone)
+        if subs and self.rng.random() < IN_SUBZONE:
+            return self._pick_weighted(subs)["polygon"]
+        return self.zones[zone]["polygon"]
+
+    def _pick_weighted(self, subs: list) -> dict:
+        r, acc = self.rng.random() * sum(s["capacity"] for s in subs), 0.0
+        for s in subs:
+            acc += s["capacity"]
+            if r <= acc:
+                return s
+        return subs[-1]
+
+    def _area_of(self, zone: str, x: float, y: float) -> list:
+        """The smallest area this point is in: its building if it is inside one, else the zone."""
+        for s in self.subzones.get(zone, ()):
+            if crowd.point_in_polygon(x, y, s["polygon"]):
+                return s["polygon"]
+        return self.zones[zone]["polygon"]
+
     def _ping(self, v: SimVisitor, at: str) -> None:
-        poly = self.zones[v.zone]["polygon"]
         x = y = None
         if v.pos_zone == v.zone and v.x is not None:       # same zone: wander a few steps, like a person would
+            poly = self._area_of(v.zone, v.x, v.y)          # (staying in the same building)
+            step = 0.018 if poly is self.zones[v.zone]["polygon"] else 0.01
             for _ in range(8):
-                nx, ny = v.x + self.rng.gauss(0, 0.018), v.y + self.rng.gauss(0, 0.018)
+                nx, ny = v.x + self.rng.gauss(0, step), v.y + self.rng.gauss(0, step)
                 if crowd.point_in_polygon(nx, ny, poly):
                     x, y = round(nx, 4), round(ny, 4)
                     break
         if x is None:                                       # just arrived in this zone
-            x, y = crowd.random_point(poly, self.rng)
+            x, y = crowd.random_point(self._arrival_area(v.zone), self.rng)
         v.x, v.y, v.pos_zone = x, y, v.zone
         self.conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,'sim',?)",
                           (v.vid, v.zone, x, y, at))
@@ -233,10 +283,9 @@ class Simulator:
         at = now.isoformat(timespec="seconds")
         avg_stay = sum(sum(r) / 2 for r in self.params["dwell"].values()) / 3 * sum(self.params["visits"]) / 2
         n = int(self.params["rate"] * avg_stay)
-        share = {"A": 0.42, "B": 0.29, "C": 0.29}
         with self.conn:
             for _ in range(n):
-                v = self._new_visitor(at, self._pick(share), self.rng.choice(ENTRY_SCANNERS))
+                v = self._new_visitor(at, self._pick(self.warm_share), self.rng.choice(self.entry_scanners))
                 v.next_move = self.t + self.rng.uniform(0, self._dwell(v.zone))
 
     # ------------------------------------------------------------ one step
@@ -250,7 +299,7 @@ class Simulator:
         with self.conn:
             # scanners say "I'm alive" (the offline lane stays silent)
             if self.t >= self._next_heartbeat:
-                for s in ("SC1", "SC2", "SC3"):
+                for s in self.scanner_ids:
                     if s != self.offline_scanner:
                         scans.heartbeat(self.conn, s, at)
                 self._next_heartbeat = self.t + HEARTBEAT_EVERY
@@ -276,7 +325,7 @@ class Simulator:
                         first = recommend if self._pct(recommend, counts) < 70 else self._quietest(counts)
                     else:
                         first = self._pick(self.params["first"])
-                    self._new_visitor(at, first, self.rng.choice(ENTRY_SCANNERS))
+                    self._new_visitor(at, first, self.rng.choice(self.entry_scanners))
                     counts[first] += 1
                 g = self.params.get("groups")
                 if g and self.t >= self._next_group:
@@ -285,7 +334,7 @@ class Simulator:
                         target = min(self.zones,               # the guide takes the group somewhere quiet
                                      key=lambda k: counts[k] / self.zones[k]["capacity"])
                     for _ in range(self.rng.randint(*g["size"])):
-                        self._new_visitor(at, target, self.rng.choice(ENTRY_SCANNERS))
+                        self._new_visitor(at, target, self.rng.choice(self.entry_scanners))
                         counts[target] += 1
                     self._next_group = self.t + self.rng.uniform(*g["every"])
 
@@ -309,7 +358,7 @@ class Simulator:
                 if self.t >= v.next_ping:
                     self._ping(v, at)
             for v in leaving:
-                scanner = self._pick(dict(EXIT_CHOICES))
+                scanner = self._pick(self.exit_choices)
                 self._scan(scanner, "exit", v.qr, at)
                 del self.visitors[v.vid]
 
@@ -326,4 +375,6 @@ class Simulator:
         options = [z for z in self.zones if z != current]
         # people drift away from crowded places
         weights = {z: 1.0 / (1 + math.exp((100 * counts[z] / self.zones[z]["capacity"] - 70) / 8)) for z in options}
+        if self.move_by_capacity:                        # bigger zones draw more people (sites with uneven zones)
+            weights = {z: w * self.zones[z]["capacity"] for z, w in weights.items()}
         return self._pick(weights)

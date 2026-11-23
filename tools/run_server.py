@@ -4,6 +4,7 @@
     .venv\\Scripts\\python tools\\run_server.py --http --lan # plain http, phones on the Wi-Fi (no certificate)
     .venv\\Scripts\\python tools\\run_server.py --http       # plain http on this laptop only (development)
     add --sim to start the crowd simulator straight away
+    add --site campus.json to run another site (file in data/); toolsun_all_sites.py runs every site at once
 
 Phones on the same Wi-Fi open https://<laptop-ip>:8443/visitor/ (visitor app),
 /scanner/ (gate scanner) and /manager/ (manager website).
@@ -31,7 +32,11 @@ def main():
     ap.add_argument("--sim", action="store_true", help="start the crowd simulator immediately")
     ap.add_argument("--port", type=int)
     ap.add_argument("--db", help="database file (default data/heritageflow.db); use another to run a second copy")
+    ap.add_argument("--site", help="site file in data/ (default demo_fort.json)")
+    ap.add_argument("--quiet", action="store_true", help="don't print the phone addresses (the launcher does)")
     args = ap.parse_args()
+    if args.site:
+        os.environ["HF_SITE_FILE"] = str(ROOT / "data" / args.site) if not os.path.isabs(args.site) else args.site
     if args.db:
         os.environ["HF_DB"] = str(ROOT / "data" / args.db) if not os.path.isabs(args.db) else args.db
     if args.sim:
@@ -41,13 +46,13 @@ def main():
     port = args.port or config.PORT
     if args.http:
         host = "0.0.0.0" if args.lan else "127.0.0.1"
-        if args.lan:
+        if args.lan and not args.quiet:
             from make_certs import local_ips  # noqa: E402
             ips = [ip for ip in local_ips() if ip != "127.0.0.1"]
             print("Audience Flow site server (http, no certificate). On phones open one of:")
             for ip in ips:
                 print(f"   http://{ip}:{port}/setup/")
-        else:
+        elif not args.lan:
             print(f"Audience Flow site server (this laptop only) on http://127.0.0.1:{port}  (Ctrl+C to stop)")
         uvicorn.run("app.main:app", host=host, port=port, app_dir=str(ROOT / "server"), **QUICK_STOP)
         return

@@ -31,6 +31,18 @@ async function api(path, body) {
 function setupMap() {
   const m = site.site.map;
   mapH = Math.round(1000 * m.height / m.width);
+  const name = site.site.name;
+  $("siteTitle").textContent = `${name} Control Room`;
+  document.title = `${name} Control Room · Audience Flow`;
+  $("mapImg").alt = `Bird's-eye view of ${name}`;
+  const portrait = m.height > m.width;
+  document.querySelector(".map-card").classList.toggle("portrait", portrait);
+  if (portrait) $("map").style.maxWidth = `calc(80vh * ${(m.width / m.height).toFixed(4)})`;   // whole map on screen
+  const gateCounting = site.site.gate_counting !== false;
+  document.querySelectorAll(".gate-count").forEach((el) => { el.hidden = !gateCounting; });
+  document.querySelector(".kpis").classList.toggle("no-gates", !gateCounting);
+  $("kInsideLabel").textContent = gateCounting ? "Visitors inside now" : "People on site now";
+  $("btnRush").textContent = site.site.words?.rush || "Festival rush";
   const img = $("mapImg");
   img.src = m.image;
   const svg = $("zonesSvg");
@@ -45,6 +57,11 @@ function setupMap() {
             <g class="zone-label" transform="translate(${cx.toFixed(0)},${cy.toFixed(0)})">
               <rect x="-62" y="-15" width="124" height="30" rx="15"></rect>
               <text id="zl-${z.id}" text-anchor="middle" dy="5">Zone ${z.id} · 0%</text></g>`;
+  }).join("") + (site.subzones || []).map((z) => {
+    const [cx, cy] = centre(z.polygon);
+    return `<polygon class="sub-shape" id="ss-${z.id}" points="${pts(z.polygon)}" stroke="${COLORS.green}"></polygon>
+            <g class="sub-label" transform="translate(${cx.toFixed(0)},${(cy + 30).toFixed(0)})">
+              <text id="sl-${z.id}" text-anchor="middle">${esc(z.id)} · 0%</text></g>`;
   }).join("") + site.gates.map((g) => `
       <g class="gate-mark" transform="translate(${(g.x * mapW).toFixed(0)},${(g.y * mapH).toFixed(0)})">
         <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("") + `<g id="phonesLayer"></g>`;
@@ -69,7 +86,7 @@ function updateDots(points) {
       dots.set(id, { sx: x, sy: y, tx: x, ty: y, t0: now, zone, born: now });
     }
   }
-  for (const id of dots.keys()) if (!seen.has(id)) dots.delete(id);           // left the fort
+  for (const id of dots.keys()) if (!seen.has(id)) dots.delete(id);           // left the site
 }
 
 function drawDots() {
@@ -101,11 +118,14 @@ function render(s) {
   last = s;
   $("clock").textContent = hhmmss(s.time);
   const o = s.occupancy;
-  $("kInside").textContent = fmt(o.inside_now);
-  const pct = Math.min(100, 100 * o.inside_now / s.site_capacity);
+  // sites without head-counts at the gates count people from tracking instead
+  const insideNow = s.gate_counting === false ? s.tracked_now : o.inside_now;
+  $("kInside").textContent = fmt(insideNow);
+  const pct = Math.min(100, 100 * insideNow / s.site_capacity);
   $("kInsideBar").style.width = pct + "%";
   $("kInsideBar").style.background = pct >= 80 ? COLORS.red : pct >= 60 ? COLORS.amber : COLORS.green;
   $("kInsideSub").textContent = `${pct.toFixed(0)}% of ${fmt(s.site_capacity)} site capacity` +
+    (s.gate_counting === false ? " · from tracking" : "") +
     (o.inside_real ? ` · ${fmt(o.inside_real)} real phone${o.inside_real > 1 ? "s" : ""}` : "");
   $("kEntered").textContent = fmt(o.entries_today);
   $("kLeft").textContent = fmt(o.exits_today);
@@ -127,14 +147,30 @@ function render(s) {
       $(`zl-${z.id}`).textContent = `Zone ${z.id} · ${Math.round(z.pct)}%`;
     }
   }
-  setHTML("zoneCards", s.zones.map((z) => `
+  const subs = s.subzones || [];
+  for (const z of subs) {
+    const shape = $(`ss-${z.id}`);
+    if (shape) {
+      shape.setAttribute("stroke", COLORS[z.level]);
+      $(`sl-${z.id}`).textContent = `${z.id} · ${Math.round(z.pct)}%`;
+    }
+  }
+  setHTML("zoneCards", s.zones.map((z) => {
+    const mine = subs.filter((x) => x.parent === z.id);
+    const grounds = z.count - mine.reduce((n, x) => n + x.count, 0);
+    const subRows = mine.length ? `<div class="subs">${mine.map((x) => `
+        <div class="sub-row"><span>${esc(x.name)}</span><b class="lv-${x.level}">${fmt(x.count)} / ${fmt(x.capacity)}</b>
+          <div class="bar"><div style="width:${Math.min(100, x.pct)}%;background:${COLORS[x.level]}"></div></div></div>`).join("")}
+        <div class="sub-row"><span class="muted">Lawns and walkways</span><b class="muted">${fmt(Math.max(0, grounds))}</b><span></span></div></div>` : "";
+    return `
     <div class="zone-card" style="border-left-color:${COLORS[z.level]}">
       <div class="name">Zone ${z.id} · ${esc(z.name)}</div>
       <div class="nums"><span class="pct lv-${z.level}">${Math.round(z.pct)}%</span>
         <span class="muted">${fmt(z.count)} / ${fmt(z.capacity)}</span></div>
       <div class="bar"><div style="width:${Math.min(100, z.pct)}%;background:${COLORS[z.level]}"></div></div>
-      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>
-    </div>`).join(""));
+      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>${subRows}
+    </div>`;
+  }).join(""));
 
   // real phones on their (simulated) walk, shown so a live demo visitor is easy to spot
   $("phonesLayer").innerHTML = (s.phones || []).map((p) => `
@@ -202,7 +238,7 @@ function renderScans(list) {
 }
 
 function renderDemoStatus(sim) {
-  const names = { normal: "Normal day", festival_rush: "Festival rush" };
+  const names = { normal: "Normal day", festival_rush: site?.site.words?.rush || "Festival rush" };
   $("demoStatus").textContent = sim.running
     ? `Simulating: ${names[sim.scenario] || sim.scenario}, ${fmt(sim.inside)} virtual visitors` +
       (sim.offline_scanner ? ` · ${sim.offline_scanner} offline for ${sim.offline_seconds_left}s` : "")

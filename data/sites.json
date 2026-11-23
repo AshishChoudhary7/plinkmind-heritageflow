@@ -1,0 +1,9 @@
+{
+ "note": "The sites this laptop runs side by side. Each runs as its own copy of the server, on its own port, with its own database. Visitors only see the site whose QR code they scanned.",
+ "sites": [
+  {"id": "demofort", "name": "Heritage Fort", "tagline": "Heritage site: monuments, gates and a guided visit",
+   "port": 8080, "site_file": "demo_fort.json", "db": "heritageflow.db"},
+  {"id": "campus", "name": "Campus Live", "tagline": "Office campus: three zones, two shared gates",
+   "port": 8081, "site_file": "campus.json", "db": "campus.db"}
+ ]
+}

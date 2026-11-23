@@ -63,6 +63,27 @@ def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[
     return out
 
 
+def subzone_estimates(site: dict, heat: list[list]) -> list[dict]:
+    """People in each sub-zone (e.g. a building inside a zone), from the same latest positions as the map dots."""
+    subs = site.get("subzones") or []
+    if not subs:
+        return []
+    lv = site["site"]["crowd_levels"]
+    counts = {s["id"]: 0 for s in subs}
+    for x, y, zone, _ in heat:
+        for s in subs:
+            if s["parent"] == zone and point_in_polygon(x, y, s["polygon"]):
+                counts[s["id"]] += 1
+                break
+    out = []
+    for s in subs:
+        pct = round(100 * counts[s["id"]] / s["capacity"], 1)
+        out.append({"id": s["id"], "parent": s["parent"], "name": s["name"], "capacity": s["capacity"],
+                    "count": counts[s["id"]], "pct": pct,
+                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"])})
+    return out
+
+
 def heat_points(conn, now: datetime, limit: int = 1500) -> list[list]:
     """One point per visitor inside: [x, y, zone, short id]. The id lets the map glide each dot to its new spot."""
     cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
@@ -162,6 +183,7 @@ def prune_pings(conn, now: datetime) -> int:
 def visitor_crowd(conn, site: dict, now: datetime) -> dict:
     """Crowd info for the visitor app: levels and advice only. No counts of people, no positions."""
     zones = zone_estimates(conn, now, site)
+    subs = subzone_estimates(site, heat_points(conn, now)) if site.get("subzones") else []
     actions = active_actions(conn)
     rec = next((a["payload"].get("zone") for a in actions if a["kind"] == "recommend_zone"), None)
     names = {z["id"]: z["name"] for z in site["zones"]}
@@ -172,6 +194,8 @@ def visitor_crowd(conn, site: dict, now: datetime) -> dict:
                   for z in zones],
         "recommend": {"zone": rec, "name": names.get(rec), "busy": busy} if rec else None,
         "entry_on_hold": any(a["kind"] == "hold_entry" for a in actions),
+        "subzones": [{"id": z["id"], "parent": z["parent"], "name": z["name"], "level": z["level"],
+                      "pct": int(5 * round(z["pct"] / 5))} for z in subs],
     }
 
 
@@ -202,16 +226,20 @@ def dashboard(conn, site: dict, now: datetime, sim_status: dict | None = None, u
         lv = site["site"]["crowd_levels"]
         with conn:
             new_alerts = update_alerts(conn, zones, scanner_list, at, lv["amber_from_pct"], lv["red_from_pct"])
+    heat = heat_points(conn, now)
     return {
         "time": at,
         "occupancy": scans.occupancy(conn, today),
+        "gate_counting": site["site"].get("gate_counting", True),
+        "tracked_now": sum(z["count"] for z in zones),     # people located in a zone right now
         "zones": zones,
+        "subzones": subzone_estimates(site, heat),
         "site_capacity": site["site"]["site_capacity"],
         "scanners": scanner_list,
         "alerts": alert_list(conn),
         "new_alerts": new_alerts,
         "recent_scans": scans.recent_scans(conn),
         "actions": active_actions(conn),
-        "heat": heat_points(conn, now),
+        "heat": heat,
         "sim": sim_status or {"running": False},
     }

@@ -1,0 +1,678 @@
+{
+ "site": {
+  "id": "campus",
+  "name": "Campus Live",
+  "note": "Campus Live: three-zone office campus with two shared gates. Crowd movement is simulated.",
+  "wifi_name": "CampusLive-WiFi",
+  "opening_hours": "09:00-19:00",
+  "site_capacity": 1100,
+  "crowd_levels": {
+   "amber_from_pct": 60,
+   "red_from_pct": 80
+  },
+  "gate_counting": false,
+  "features": {
+   "explore": false,
+   "ar": false
+  },
+  "words": {
+   "place": "the campus",
+   "inside": "On campus",
+   "inside_heading": "On campus",
+   "poi": "building",
+   "pois": "Buildings",
+   "map_tile": "Find buildings and gates",
+   "at_gate": "Show this at Gate 1 or Gate 2",
+   "rush": "Event rush",
+   "welcome_line": "Your guide, ticket and map for the campus."
+  },
+  "map": {
+   "image": "/static/shared/map/campus_aerial.jpg",
+   "width": 1360,
+   "height": 1780,
+   "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
+   "placeholder": false
+  }
+ },
+ "zones": [
+  {
+   "id": "A",
+   "name": "West Block",
+   "capacity": 300,
+   "description": "The long west building beside Gate 1, entered from the west road.",
+   "polygon": [
+    [
+     0.0265,
+     0.6303
+    ],
+    [
+     0.4926,
+     0.6303
+    ],
+    [
+     0.4926,
+     0.9753
+    ],
+    [
+     0.0265,
+     0.9753
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Central Campus",
+   "capacity": 500,
+   "description": "The three linked buildings B1, B2 and B3 and the lawns around them.",
+   "polygon": [
+    [
+     0.5375,
+     0.2421
+    ],
+    [
+     0.9294,
+     0.2421
+    ],
+    [
+     0.9294,
+     0.9022
+    ],
+    [
+     0.5375,
+     0.9022
+    ]
+   ]
+  },
+  {
+   "id": "C",
+   "name": "North Block",
+   "capacity": 300,
+   "description": "The curved building at the north end of the west road.",
+   "polygon": [
+    [
+     0.1676,
+     0.0191
+    ],
+    [
+     0.4676,
+     0.0191
+    ],
+    [
+     0.4676,
+     0.2725
+    ],
+    [
+     0.1676,
+     0.2725
+    ]
+   ]
+  }
+ ],
+ "subzones": [
+  {
+   "id": "B1",
+   "parent": "B",
+   "name": "B1 North wing",
+   "capacity": 150,
+   "polygon": [
+    [
+     0.6213,
+     0.3708
+    ],
+    [
+     0.75,
+     0.2781
+    ],
+    [
+     0.8794,
+     0.3775
+    ],
+    [
+     0.7485,
+     0.4674
+    ]
+   ]
+  },
+  {
+   "id": "B2",
+   "parent": "B",
+   "name": "B2 Main block",
+   "capacity": 200,
+   "polygon": [
+    [
+     0.5478,
+     0.5562
+    ],
+    [
+     0.7368,
+     0.4539
+    ],
+    [
+     0.8912,
+     0.5365
+    ],
+    [
+     0.7096,
+     0.673
+    ]
+   ]
+  },
+  {
+   "id": "B3",
+   "parent": "B",
+   "name": "B3 South wing",
+   "capacity": 150,
+   "polygon": [
+    [
+     0.6875,
+     0.7079
+    ],
+    [
+     0.7926,
+     0.6292
+    ],
+    [
+     0.9228,
+     0.736
+    ],
+    [
+     0.8309,
+     0.8174
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "G1",
+   "name": "Gate 1",
+   "directions": [
+    "entry",
+    "exit"
+   ],
+   "x": 0.5206,
+   "y": 0.9258,
+   "node": "J01"
+  },
+  {
+   "id": "G2",
+   "name": "Gate 2",
+   "directions": [
+    "entry",
+    "exit"
+   ],
+   "x": 0.9191,
+   "y": 0.9169,
+   "node": "J12"
+  }
+ ],
+ "scanners": [
+  {
+   "id": "SC1",
+   "gate_id": "G1",
+   "label": "Gate 1"
+  },
+  {
+   "id": "SC2",
+   "gate_id": "G2",
+   "label": "Gate 2"
+  }
+ ],
+ "monuments": [
+  {
+   "id": "M01",
+   "zone_id": "A",
+   "title": "West Block",
+   "x": 0.25,
+   "y": 0.7978,
+   "summary": "The long building on the west side, nearest to Gate 1.",
+   "story": "The West Block runs along the west road, a short walk north from Gate 1. Its entrance faces the road at the drop-off point. Solar panels cover much of its roof. Up to 300 people can be inside at once, and the screens at the gates show when it is getting busy.",
+   "image": "/static/shared/images/campus/M01_west_block.jpg",
+   "node": "DA"
+  },
+  {
+   "id": "M02",
+   "zone_id": "B",
+   "title": "B1 North wing",
+   "x": 0.75,
+   "y": 0.3652,
+   "summary": "The northern of the three linked buildings, with entrances on both sides.",
+   "story": "B1 is the first of the three diagonal buildings in the centre of the campus. You can walk in from the inner walkway on the west or from the east road, and a covered link takes you straight through to B2 without going outside.",
+   "image": "/static/shared/images/campus/M02_b1_north_wing.jpg",
+   "node": "IB1"
+  },
+  {
+   "id": "M03",
+   "zone_id": "B",
+   "title": "B2 Main block",
+   "x": 0.7206,
+   "y": 0.5674,
+   "summary": "The largest building, in the middle of the campus, linked to B1 and B3.",
+   "story": "B2 sits at the heart of the campus and is the biggest of the three linked buildings. It connects to B1 in the north and B3 in the south through covered links, and has entrances from both the inner walkway and the east road.",
+   "image": "/static/shared/images/campus/M03_b2_main_block.jpg",
+   "node": "IB2"
+  },
+  {
+   "id": "M04",
+   "zone_id": "B",
+   "title": "B3 South wing",
+   "x": 0.8088,
+   "y": 0.736,
+   "summary": "The southern building, closest to Gate 2 and the south lawn.",
+   "story": "B3 is the nearest building to Gate 2. Its south entrance opens on to the lawn, and its west entrance is on the inner walkway. Walk through the covered link to reach B2 and B1.",
+   "image": "/static/shared/images/campus/M04_b3_south_wing.jpg",
+   "node": "IB3"
+  },
+  {
+   "id": "M05",
+   "zone_id": "C",
+   "title": "North Block",
+   "x": 0.3162,
+   "y": 0.1461,
+   "summary": "The curved building at the north end of the west road.",
+   "story": "The North Block is the curved building at the top of the west road, the furthest point from the gates. Its entrance is at the drop-off by the road. Up to 300 people can be inside at once.",
+   "image": "/static/shared/images/campus/M05_north_block.jpg",
+   "node": "DC"
+  },
+  {
+   "id": "M06",
+   "zone_id": "B",
+   "title": "South lawn",
+   "x": 0.7059,
+   "y": 0.8652,
+   "summary": "The open lawn between the two gates, a good place to meet.",
+   "story": "The south lawn lies between Gate 1 and Gate 2. Paths cross it from the inner walkway to Gate 2 and to the south entrance of B3, so it is the easiest place to meet before heading inside.",
+   "image": "/static/shared/images/campus/M06_south_lawn.jpg",
+   "node": "J18"
+  }
+ ],
+ "places": [],
+ "simulation": {
+  "entry_scanners": [
+   "SC1",
+   "SC2"
+  ],
+  "exit_choices": [
+   [
+    "SC1",
+    0.5
+   ],
+   [
+    "SC2",
+    0.5
+   ]
+  ],
+  "offline_scanner": "SC2",
+  "warm_share": {
+   "A": 0.27,
+   "B": 0.46,
+   "C": 0.27
+  },
+  "move_by_capacity": true,
+  "scenarios": {
+   "normal": {
+    "first": {
+     "A": 0.3,
+     "B": 0.45,
+     "C": 0.25
+    },
+    "groups": {
+     "every": [
+      35,
+      70
+     ],
+     "size": [
+      12,
+      25
+     ],
+     "first": {
+      "A": 0.3,
+      "B": 0.5,
+      "C": 0.2
+     }
+    }
+   },
+   "festival_rush": {
+    "first": {
+     "A": 0.08,
+     "B": 0.85,
+     "C": 0.07
+    },
+    "dwell": {
+     "A": [
+      40,
+      80
+     ],
+     "B": [
+      120,
+      180
+     ],
+     "C": [
+      40,
+      80
+     ]
+    },
+    "groups": {
+     "every": [
+      30,
+      50
+     ],
+     "size": [
+      20,
+      35
+     ],
+     "first": {
+      "B": 1.0
+     }
+    },
+    "hold": {
+     "zone": "B",
+     "band": [
+      86,
+      96
+     ]
+    }
+   }
+  }
+ },
+ "paths": {
+  "metres_per_map_width": 340,
+  "nodes": {
+   "J01": {
+    "x": 0.5206,
+    "y": 0.927,
+    "name": "Gate 1 forecourt"
+   },
+   "J02": {
+    "x": 0.4559,
+    "y": 0.8989,
+    "name": "south end of the west road"
+   },
+   "J03": {
+    "x": 0.4559,
+    "y": 0.764,
+    "name": "West Block drop-off"
+   },
+   "J04": {
+    "x": 0.4559,
+    "y": 0.573,
+    "name": "west road crossing"
+   },
+   "J05": {
+    "x": 0.4559,
+    "y": 0.382,
+    "name": "middle of the west road"
+   },
+   "J06": {
+    "x": 0.4559,
+    "y": 0.2584,
+    "name": "North Block drop-off"
+   },
+   "J07": {
+    "x": 0.4559,
+    "y": 0.1742,
+    "name": "north-west corner of the top road"
+   },
+   "J08": {
+    "x": 0.886,
+    "y": 0.1742,
+    "name": "north-east corner of the top road"
+   },
+   "J09": {
+    "x": 0.886,
+    "y": 0.382,
+    "name": "east road by B1"
+   },
+   "J10": {
+    "x": 0.8912,
+    "y": 0.5393,
+    "name": "east road by B2"
+   },
+   "J11": {
+    "x": 0.9412,
+    "y": 0.7753,
+    "name": "east road by B3"
+   },
+   "J12": {
+    "x": 0.9191,
+    "y": 0.9169,
+    "name": "Gate 2 forecourt"
+   },
+   "J13": {
+    "x": 0.5625,
+    "y": 0.8539,
+    "name": "west end of the south lawn"
+   },
+   "J14": {
+    "x": 0.5993,
+    "y": 0.7303,
+    "name": "inner walkway by B3"
+   },
+   "J15": {
+    "x": 0.5625,
+    "y": 0.573,
+    "name": "inner walkway by B2"
+   },
+   "J16": {
+    "x": 0.5809,
+    "y": 0.427,
+    "name": "inner walkway by B1"
+   },
+   "J17": {
+    "x": 0.5037,
+    "y": 0.3258,
+    "name": "north lawn path"
+   },
+   "J18": {
+    "x": 0.7426,
+    "y": 0.8708,
+    "name": "middle of the south lawn"
+   },
+   "DA": {
+    "x": 0.4265,
+    "y": 0.764,
+    "name": "West Block entrance"
+   },
+   "DC": {
+    "x": 0.4191,
+    "y": 0.2612,
+    "name": "North Block entrance"
+   },
+   "DB1W": {
+    "x": 0.6309,
+    "y": 0.3831,
+    "name": "B1 west entrance"
+   },
+   "DB1E": {
+    "x": 0.8713,
+    "y": 0.3775,
+    "name": "B1 east entrance"
+   },
+   "DB2W": {
+    "x": 0.5735,
+    "y": 0.5618,
+    "name": "B2 west entrance"
+   },
+   "DB2E": {
+    "x": 0.8809,
+    "y": 0.5365,
+    "name": "B2 east entrance"
+   },
+   "DB3W": {
+    "x": 0.6971,
+    "y": 0.718,
+    "name": "B3 west entrance"
+   },
+   "DB3S": {
+    "x": 0.8309,
+    "y": 0.8135,
+    "name": "B3 south entrance"
+   },
+   "IB1": {
+    "x": 0.75,
+    "y": 0.3775,
+    "name": "B1 lobby"
+   },
+   "IB2": {
+    "x": 0.7206,
+    "y": 0.5562,
+    "name": "B2 lobby"
+   },
+   "IB3": {
+    "x": 0.8088,
+    "y": 0.7247,
+    "name": "B3 lobby"
+   }
+  },
+  "edges": [
+   [
+    "J01",
+    "J02"
+   ],
+   [
+    "J02",
+    "J03"
+   ],
+   [
+    "J03",
+    "J04"
+   ],
+   [
+    "J04",
+    "J05"
+   ],
+   [
+    "J05",
+    "J06"
+   ],
+   [
+    "J06",
+    "J07"
+   ],
+   [
+    "J07",
+    "J08"
+   ],
+   [
+    "J08",
+    "J09"
+   ],
+   [
+    "J09",
+    "J10"
+   ],
+   [
+    "J10",
+    "J11"
+   ],
+   [
+    "J11",
+    "J12"
+   ],
+   [
+    "J01",
+    "J13"
+   ],
+   [
+    "J13",
+    "J14"
+   ],
+   [
+    "J14",
+    "J15"
+   ],
+   [
+    "J15",
+    "J16"
+   ],
+   [
+    "J16",
+    "J17"
+   ],
+   [
+    "J17",
+    "J06"
+   ],
+   [
+    "J13",
+    "J18"
+   ],
+   [
+    "J18",
+    "J12"
+   ],
+   [
+    "J04",
+    "J15"
+   ],
+   [
+    "J03",
+    "DA"
+   ],
+   [
+    "J06",
+    "DC"
+   ],
+   [
+    "J16",
+    "DB1W"
+   ],
+   [
+    "J09",
+    "DB1E"
+   ],
+   [
+    "J15",
+    "DB2W"
+   ],
+   [
+    "J10",
+    "DB2E"
+   ],
+   [
+    "J14",
+    "DB3W"
+   ],
+   [
+    "J18",
+    "DB3S"
+   ],
+   [
+    "J11",
+    "DB3S"
+   ],
+   [
+    "DB1W",
+    "IB1"
+   ],
+   [
+    "DB1E",
+    "IB1"
+   ],
+   [
+    "DB2W",
+    "IB2"
+   ],
+   [
+    "DB2E",
+    "IB2"
+   ],
+   [
+    "DB3W",
+    "IB3"
+   ],
+   [
+    "DB3S",
+    "IB3"
+   ],
+   [
+    "IB1",
+    "IB2"
+   ],
+   [
+    "IB2",
+    "IB3"
+   ]
+  ]
+ }
+}

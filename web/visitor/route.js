@@ -1,5 +1,5 @@
-// Walking directions inside the fort, worked out on the phone (no server needed, so it works offline).
-// The fort's walkways are a small network of junctions; we find the shortest walk and turn it into steps.
+// Walking directions inside the site, worked out on the phone (no server needed, so it works offline).
+// The site's walkways are a small network of junctions; we find the shortest walk and turn it into steps.
 
 const CROWD_COST = { green: 1, amber: 1.6, red: 4 };   // "avoid crowded areas" makes busy zones look longer
 
@@ -32,8 +32,8 @@ export function nearestNode(site, x, y) {
 
 // Places a visitor can pick as start or destination
 export function places(site) {
-  const list = [{ key: "gate:G1", label: "Sun Gate (entrance)", node: "N01", group: "Gates" },
-                { key: "gate:G2", label: "East Gate (exit)", node: "N21", group: "Gates" }];
+  const role = (g) => (g.directions?.length === 1 ? (g.directions[0] === "exit" ? " (exit)" : " (entrance)") : "");
+  const list = site.gates.filter((g) => g.node).map((g) => ({ key: "gate:" + g.id, label: g.name + role(g), node: g.node, group: "Gates" }));
   site.monuments.forEach((m, i) => list.push({ key: "m:" + m.id, label: `${i + 1}. ${m.title}`, node: m.node, group: "Monuments", monument: m }));
   site.places.filter((p) => p.inside_site && p.node).forEach((p) => list.push({ key: "p:" + p.id, label: p.name, node: p.node, group: "Facilities" }));
   site.zones.forEach((z) => {

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 import segno
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import RedirectResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -82,6 +82,9 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Plinkmind Audience Flow", lifespan=lifespan)
+# The start page (served by any site) reads each site's public content; allow those read-only requests.
+from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 
 def _conn():
@@ -103,6 +106,25 @@ async def health():
 async def site():
     """Site content: zones, gates, monuments, places. The apps cache this for offline use."""
     return db.site_bundle(_conn())
+
+
+@app.get("/api/sites")
+async def sites():
+    """All sites this laptop runs (one server copy per site, each on its own port), for the start page."""
+    path = config.DATA_DIR / "sites.json"
+    listed = json.loads(path.read_text(encoding="utf-8"))["sites"] if path.exists() else []
+    return {"current": _site_id(), "sites": [{k: s[k] for k in ("id", "name", "tagline", "port")} for s in listed]}
+
+
+@app.get("/visitor/manifest.webmanifest")
+async def visitor_manifest():
+    """'Add to home screen' details, named after this site."""
+    name = app.state.site["site"]["name"]
+    return JSONResponse({"name": f"{name} · Audience Flow", "short_name": name, "start_url": "/visitor/",
+                         "scope": "/visitor/", "display": "standalone", "background_color": "#faf6ef",
+                         "theme_color": "#14213d",
+                         "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]},
+                        media_type="application/manifest+json")
 
 
 @app.get("/api/explore")
@@ -541,7 +563,8 @@ async def demo_reset():
 
 @app.get("/")
 async def root():
-    return RedirectResponse("/visitor/")
+    """Start page: pick a site (each site has its own visitor app, gate scanner and control room)."""
+    return FileResponse(config.WEB_DIR / "start" / "index.html")
 
 
 # Web apps (plain HTML/JS, no build step, all files served locally so nothing needs the internet)
