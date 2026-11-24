@@ -150,24 +150,54 @@ function currentTab() { return (location.hash.split("/")[1] || "home"); }
 
 const LISTING_ICON = { artisan: "🏺", shop: "🛍", market: "🏮" };
 
+// Craft filter for the district guide. Icons: Lucide (ISC licence), drawn inline so they work offline.
+const svgIcon = (inner) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+  stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+const CRAFT_KINDS = {
+  all: ["Show all", '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>'],
+  pottery: ["Pottery", '<path d="M10 2v5.632c0 .424-.272.795-.653.982A6 6 0 0 0 6 14c.006 4 3 7 5 8"/><path d="M10 5H8a2 2 0 0 0 0 4h.68"/><path d="M14 2v5.632c0 .424.272.795.652.982A6 6 0 0 1 18 14c0 4-3 7-5 8"/><path d="M14 5h2a2 2 0 0 1 0 4h-.68"/><path d="M18 22H6"/><path d="M9 2h6"/>'],
+  textile: ["Textiles", '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>'],
+  jewellery: ["Jewellery", '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>'],
+  wood: ["Wood & toys", '<rect width="18" height="12" x="3" y="8" rx="1"/><path d="M10 8V5c0-.6-.4-1-1-1H6a1 1 0 0 0-1 1v3"/><path d="M19 8V5c0-.6-.4-1-1-1h-3a1 1 0 0 0-1 1v3"/>'],
+  food: ["Food", '<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/>'],
+  stone: ["Stone", '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>'],
+};
+let craftKind = "all";
+const kindsOf = (item) => item.kinds || (item.kind ? [item.kind] : []);
+const showKind = (item) => craftKind === "all" || kindsOf(item).includes(craftKind);
+
+function craftFilter() {
+  const present = new Set([explore.odop, ...explore.gi_crafts, ...explore.listings].flatMap(kindsOf));
+  const kinds = ["all", ...Object.keys(CRAFT_KINDS).filter((k) => k !== "all" && present.has(k))];
+  if (kinds.length < 3) return "";                 // only one kind of craft: nothing to filter
+  if (!kinds.includes(craftKind)) craftKind = "all";
+  return `<div class="chips craft-chips" role="group" aria-label="Filter by craft">${kinds.map((k) => `
+    <button class="chip ${craftKind === k ? "on" : ""}" data-craft="${k}" aria-pressed="${craftKind === k}">
+      ${svgIcon(CRAFT_KINDS[k][1])}<span>${CRAFT_KINDS[k][0]}</span></button>`).join("")}</div>`;
+}
+
 function exploreSection() {
   if (!explore || !feature("explore")) return "";
   const o = explore.odop;
+  const crafts = explore.gi_crafts.filter(showKind), shops = explore.listings.filter(showKind);
+  const none = !showKind(o) && !crafts.length && !shops.length;
   return `
-    <h3 style="margin-top:18px">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
-    <div class="odop">${o.image ? `<img class="odop-img" src="${esc(o.image)}" alt="${esc(o.product)}" title="${esc(o.credit)}">` : ""}
+    <h3 style="margin-top:18px" id="exploreTop">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
+    ${craftFilter()}
+    ${showKind(o) ? `<div class="odop">${o.image ? `<img class="odop-img" src="${esc(o.image)}" alt="${esc(o.product)}" title="${esc(o.credit)}">` : ""}
       <div class="odop-body"><div class="odop-tag">${esc(o.scheme)}</div>
       <b>${esc(explore.district)}'s product: ${esc(o.product)}</b>
-      <p class="small">${esc(o.summary)}</p></div></div>
-    <div class="hscroll">${explore.gi_crafts.map((g) => `
+      <p class="small">${esc(o.summary)}</p></div></div>` : ""}
+    ${crafts.length ? `<div class="hscroll">${crafts.map((g) => `
       <div class="craft">${g.image ? `<img src="${esc(g.image)}" alt="" title="${esc(g.credit)}">` : ""}
-        <div class="craft-body"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div></div>`).join("")}</div>
-    <h3 style="margin-top:16px">Local artisans &amp; shops worth a visit</h3>
-    <div class="list">${explore.listings.map((l) => `
+        <div class="craft-body"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div></div>`).join("")}</div>` : ""}
+    ${shops.length ? `<h3 style="margin-top:16px">Local artisans &amp; shops worth a visit</h3>
+    <div class="list">${shops.map((l) => `
       <div class="row listing">${l.image ? `<img class="limg" src="${esc(l.image)}" alt="" title="${esc(l.credit)}">`
         : `<span class="licon">${LISTING_ICON[l.category] || "📍"}</span>`}<div><b>${esc(l.name)}</b>
         <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span><br>
-        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>
+        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>` : ""}
+    ${none ? `<p class="small muted">Nothing here for this craft yet.</p>` : ""}
     ${explore.image_note ? `<p class="credits">Photos: Wikimedia Commons contributors, free licences (tap and hold a photo for its credit).</p>` : ""}`;
 }
 
@@ -638,6 +668,13 @@ document.addEventListener("click", async (e) => {
   }
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
+  else if (el.dataset.craft) {
+    craftKind = el.dataset.craft;
+    const y = document.getElementById("exploreTop")?.getBoundingClientRect().top;
+    render();
+    const top = document.getElementById("exploreTop");
+    if (top && y != null) window.scrollBy(0, top.getBoundingClientRect().top - y);
+  }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
   else if (el.dataset.mode === "ar" && IN_APP && lastRoute) {
     try { sessionStorage.setItem("dir", JSON.stringify({ ...dir, mode: "overview", step: 0 })); } catch { /* fine */ }

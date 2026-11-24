@@ -1,0 +1,558 @@
+{
+ "site": {
+  "id": "jaigarh",
+  "name": "Jaigarh Fort",
+  "note": "Jaigarh Fort, Amer, Jaipur. Zones and the entry gate follow the site sketch; zone names follow public descriptions of the fort and should be confirmed on site. Crowd movement is simulated.",
+  "district": "jaipur",
+  "wifi_name": "JaigarhFort-WiFi",
+  "opening_hours": "09:00-17:00",
+  "site_capacity": 1700,
+  "crowd_levels": {
+   "amber_from_pct": 60,
+   "red_from_pct": 80
+  },
+  "features": {
+   "explore": true,
+   "ar": true
+  },
+  "map": {
+   "image": "/static/shared/map/jaigarh_aerial.jpg",
+   "width": 2664,
+   "height": 1383,
+   "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
+   "placeholder": false
+  }
+ },
+ "zones": [
+  {
+   "id": "A",
+   "name": "Jaleb Chowk & Subhat Niwas",
+   "capacity": 500,
+   "description": "The parade ground inside the entrance and the halls around it.",
+   "polygon": [
+    [
+     0.0999,
+     0.0717
+    ],
+    [
+     0.2584,
+     0.0685
+    ],
+    [
+     0.2622,
+     0.1317
+    ],
+    [
+     0.3278,
+     0.1707
+    ],
+    [
+     0.5163,
+     0.1791
+    ],
+    [
+     0.5152,
+     0.4581
+    ],
+    [
+     0.4983,
+     0.4844
+    ],
+    [
+     0.3103,
+     0.477
+    ],
+    [
+     0.3059,
+     0.3875
+    ],
+    [
+     0.101,
+     0.3875
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Laxmi Vilas & Lalit Mandir",
+   "capacity": 600,
+   "description": "The palace block with its octagonal courtyard and the summer palace.",
+   "polygon": [
+    [
+     0.0119,
+     0.4876
+    ],
+    [
+     0.049,
+     0.4865
+    ],
+    [
+     0.2294,
+     0.5139
+    ],
+    [
+     0.448,
+     0.5349
+    ],
+    [
+     0.4917,
+     0.6844
+    ],
+    [
+     0.4945,
+     0.7581
+    ],
+    [
+     0.4426,
+     0.8981
+    ],
+    [
+     0.3278,
+     0.876
+    ],
+    [
+     0.1529,
+     0.9192
+    ],
+    [
+     0.0561,
+     0.8823
+    ],
+    [
+     0.0463,
+     0.5581
+    ],
+    [
+     0.0108,
+     0.5581
+    ]
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Vilas Mandir",
+   "capacity": 300,
+   "description": "The tall court between the palace block and the garden.",
+   "polygon": [
+    [
+     0.5245,
+     0.2086
+    ],
+    [
+     0.6431,
+     0.2138
+    ],
+    [
+     0.6541,
+     0.8023
+    ],
+    [
+     0.5245,
+     0.8002
+    ]
+   ]
+  },
+  {
+   "id": "D",
+   "name": "Aram Mandir & Aram Bagh",
+   "capacity": 300,
+   "description": "The charbagh garden and the pavilion built for the rulers' leisure.",
+   "polygon": [
+    [
+     0.6721,
+     0.397
+    ],
+    [
+     0.9415,
+     0.4244
+    ],
+    [
+     0.9508,
+     0.7981
+    ],
+    [
+     0.6776,
+     0.7981
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "G1",
+   "name": "Main gate",
+   "directions": [
+    "entry",
+    "exit"
+   ],
+   "x": 0.0611,
+   "y": 0.2844,
+   "node": "J01"
+  }
+ ],
+ "scanners": [
+  {
+   "id": "SC1",
+   "gate_id": "G1",
+   "label": "Main gate - lane 1"
+  },
+  {
+   "id": "SC2",
+   "gate_id": "G1",
+   "label": "Main gate - lane 2"
+  }
+ ],
+ "monuments": [
+  {
+   "id": "M01",
+   "zone_id": "A",
+   "title": "Jaleb Chowk",
+   "x": 0.1747,
+   "y": 0.2317,
+   "summary": "The parade ground just inside the gate, where the fort's soldiers assembled.",
+   "story": "Jaigarh was built by Sawai Jai Singh II in 1726 on Cheel ka Teela, the Hill of Eagles, to guard Amer and its palace below. Unlike Amer it was a working military fort: troops drilled on this open ground, and the fort cast its own cannons. Its most famous gun, the Jaivana, cast in 1720 and weighing about 50 tonnes, is called the world's largest cannon on wheels.",
+   "image": "/static/shared/images/jaigarh/M01_jaleb_chowk.jpg",
+   "node": "A1"
+  },
+  {
+   "id": "M02",
+   "zone_id": "A",
+   "title": "Subhat Niwas",
+   "x": 0.4152,
+   "y": 0.337,
+   "summary": "The hall from which the ruler addressed his soldiers.",
+   "story": "Subhat Niwas overlooks the parade ground. From here the king spoke to his troops, and the hall still holds big war drums. Next to it is Khilbat Niwas, used for private meetings.",
+   "image": "/static/shared/images/jaigarh/M02_subhat_niwas.jpg",
+   "node": "A2"
+  },
+  {
+   "id": "M03",
+   "zone_id": "B",
+   "title": "Laxmi Vilas",
+   "x": 0.2513,
+   "y": 0.6844,
+   "summary": "The royal drawing room around the palace courtyard.",
+   "story": "Laxmi Vilas was the royal drawing room of the palace block. Its rooms open on to courtyards, the coolest places in the fort on a summer afternoon.",
+   "image": "/static/shared/images/jaigarh/M03_laxmi_vilas.jpg",
+   "node": "B1"
+  },
+  {
+   "id": "M04",
+   "zone_id": "B",
+   "title": "Lalit Mandir",
+   "x": 0.3606,
+   "y": 0.7055,
+   "summary": "A two-storey summer palace with views over the fortifications.",
+   "story": "Lalit Mandir is a two-storey summer palace. From its upper floor the rulers looked out over Sagar Lake and the fort's walls running along the ridge.",
+   "image": "/static/shared/images/jaigarh/M04_lalit_mandir.jpg",
+   "node": "B2"
+  },
+  {
+   "id": "M05",
+   "zone_id": "C",
+   "title": "Vilas Mandir",
+   "x": 0.5847,
+   "y": 0.516,
+   "summary": "Built for gatherings of the royal family.",
+   "story": "Vilas Mandir was where the royal family gathered. Its long courts run north to south between the palace block and the garden.",
+   "image": "/static/shared/images/jaigarh/M05_vilas_mandir.jpg",
+   "node": "C1"
+  },
+  {
+   "id": "M06",
+   "zone_id": "D",
+   "title": "Aram Bagh",
+   "x": 0.8251,
+   "y": 0.6002,
+   "summary": "A charbagh garden, divided into four equal parts.",
+   "story": "In front of Aram Mandir lies Aram Bagh, a square garden in the charbagh style: paths and water channels divide it into four equal parts, meeting at the fountain in the centre.",
+   "image": "/static/shared/images/jaigarh/M06_aram_bagh.jpg",
+   "node": "D2"
+  },
+  {
+   "id": "M07",
+   "zone_id": "D",
+   "title": "Aram Mandir",
+   "x": 0.7076,
+   "y": 0.6002,
+   "summary": "A 16th-century pavilion built for the rulers' leisure.",
+   "story": "Aram Mandir was built in the sixteenth century as a place of rest. Its triple-arched entrance, the Awani Darwaza, faces west along the garden's east-west axis.",
+   "image": "/static/shared/images/jaigarh/M07_aram_mandir.jpg",
+   "node": "D1"
+  }
+ ],
+ "places": [],
+ "simulation": {
+  "entry_scanners": [
+   "SC1",
+   "SC2"
+  ],
+  "exit_choices": [
+   [
+    "SC1",
+    0.5
+   ],
+   [
+    "SC2",
+    0.5
+   ]
+  ],
+  "offline_scanner": "SC2",
+  "warm_share": {
+   "A": 0.29,
+   "B": 0.35,
+   "C": 0.18,
+   "D": 0.18
+  },
+  "move_by_capacity": true,
+  "scenarios": {
+   "normal": {
+    "first": {
+     "A": 0.29,
+     "B": 0.35,
+     "C": 0.18,
+     "D": 0.18
+    },
+    "dwell": {
+     "A": [
+      40,
+      100
+     ],
+     "B": [
+      40,
+      100
+     ],
+     "C": [
+      40,
+      100
+     ],
+     "D": [
+      40,
+      100
+     ]
+    },
+    "groups": {
+     "every": [
+      35,
+      70
+     ],
+     "size": [
+      15,
+      30
+     ],
+     "first": {
+      "A": 0.29,
+      "B": 0.35,
+      "C": 0.18,
+      "D": 0.18
+     }
+    }
+   },
+   "festival_rush": {
+    "first": {
+     "A": 0.05,
+     "B": 0.85,
+     "C": 0.05,
+     "D": 0.05
+    },
+    "dwell": {
+     "A": [
+      40,
+      80
+     ],
+     "B": [
+      120,
+      180
+     ],
+     "C": [
+      40,
+      80
+     ],
+     "D": [
+      40,
+      80
+     ]
+    },
+    "groups": {
+     "every": [
+      30,
+      50
+     ],
+     "size": [
+      25,
+      40
+     ],
+     "first": {
+      "B": 1.0
+     }
+    },
+    "hold": {
+     "zone": "B",
+     "band": [
+      86,
+      96
+     ]
+    }
+   }
+  }
+ },
+ "paths": {
+  "metres_per_map_width": 384,
+  "nodes": {
+   "J01": {
+    "x": 0.0611,
+    "y": 0.2844,
+    "name": "Main gate"
+   },
+   "J02": {
+    "x": 0.0611,
+    "y": 0.5055,
+    "name": "south end of the gate road"
+   },
+   "J03": {
+    "x": 0.1911,
+    "y": 0.5076,
+    "name": "passage by the palace"
+   },
+   "J04": {
+    "x": 0.3824,
+    "y": 0.516,
+    "name": "middle of the long passage"
+   },
+   "J05": {
+    "x": 0.5191,
+    "y": 0.5107,
+    "name": "east end of the long passage"
+   },
+   "J06": {
+    "x": 0.6623,
+    "y": 0.516,
+    "name": "lane to the garden"
+   },
+   "J07": {
+    "x": 0.0611,
+    "y": 0.0949,
+    "name": "north end of the gate road"
+   },
+   "A1": {
+    "x": 0.1747,
+    "y": 0.2317,
+    "name": "Jaleb Chowk"
+   },
+   "A2": {
+    "x": 0.4152,
+    "y": 0.337,
+    "name": "Subhat Niwas courtyard"
+   },
+   "AD": {
+    "x": 0.0999,
+    "y": 0.2317,
+    "name": "Jaleb Chowk entrance"
+   },
+   "B1": {
+    "x": 0.2513,
+    "y": 0.6844,
+    "name": "palace courtyard"
+   },
+   "B2": {
+    "x": 0.3606,
+    "y": 0.7055,
+    "name": "Lalit Mandir"
+   },
+   "C1": {
+    "x": 0.5847,
+    "y": 0.3686,
+    "name": "Vilas Mandir north court"
+   },
+   "C2": {
+    "x": 0.5847,
+    "y": 0.6634,
+    "name": "Vilas Mandir south court"
+   },
+   "D1": {
+    "x": 0.683,
+    "y": 0.6002,
+    "name": "Awani Darwaza"
+   },
+   "D2": {
+    "x": 0.8251,
+    "y": 0.6002,
+    "name": "centre of Aram Bagh"
+   }
+  },
+  "edges": [
+   [
+    "J07",
+    "J01"
+   ],
+   [
+    "J01",
+    "J02"
+   ],
+   [
+    "J02",
+    "J03"
+   ],
+   [
+    "J03",
+    "J04"
+   ],
+   [
+    "J04",
+    "J05"
+   ],
+   [
+    "J05",
+    "J06"
+   ],
+   [
+    "J01",
+    "AD"
+   ],
+   [
+    "AD",
+    "A1"
+   ],
+   [
+    "A1",
+    "A2"
+   ],
+   [
+    "A2",
+    "J04"
+   ],
+   [
+    "J03",
+    "B1"
+   ],
+   [
+    "B1",
+    "B2"
+   ],
+   [
+    "B2",
+    "J04"
+   ],
+   [
+    "J05",
+    "C1"
+   ],
+   [
+    "J05",
+    "C2"
+   ],
+   [
+    "C1",
+    "C2"
+   ],
+   [
+    "J06",
+    "D1"
+   ],
+   [
+    "D1",
+    "D2"
+   ]
+  ]
+ }
+}

@@ -1,0 +1,395 @@
+{
+ "site": {
+  "id": "chittorgarh",
+  "name": "Chittorgarh Fort",
+  "note": "Chittorgarh Fort, Chittorgarh. Zones and the entry gate follow the site sketch; zones are named by what the aerial photo shows until the building names are confirmed on site. Crowd movement is simulated.",
+  "district": "chittorgarh",
+  "wifi_name": "ChittorgarhFort-WiFi",
+  "opening_hours": "09:30-17:00",
+  "site_capacity": 900,
+  "crowd_levels": {
+   "amber_from_pct": 60,
+   "red_from_pct": 80
+  },
+  "features": {
+   "explore": true,
+   "ar": true
+  },
+  "map": {
+   "image": "/static/shared/map/chittorgarh_aerial.jpg",
+   "width": 1637,
+   "height": 973,
+   "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
+   "placeholder": false
+  }
+ },
+ "zones": [
+  {
+   "id": "A",
+   "name": "Palace Ruins & West Garden",
+   "capacity": 400,
+   "description": "Palace ruins with the garden beds in front, nearest the gate.",
+   "polygon": [
+    [
+     0.2029,
+     0.3543
+    ],
+    [
+     0.5142,
+     0.2908
+    ],
+    [
+     0.5189,
+     0.648
+    ],
+    [
+     0.1981,
+     0.6067
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Pond Garden",
+   "capacity": 300,
+   "description": "Walled garden with a pond and lawns.",
+   "polygon": [
+    [
+     0.5265,
+     0.294
+    ],
+    [
+     0.7312,
+     0.2623
+    ],
+    [
+     0.7265,
+     0.6909
+    ],
+    [
+     0.5359,
+     0.702
+    ]
+   ]
+  },
+  {
+   "id": "C",
+   "name": "East Garden",
+   "capacity": 200,
+   "description": "Lawn court with the round platform at its southern end.",
+   "polygon": [
+    [
+     0.7435,
+     0.2464
+    ],
+    [
+     0.8378,
+     0.2226
+    ],
+    [
+     0.8661,
+     0.6194
+    ],
+    [
+     0.7473,
+     0.6464
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "G1",
+   "name": "Main gate",
+   "directions": [
+    "entry",
+    "exit"
+   ],
+   "x": 0.1132,
+   "y": 0.4686,
+   "node": "C01"
+  }
+ ],
+ "scanners": [
+  {
+   "id": "SC1",
+   "gate_id": "G1",
+   "label": "Main gate - lane 1"
+  },
+  {
+   "id": "SC2",
+   "gate_id": "G1",
+   "label": "Main gate - lane 2"
+  }
+ ],
+ "monuments": [
+  {
+   "id": "M01",
+   "zone_id": "A",
+   "title": "Capital of Mewar",
+   "x": 0.3585,
+   "y": 0.5559,
+   "summary": "For about eight centuries this hill was the seat of the rulers of Mewar.",
+   "story": "Chittorgarh was the capital of Mewar for about eight hundred years, until the court moved to Udaipur in the sixteenth century. Spread over some 700 acres on a hill above the Berach river, it is one of the largest forts in India and one of the six Hill Forts of Rajasthan on the UNESCO World Heritage list.",
+   "image": "/static/shared/images/chittorgarh/M01_capital_of_mewar.jpg",
+   "node": "A2"
+  },
+  {
+   "id": "M02",
+   "zone_id": "A",
+   "title": "Three sieges",
+   "x": 0.3585,
+   "y": 0.4131,
+   "summary": "Chittor fell three times, and each time its people chose honour over surrender.",
+   "story": "The fort was besieged by Alauddin Khalji in 1303, by Bahadur Shah of Gujarat in 1535 and by the Mughal emperor Akbar in 1567-68. Each siege ended in saka and jauhar: the men rode out to fight to the last while the women chose death by fire rather than capture. Rani Padmini's story belongs to the first siege.",
+   "image": "/static/shared/images/chittorgarh/M02_three_sieges.jpg",
+   "node": "A1"
+  },
+  {
+   "id": "M03",
+   "zone_id": "B",
+   "title": "Water of the fort",
+   "x": 0.5755,
+   "y": 0.4924,
+   "summary": "Ponds and reservoirs let Chittor hold out through long sieges.",
+   "story": "A hill fort lives or dies by its water. Chittorgarh's builders cut tanks and ponds into the rock to catch the monsoon, and the most famous, Gaumukh Kund, is fed by a spring that pours from a carved cow's mouth into the tank. It was the fort's main water source during the sieges.",
+   "image": "/static/shared/images/chittorgarh/M03_water_of_the_fort.jpg",
+   "node": "B1"
+  },
+  {
+   "id": "M04",
+   "zone_id": "B",
+   "title": "Rana Kumbha",
+   "x": 0.6746,
+   "y": 0.4766,
+   "summary": "The 15th-century ruler who rebuilt much of the fort.",
+   "story": "Rana Kumbha, who ruled Mewar in the fifteenth century, rebuilt much of Chittorgarh. He raised the Vijay Stambh, the Tower of Victory, to celebrate his victory over the Sultan of Malwa in 1440: nine storeys covered in carvings of Hindu gods.",
+   "image": "/static/shared/images/chittorgarh/M04_rana_kumbha.jpg",
+   "node": "B2"
+  },
+  {
+   "id": "M05",
+   "zone_id": "C",
+   "title": "Meera Bai",
+   "x": 0.7925,
+   "y": 0.4131,
+   "summary": "The poet-saint of Krishna lived at the court of Chittor.",
+   "story": "Meera Bai, married into the royal family of Mewar in the early sixteenth century, gave her life to Krishna and sang of him in songs still sung across India. A temple inside the fort is dedicated to her worship.",
+   "image": "/static/shared/images/chittorgarh/M05_meera_bai.jpg",
+   "node": "E1"
+  }
+ ],
+ "places": [],
+ "simulation": {
+  "entry_scanners": [
+   "SC1",
+   "SC2"
+  ],
+  "exit_choices": [
+   [
+    "SC1",
+    0.5
+   ],
+   [
+    "SC2",
+    0.5
+   ]
+  ],
+  "offline_scanner": "SC2",
+  "warm_share": {
+   "A": 0.44,
+   "B": 0.33,
+   "C": 0.22
+  },
+  "move_by_capacity": true,
+  "scenarios": {
+   "normal": {
+    "first": {
+     "A": 0.44,
+     "B": 0.33,
+     "C": 0.22
+    },
+    "dwell": {
+     "A": [
+      40,
+      100
+     ],
+     "B": [
+      40,
+      100
+     ],
+     "C": [
+      40,
+      100
+     ]
+    },
+    "groups": {
+     "every": [
+      35,
+      70
+     ],
+     "size": [
+      15,
+      30
+     ],
+     "first": {
+      "A": 0.44,
+      "B": 0.33,
+      "C": 0.22
+     }
+    }
+   },
+   "festival_rush": {
+    "first": {
+     "A": 0.85,
+     "B": 0.075,
+     "C": 0.075
+    },
+    "dwell": {
+     "A": [
+      120,
+      180
+     ],
+     "B": [
+      40,
+      80
+     ],
+     "C": [
+      40,
+      80
+     ]
+    },
+    "groups": {
+     "every": [
+      30,
+      50
+     ],
+     "size": [
+      25,
+      40
+     ],
+     "first": {
+      "A": 1.0
+     }
+    },
+    "hold": {
+     "zone": "A",
+     "band": [
+      86,
+      96
+     ]
+    }
+   }
+  }
+ },
+ "paths": {
+  "metres_per_map_width": 276,
+  "nodes": {
+   "C01": {
+    "x": 0.1132,
+    "y": 0.4686,
+    "name": "Main gate"
+   },
+   "C00": {
+    "x": 0.0613,
+    "y": 0.4686,
+    "name": "road outside the gate"
+   },
+   "C02": {
+    "x": 0.1963,
+    "y": 0.4766,
+    "name": "west entrance of the palace ruins"
+   },
+   "A1": {
+    "x": 0.3585,
+    "y": 0.4131,
+    "name": "garden beds"
+   },
+   "A2": {
+    "x": 0.3585,
+    "y": 0.5559,
+    "name": "palace ruins"
+   },
+   "C03": {
+    "x": 0.5218,
+    "y": 0.4766,
+    "name": "passage to the pond garden"
+   },
+   "B1": {
+    "x": 0.5755,
+    "y": 0.4924,
+    "name": "the pond"
+   },
+   "B2": {
+    "x": 0.6746,
+    "y": 0.4766,
+    "name": "pond garden lawns"
+   },
+   "C04": {
+    "x": 0.7359,
+    "y": 0.4766,
+    "name": "passage to the east garden"
+   },
+   "E1": {
+    "x": 0.7878,
+    "y": 0.3813,
+    "name": "east lawn"
+   },
+   "E2": {
+    "x": 0.7973,
+    "y": 0.5639,
+    "name": "round platform"
+   }
+  },
+  "edges": [
+   [
+    "C00",
+    "C01"
+   ],
+   [
+    "C01",
+    "C02"
+   ],
+   [
+    "C02",
+    "A1"
+   ],
+   [
+    "C02",
+    "A2"
+   ],
+   [
+    "A1",
+    "C03"
+   ],
+   [
+    "A2",
+    "C03"
+   ],
+   [
+    "C03",
+    "B1"
+   ],
+   [
+    "B1",
+    "B2"
+   ],
+   [
+    "B2",
+    "C04"
+   ],
+   [
+    "C04",
+    "E1"
+   ],
+   [
+    "E1",
+    "E2"
+   ],
+   [
+    "C04",
+    "E2"
+   ]
+  ]
+ }
+}

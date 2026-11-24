@@ -3,6 +3,7 @@ import asyncio
 import io
 import json
 import logging
+import re
 from contextlib import asynccontextmanager
 
 import segno
@@ -129,8 +130,13 @@ async def visitor_manifest():
 
 @app.get("/api/explore")
 async def explore():
-    """'Before you arrive' guide for the district: ODOP product, GI crafts, artisan shops (demo data)."""
-    return json.loads((config.DATA_DIR / "explore_jaipur.json").read_text(encoding="utf-8"))
+    """'Before you arrive' guide for the site's district: ODOP product, GI crafts, artisan shops (demo data).
+    The site file names its district ("district": "chittorgarh"); sites without one use Jaipur."""
+    district = re.sub(r"[^a-z]", "", str(app.state.site["site"].get("district", "jaipur")).lower()) or "jaipur"
+    f = config.DATA_DIR / f"explore_{district}.json"
+    if not f.exists():
+        f = config.DATA_DIR / "explore_jaipur.json"
+    return json.loads(f.read_text(encoding="utf-8"))
 
 
 # ---------------------------------------------------------------- visitors and tickets

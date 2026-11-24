@@ -1,0 +1,77 @@
+{
+ "district": "Chittorgarh",
+ "state": "Rajasthan",
+ "note": "District content for the Chittorgarh demo site. Craft facts come from public sources; listings are craft villages, not individual businesses, and have NOT been verified on the ground yet.",
+ "odop": {
+  "product": "Bassi wooden craft (Kavad)",
+  "kind": "wood",
+  "scheme": "Signature craft of Chittorgarh district",
+  "summary": "Painted wooden Kavad shrines, toys and figures made by carpenter families in Bassi village, about 25 km from Chittorgarh. A Kavad is a portable shrine whose doors open panel by panel as a storyteller recites the tale painted inside. A GI application for 'Chittorgarh Bassi Kawad Craft' has been filed.",
+  "source": "IP India GI application no. 1597 (Chittorgarh Bassi Kawad Craft); Chittorgarh district industrial profile (wooden toys cluster)",
+  "image": "/static/shared/images/explore/chittorgarh/kavad.jpg",
+  "credit": "Photo: Hiart, CC0, via Wikimedia Commons"
+ },
+ "gi_crafts": [
+  {
+   "name": "Bassi Kavad",
+   "kind": "wood",
+   "summary": "Folding painted wooden shrines that tell a story as each door opens.",
+   "tag": "GI applied",
+   "image": "/static/shared/images/explore/chittorgarh/kavad.jpg",
+   "credit": "Photo: Hiart, CC0, via Wikimedia Commons"
+  },
+  {
+   "name": "Akola Dabu print",
+   "kind": "textile",
+   "summary": "Mud-resist hand block printing from Akola village, in indigo and earthy natural dyes.",
+   "tag": "Craft cluster",
+   "image": "/static/shared/images/explore/chittorgarh/dabu.jpg",
+   "credit": "Photo: Aayushimundada, CC BY-SA 4.0, via Wikimedia Commons"
+  },
+  {
+   "name": "Akola Jajam print",
+   "kind": "textile",
+   "summary": "Large printed floor spreads (jajam) from the Chhipa printers of Akola.",
+   "tag": "Craft cluster",
+   "image": "/static/shared/images/explore/chittorgarh/dabu.jpg",
+   "credit": "Photo: Aayushimundada, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "listings": [
+  {
+   "id": "C01",
+   "category": "artisan",
+   "name": "Bassi woodcraft workshops",
+   "area": "Bassi village, ~25 km from Chittorgarh",
+   "craft": "Kavad and wooden toys",
+   "kinds": [
+    "wood"
+   ],
+   "summary": "Family workshops where Kavads, toys and painted figures are carved and painted by hand.",
+   "verified": false,
+   "image": "/static/shared/images/explore/chittorgarh/kavad.jpg",
+   "credit": "Photo: Hiart, CC0, via Wikimedia Commons"
+  },
+  {
+   "id": "C02",
+   "category": "artisan",
+   "name": "Akola printing village",
+   "area": "Akola, Chittorgarh district",
+   "craft": "Dabu and Jajam print",
+   "kinds": [
+    "textile"
+   ],
+   "summary": "Chhipa printing families working with wooden blocks, mud resist and natural dyes.",
+   "verified": false,
+   "image": "/static/shared/images/explore/chittorgarh/dabu.jpg",
+   "credit": "Photo: Aayushimundada, CC BY-SA 4.0, via Wikimedia Commons"
+  }
+ ],
+ "sources": [
+  "https://search.ipindia.gov.in/GIRPublicSearch/Application/Details/1597",
+  "https://dcmsme.gov.in/dips/2016-17/DIPR_Chittorgarh.pdf",
+  "https://rajras.in/ras/pre/rajasthan/art-culture/handicrafts/",
+  "https://www.aiacaonline.org/craftkatha-pop-up/dabu-print"
+ ],
+ "image_note": "Photos from Wikimedia Commons (free licences, credited per item). They show the craft, not that exact workshop."
+}

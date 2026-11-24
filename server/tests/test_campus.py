@@ -105,7 +105,8 @@ def test_fort_still_has_no_sub_zones(client):
 def test_site_list_and_manifest_name_this_site(client):
     d = client.get("/api/sites").json()
     assert d["current"] == "demofort"
-    assert [(x["id"], x["port"]) for x in d["sites"]] == [("demofort", 8080), ("campus", 8081)]
+    assert [(x["id"], x["port"]) for x in d["sites"]] == [("demofort", 8080), ("campus", 8081),
+                                                         ("jaigarh", 8082), ("chittorgarh", 8083)]
     m = client.get("/visitor/manifest.webmanifest").json()
     assert m["short_name"] == "Heritage Fort"
 

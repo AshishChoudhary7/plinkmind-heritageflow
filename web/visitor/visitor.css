@@ -243,3 +243,7 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .tabs a.on { color: var(--navy); font-weight: 700; }
 .ar-go { display: block; text-align: center; text-decoration: none; padding: 13px; border-radius: 12px; font-weight: 700;
   background: var(--gold); color: var(--navy); margin: 10px 0 4px; }
+.craft-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+.craft-chips .chip { display: inline-flex; align-items: center; gap: 6px; flex: none; font: inherit; font-size: 13px;
+  font-weight: 600; color: var(--navy); cursor: pointer; }
+.craft-chips .chip.on { color: #fff; }
