@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = Path(__file__).resolve().parent
 LIVE = HERE.parents[1]
 CROP = (70, 270, 1910, 1360)                  # the model plus a little margin
-METRES_ACROSS = 45                            # rough real width of the floor; only used for walking distances
+METRES_ACROSS = 43                            # real width of the floor (from the GEO points below)
 
 # The model is a rectangle with a half-ellipse at each end. Zone edges follow its walls: straight lines plus points
 # sampled along the curved outer wall, so the boundaries are tidy (the paint marks were only a guide).
@@ -83,6 +83,11 @@ EDGES = [
     ("HL", "DB"), ("DB", "RB"), ("HBL", "DC"), ("DC", "RC"), ("HBL", "DD"), ("DD", "RD"),
     ("HBR", "DE"), ("DE", "RE"), ("HP3", "DG"), ("DG", "RG"),
 ]
+# Pins the map to the earth (from Google Maps, 2026-11-28): walkway point -> latitude, longitude.
+# With these the phone's GPS reading becomes a spot on the map. 3 or more points; more make it steadier.
+GEO = [("DB", 26.868049194600637, 75.81825116248729),
+       ("HC", 26.867942775894953, 75.81823302937642),
+       ("DG", 26.867835505738267, 75.81831128806539)]
 GATES = [{"id": "G1", "name": "Entrance", "xy": (1000, 1110), "node": "E01"}]
 SCANNERS = [{"id": "SC1", "gate_id": "G1", "label": "Entrance (phone)"}]
 
@@ -138,7 +143,9 @@ def main():
             "features": {"explore": False, "ar": False},
             "words": WORDS,
             "map": {"image": "/static/shared/map/office_floor.jpg", "width": cw, "height": ch,
-                    "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)", "placeholder": False},
+                    "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)", "placeholder": False,
+                    "geo": {"points": [{"name": NODES[k][2], "x": n(*NODES[k][:2])[0], "y": n(*NODES[k][:2])[1],
+                                        "lat": la, "lon": lo} for k, la, lo in GEO]}},
         },
         "zones": [{"id": z["id"], "name": z["name"], "capacity": CAPACITY, "description": z["description"],
                    "polygon": [n(*p) for p in z["poly"]],

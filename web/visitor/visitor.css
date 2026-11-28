@@ -247,3 +247,7 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .craft-chips .chip { display: inline-flex; align-items: center; gap: 6px; flex: none; font: inherit; font-size: 13px;
   font-weight: 600; color: var(--navy); cursor: pointer; }
 .craft-chips .chip.on { color: #fff; }
+
+/* location test */
+.gps-log { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+.gps-log th, .gps-log td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }

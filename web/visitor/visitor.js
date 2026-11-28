@@ -1,4 +1,5 @@
-import { places, planRoute } from "./route.js";
+import { places, planRoute, zoneAt } from "./route.js";
+import { makeGeo, makeSmoother, MAX_ACCURACY_M } from "./geo.js";
 
 // Audience Flow visitor app. Works on the site Wi-Fi with no internet, and keeps working if the Wi-Fi drops:
 // the site content, images and the ticket are saved on the phone.
@@ -144,6 +145,93 @@ async function sendPosition(x, y, method = "im_here") {
     return null;
   }
 }
+
+// ------------------------------------------------------------------ automatic position (GPS)
+// With location sharing on and a map pinned to the earth (site.map.geo), the phone's GPS position goes on the map
+// by itself and is sent every few seconds. Readings vaguer than MAX_ACCURACY_M are ignored.
+const SEND_EVERY_MS = 5000;
+const gps = { watch: null, status: "off", log: [], last: null, shown: null, sentAt: 0, geo: null, smooth: null };
+
+// the zone at x, y; a spot in a doorway or wall gap goes to the closest zone within 2 m (same rule as the server)
+function nearZone(x, y) {
+  const inside = zoneAt(site, x, y);
+  if (inside || !site.paths?.metres_per_map_width) return inside;
+  const asp = site.site.map.height / site.site.map.width;
+  let best = null, bestD = 2 / site.paths.metres_per_map_width;
+  for (const z of site.zones) {
+    const pts = z.polygon;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+      const dx = bx - ax, dy = (by - ay) * asp, px = x - ax, py = (y - ay) * asp;
+      const t = dx || dy ? Math.max(0, Math.min(1, (px * dx + py * dy) / (dx * dx + dy * dy))) : 0;
+      const d = Math.hypot(px - t * dx, py - t * dy);
+      if (d < bestD) { best = z.id; bestD = d; }
+    }
+  }
+  return best;
+}
+
+function gpsPossible() { return !!(site?.site?.map?.geo && navigator.geolocation); }
+
+function startGps() {
+  if (gps.watch !== null || !gpsPossible() || !store.get("locOptIn", false) || !store.get("welcomed")) return;
+  gps.geo = makeGeo(site.site.map.geo);
+  if (!gps.geo) return;
+  gps.smooth = makeSmoother((x, y) => nearZone(x, y));
+  gps.status = "waiting";
+  gps.watch = navigator.geolocation.watchPosition(onGpsFix, onGpsError,
+    { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
+}
+
+function stopGps() {
+  if (gps.watch !== null) navigator.geolocation.clearWatch(gps.watch);
+  gps.watch = null; gps.status = "off"; gps.shown = null;
+  gps.smooth?.reset();
+}
+
+async function onGpsFix(pos) {
+  const { latitude: lat, longitude: lon, accuracy } = pos.coords;
+  const raw = gps.geo.toMap(lat, lon);
+  const acc = Math.round(accuracy);
+  const inMap = raw.x >= -0.03 && raw.x <= 1.03 && raw.y >= -0.03 && raw.y <= 1.03;
+  const reading = { at: new Date().toTimeString().slice(0, 8), lat, lon, acc, x: raw.x, y: raw.y, inMap,
+                    zone: inMap ? nearZone(raw.x, raw.y) : null, used: false };
+  gps.last = reading;
+  gps.log.unshift(reading);
+  gps.log.length = Math.min(gps.log.length, 15);
+  if (!inMap) gps.status = "outside";
+  else if (acc > MAX_ACCURACY_M) gps.status = "weak";
+  else {
+    gps.status = "ok";
+    reading.used = true;
+    const s = gps.smooth.add({ x: Math.min(1, Math.max(0, raw.x)), y: Math.min(1, Math.max(0, raw.y)) }, acc);
+    gps.shown = { x: s.x, y: s.y, zone: s.zone, waiting: s.waiting, acc };
+    store.set("here", { x: s.x, y: s.y, acc, gps: true, at: Date.now() });
+    if (dir.from !== "here" && !dir.to) dir.from = "here";
+    if (Date.now() - gps.sentAt >= SEND_EVERY_MS) {
+      gps.sentAt = Date.now();
+      try { await api("/api/pings", { method: "POST", body: { visitor_id: visitorId(), x: +s.x.toFixed(4), y: +s.y.toFixed(4), method: "gps" } }); }
+      catch (e) { if (e.status === 404) registerVisitor(); }
+    }
+  }
+  if (["map", "gps"].includes(currentTab()) && !picking) render();
+}
+
+function onGpsError(err) {
+  gps.status = err.code === 1 ? "denied" : "unavailable";
+  if (err.code === 1) {
+    navigator.geolocation.clearWatch(gps.watch);
+    gps.watch = null;
+  }
+  if (currentTab() === "gps") render();
+}
+
+const GPS_WORDS = {
+  off: "Location sharing is off.", waiting: "Waiting for the first GPS reading…",
+  ok: "Using GPS.", weak: `GPS is too vague right now (worse than ${MAX_ACCURACY_M} m), so it isn't used.`,
+  outside: "GPS puts you outside this map.", unavailable: "This phone can't get a GPS reading right now.",
+  denied: "Location is blocked for this page. Allow it in the browser's site settings (the lock icon by the address).",
+};
 
 // ------------------------------------------------------------------ screens
 function currentTab() { return (location.hash.split("/")[1] || "home"); }
@@ -427,7 +515,8 @@ const screens = {
     const facilities = site.places.filter((p) => p.inside_site && p.x != null).map((p) => `
       <g class="mk" transform="translate(${p.x * W},${p.y * H})"><circle r="16" fill="#2ba8b5"/>
         <text text-anchor="middle" dy="7" style="font-size:18px">i</text></g>`).join("");
-    const me = here ? `<g transform="translate(${here.x * W},${here.y * H})"><circle r="40" fill="#2ba8b555"/>
+    const accR = here?.acc && site.paths ? Math.max(40, W * here.acc / site.paths.metres_per_map_width) : 40;
+    const me = here ? `<g transform="translate(${here.x * W},${here.y * H})"><circle r="${accR.toFixed(0)}" fill="#2ba8b533" stroke="#2ba8b5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         <circle r="17" fill="#2ba8b5" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></g>` : "";
     return `<h2>Map &amp; Guide</h2>
       <div class="card dir-card">
@@ -527,12 +616,42 @@ const screens = {
       <p class="app-note">📲 For the full experience, download the Plinkmind app.</p>`;
   },
 
+  gps() {
+    if (!gpsPossible()) return `<h2>Location test</h2><p class="muted">This map isn't pinned to GPS yet, or this phone has no GPS.</p>`;
+    const m = site.site.map;
+    const W = 1000, H = Math.round(1000 * m.height / m.width);
+    const on = !!store.get("locOptIn", false);
+    const sh = gps.shown, last = gps.last;
+    const perM = W / (site.paths?.metres_per_map_width || 100);
+    const zones = site.zones.map((z) => `<polygon points="${z.polygon.map(([x, y]) => `${x * W},${y * H}`).join(" ")}"
+        fill="#14213d14" stroke="#14213d88" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`).join("");
+    const rawDot = last && last.inMap ? `<g transform="translate(${last.x * W},${last.y * H})">
+        <circle r="${Math.max(10, last.acc * perM).toFixed(0)}" fill="#e8a93a22" stroke="#e8a93a" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+        <circle r="9" fill="#e8a93a"/></g>` : "";
+    const dot = sh ? `<g transform="translate(${sh.x * W},${sh.y * H})"><circle r="17" fill="#2ba8b5" stroke="#fff" stroke-width="3"
+        vector-effect="non-scaling-stroke"/></g>` : "";
+    return `<h2>Location test</h2>
+      <p class="small muted">Walk around holding the phone. The <b style="color:#2ba8b5">blue dot</b> is where the app places you
+        (smoothed); the <b style="color:#c98a1c">orange dot and circle</b> are the raw GPS reading and how vague it is.</p>
+      ${on ? "" : `<div class="card" style="border-color:var(--amber)">Location sharing is off. Switch it on in <a href="#/me">Me</a> to test.</div>`}
+      <div class="card"><b>${esc(GPS_WORDS[gps.status] || gps.status)}</b>
+        ${sh ? `<br>You're in <b>${sh.zone ? `Zone ${esc(sh.zone)} · ${esc(zoneName(sh.zone))}` : "a walkway"}</b>${sh.waiting ? " <span class=\"muted\">(checking the next reading before moving you)</span>" : ""}` : ""}
+        ${last ? `<br><span class="small muted">Last reading ${esc(last.at)} · accurate to about <b>${last.acc} m</b> ·
+          ${last.lat.toFixed(6)}, ${last.lon.toFixed(6)}</span>` : ""}</div>
+      <div class="map"><img src="${esc(m.image)}" alt="Map of ${esc(siteName())}">
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zones}${rawDot}${dot}</svg></div>
+      ${gps.log.length ? `<table class="gps-log"><tr><th>Time</th><th>Accuracy</th><th>Zone</th><th></th></tr>
+        ${gps.log.map((r) => `<tr><td>${esc(r.at)}</td><td>${r.acc} m</td><td>${r.inMap ? esc(r.zone || "walkway") : "off map"}</td>
+          <td class="muted">${r.used ? "used" : "skipped"}</td></tr>`).join("")}</table>` : ""}`;
+  },
+
   me() {
     const opt = !!store.get("locOptIn", false);
     return `<h2>Me &amp; my data</h2>
       <div class="card"><div class="switch"><span><b>Share my location anonymously</b><br>
         <span class="small muted">Helps everyone avoid crowds. Only a rough position on the ${esc(words().place.replace(/^the /, ""))} map is sent, never your name or number.</span></span>
-        <input type="checkbox" id="locToggle" ${opt ? "checked" : ""} aria-label="Share my location anonymously"></div></div>
+        <input type="checkbox" id="locToggle" ${opt ? "checked" : ""} aria-label="Share my location anonymously"></div>
+        ${gpsPossible() ? `<a class="small" href="#/gps">📡 Location test: see how accurate GPS is here</a>` : ""}</div>
       <div class="card"><b>What this app stores</b>
         <ul class="small"><li>A random ID made on this phone: <code>${esc(visitorId())}</code></li>
           <li>Your ticket for today</li><li>Your map position, only if sharing is on (deleted after 30 minutes)</li></ul>
@@ -655,6 +774,7 @@ document.addEventListener("click", async (e) => {
     store.set("locOptIn", $("#welcomeLoc").checked);
     store.set("welcomed", true);
     await registerVisitor();
+    startGps();
     if (new URLSearchParams(location.search).get("plaque")) { handlePlaque(); render(); return; }
     location.hash = "#/ticket";                 // the ticket comes first
     render();
@@ -712,6 +832,8 @@ document.addEventListener("change", async (e) => {
     try { await api(`/api/visitors/${visitorId()}`, { method: "PATCH", body: { location_opt_in: e.target.checked } }); }
     catch { await registerVisitor(); }
     toast(e.target.checked ? "Thanks! Your anonymous position helps manage crowds." : "Location sharing is off. Your past positions were deleted.");
+    if (e.target.checked) startGps(); else { stopGps(); store.del("here"); }
+    render();
   }
 });
 
@@ -752,6 +874,7 @@ window.addEventListener("hashchange", async () => {
     refreshTicket();
     listenCrowd();
     handlePlaque();
+    startGps();
   }
   setInterval(() => { if (currentTab() === "ticket") refreshTicket(); }, 5000);
   setInterval(followMyWalk, 4000);

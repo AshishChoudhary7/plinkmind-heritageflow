@@ -23,11 +23,42 @@ def point_in_polygon(x: float, y: float, poly: list) -> bool:
     return inside
 
 
-def zone_of(x: float, y: float, zones: list) -> str | None:
+NEAR_ZONE_METRES = 2.0            # a position this close to a zone (a doorway, a wall gap) counts for that zone
+
+
+def zone_of(x: float, y: float, zones: list, near: float = 0.0, aspect: float = 1.0) -> str | None:
+    """The zone at x, y. With near > 0 (in map widths), a point just outside every zone goes to the closest zone
+    within that distance. aspect = map height / width, so distances are measured the same way across and down."""
     for z in zones:
         if point_in_polygon(x, y, z["polygon"]):
             return z["id"]
-    return None
+    if near <= 0:
+        return None
+    best, best_d = None, near
+    for z in zones:
+        d = _distance_to_polygon(x, y * aspect, [(px, py * aspect) for px, py in z["polygon"]])
+        if d < best_d:
+            best, best_d = z["id"], d
+    return best
+
+
+def _distance_to_polygon(x: float, y: float, poly: list) -> float:
+    best = float("inf")
+    for i in range(len(poly)):
+        (ax, ay), (bx, by) = poly[i], poly[(i + 1) % len(poly)]
+        dx, dy = bx - ax, by - ay
+        t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+        best = min(best, ((x - ax - t * dx) ** 2 + (y - ay - t * dy) ** 2) ** 0.5)
+    return best
+
+
+def near_settings(site: dict) -> dict:
+    """zone_of() arguments for this site: NEAR_ZONE_METRES in map widths, and the map's height / width."""
+    m = site["site"]["map"]
+    metres = (site.get("paths") or {}).get("metres_per_map_width")
+    if not metres or not m.get("width"):
+        return {}
+    return {"near": NEAR_ZONE_METRES / metres, "aspect": m["height"] / m["width"]}
 
 
 def random_point(poly: list, rng: random.Random) -> tuple[float, float]:
@@ -208,7 +239,7 @@ def add_ping(conn, site: dict, visitor_id: str, x: float, y: float, method: str,
         raise PermissionError("location sharing is switched off")
     if not (0 <= x <= 1 and 0 <= y <= 1):
         raise ValueError("position outside the map")
-    zone = zone_of(x, y, site["zones"])
+    zone = zone_of(x, y, site["zones"], **near_settings(site))
     conn.execute("INSERT INTO pings (visitor_id, zone_id, x, y, method, at) VALUES (?,?,?,?,?,?)",
                  (visitor_id, zone, round(x, 4), round(y, 4), method, at))
     return zone

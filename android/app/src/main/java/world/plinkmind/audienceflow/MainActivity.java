@@ -12,6 +12,7 @@ import android.view.WindowManager;
 import android.net.http.SslError;
 import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
+import android.webkit.GeolocationPermissions;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -37,9 +38,12 @@ public class MainActivity extends Activity {
     static final String APP_HOST = "appassets.androidplatform.net";
     static final String START_PAGE = "https://" + APP_HOST + "/app/start.html";
     static final int CAMERA_REQUEST = 7;
+    static final int LOCATION_REQUEST = 8;
 
     private WebView web;
     private PermissionRequest pendingCamera;
+    private String pendingGeoOrigin;
+    private GeolocationPermissions.Callback pendingGeo;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -56,6 +60,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
+        s.setGeolocationEnabled(true);
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         // lets the visitor app know it is inside the app, so it shows the live AR buttons
@@ -201,10 +206,33 @@ public class MainActivity extends Activity {
                 }
             });
         }
+
+        // the visitor app's automatic position (only on the site's own server, after the visitor opts in there)
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            String host = Uri.parse(origin).getHost();
+            if (host == null || !isLocalHost(host)) { callback.invoke(origin, false, false); return; }
+            if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                callback.invoke(origin, true, false);
+            } else {
+                pendingGeoOrigin = origin;
+                pendingGeo = callback;
+                requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
+            }
+        }
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == LOCATION_REQUEST && pendingGeo != null) {
+            boolean ok = false;
+            for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
+            pendingGeo.invoke(pendingGeoOrigin, ok, false);
+            pendingGeo = null;
+            pendingGeoOrigin = null;
+            return;
+        }
         if (code != CAMERA_REQUEST || pendingCamera == null) return;
         if (results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             pendingCamera.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});

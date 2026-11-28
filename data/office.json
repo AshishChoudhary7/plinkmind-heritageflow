@@ -30,7 +30,32 @@
    "width": 1840,
    "height": 1090,
    "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
-   "placeholder": false
+   "placeholder": false,
+   "geo": {
+    "points": [
+     {
+      "name": "Tinkering Zone door",
+      "x": 0.2418,
+      "y": 0.633,
+      "lat": 26.868049194600637,
+      "lon": 75.81825116248729
+     },
+     {
+      "name": "Main Hall, centre",
+      "x": 0.5054,
+      "y": 0.6239,
+      "lat": 26.867942775894953,
+      "lon": 75.81823302937642
+     },
+     {
+      "name": "Green Section door",
+      "x": 0.8315,
+      "y": 0.4468,
+      "lat": 26.867835505738267,
+      "lon": 75.81831128806539
+     }
+    ]
+   }
   }
  },
  "zones": [
@@ -604,7 +629,7 @@
   }
  },
  "paths": {
-  "metres_per_map_width": 45,
+  "metres_per_map_width": 43,
   "nodes": {
    "E01": {
     "x": 0.5054,
