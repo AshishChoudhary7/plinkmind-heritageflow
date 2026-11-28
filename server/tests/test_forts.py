@@ -59,3 +59,24 @@ def test_each_site_gets_its_own_district_guide(conn, monkeypatch):
         assert g["district"] == district
         items = [g["odop"], *g["gi_crafts"], *g["listings"]]
         assert all(i.get("kind") or i.get("kinds") for i in items)        # every item can be filtered
+
+
+def test_office_floor_prototype(conn):
+    """Seven sections of 10, one entrance, every marker reachable and inside its section."""
+    data = json.loads((config.DATA_DIR / "office.json").read_text(encoding="utf-8"))
+    db.validate_site(data)
+    assert len(data["zones"]) == 7 and all(z["capacity"] == 10 for z in data["zones"])
+    db.load_site(conn, config.DATA_DIR / "office.json")
+    site = db.site_bundle(conn)
+    zones = {z["id"]: z for z in site["zones"]}
+    for m in site["monuments"]:
+        assert shortest_path(site["paths"], "E01", m["node"])[-1] == m["node"], m["id"]
+        assert crowd.point_in_polygon(m["x"], m["y"], zones[m["zone_id"]]["polygon"]), m["id"]
+    sim = Simulator(conn, tk.Signer(), site, random.Random(2))
+    now = START
+    sim.start(now)
+    for _ in range(600):
+        now += timedelta(seconds=1)
+        sim.tick(now)
+    inside = sum(z["count"] for z in crowd.zone_estimates(conn, now, site))
+    assert 0 < inside <= 80          # a normal day stays around the floor's size, not hundreds

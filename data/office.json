@@ -1,0 +1,719 @@
+{
+ "site": {
+  "id": "office",
+  "name": "Office Floor",
+  "note": "Prototype on the office floor (top view of the floor model). Seven sections of 10 people; one entrance. Zone names and markers are temporary.",
+  "wifi_name": "Office Wi-Fi",
+  "opening_hours": "09:30-18:30",
+  "site_capacity": 70,
+  "crowd_levels": {
+   "amber_from_pct": 60,
+   "red_from_pct": 80
+  },
+  "features": {
+   "explore": false,
+   "ar": false
+  },
+  "words": {
+   "place": "the floor",
+   "inside": "On the floor",
+   "inside_heading": "On the floor",
+   "poi": "point",
+   "pois": "Points",
+   "map_tile": "Find rooms and halls",
+   "at_gate": "Show this at the entrance",
+   "rush": "Event rush",
+   "welcome_line": "Your pass, map and live crowd levels for the office floor."
+  },
+  "map": {
+   "image": "/static/shared/map/office_floor.jpg",
+   "width": 1840,
+   "height": 1090,
+   "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
+   "placeholder": false
+  }
+ },
+ "zones": [
+  {
+   "id": "A",
+   "name": "Main Hall",
+   "capacity": 10,
+   "description": "The hall you enter. Doors from here lead to every section except the green one.",
+   "polygon": [
+    [
+     0.25,
+     0.4862
+    ],
+    [
+     0.394,
+     0.4817
+    ],
+    [
+     0.394,
+     0.7798
+    ],
+    [
+     0.6087,
+     0.7706
+    ],
+    [
+     0.6087,
+     0.4725
+    ],
+    [
+     0.7228,
+     0.4679
+    ],
+    [
+     0.7446,
+     0.7569
+    ],
+    [
+     0.663,
+     0.7569
+    ],
+    [
+     0.663,
+     0.7798
+    ],
+    [
+     0.2527,
+     0.789
+    ]
+   ]
+  },
+  {
+   "id": "B",
+   "name": "Tinkering Zone",
+   "capacity": 10,
+   "description": "Workshop space. Door into the Main Hall.",
+   "polygon": [
+    [
+     0.2272,
+     0.0807
+    ],
+    [
+     0.2293,
+     0.9312
+    ],
+    [
+     0.2011,
+     0.922
+    ],
+    [
+     0.1304,
+     0.844
+    ],
+    [
+     0.0788,
+     0.7248
+    ],
+    [
+     0.0489,
+     0.578
+    ],
+    [
+     0.0408,
+     0.4679
+    ],
+    [
+     0.0543,
+     0.3394
+    ],
+    [
+     0.087,
+     0.2294
+    ],
+    [
+     0.1413,
+     0.1376
+    ],
+    [
+     0.1957,
+     0.0872
+    ]
+   ]
+  },
+  {
+   "id": "C",
+   "name": "Pink Room",
+   "capacity": 10,
+   "description": "Enclosed room. Door into the Main Hall.",
+   "polygon": [
+    [
+     0.2418,
+     0.0826
+    ],
+    [
+     0.3207,
+     0.0642
+    ],
+    [
+     0.337,
+     0.4312
+    ],
+    [
+     0.2473,
+     0.445
+    ]
+   ]
+  },
+  {
+   "id": "D",
+   "name": "Yellow Hall 1",
+   "capacity": 10,
+   "description": "Left hall. Door into the Main Hall.",
+   "polygon": [
+    [
+     0.3451,
+     0.1376
+    ],
+    [
+     0.4755,
+     0.1376
+    ],
+    [
+     0.4918,
+     0.4587
+    ],
+    [
+     0.3478,
+     0.4771
+    ]
+   ]
+  },
+  {
+   "id": "E",
+   "name": "Yellow Hall 2",
+   "capacity": 10,
+   "description": "Right hall. Door into the Main Hall.",
+   "polygon": [
+    [
+     0.4957,
+     0.1376
+    ],
+    [
+     0.6141,
+     0.1211
+    ],
+    [
+     0.6413,
+     0.445
+    ],
+    [
+     0.5054,
+     0.4587
+    ]
+   ]
+  },
+  {
+   "id": "F",
+   "name": "Purple Section",
+   "capacity": 10,
+   "description": "Top-right section. Its door to the Main Hall is a guess; the Green Section opens into it.",
+   "polygon": [
+    [
+     0.6342,
+     0.0321
+    ],
+    [
+     0.6957,
+     0.0229
+    ],
+    [
+     0.7663,
+     0.0459
+    ],
+    [
+     0.8424,
+     0.1193
+    ],
+    [
+     0.9185,
+     0.2385
+    ],
+    [
+     0.9728,
+     0.3945
+    ],
+    [
+     0.962,
+     0.4055
+    ],
+    [
+     0.6495,
+     0.4358
+    ]
+   ]
+  },
+  {
+   "id": "G",
+   "name": "Green Section",
+   "capacity": 10,
+   "description": "Bottom-right section. Door into the Purple Section.",
+   "polygon": [
+    [
+     0.731,
+     0.4587
+    ],
+    [
+     0.8587,
+     0.4358
+    ],
+    [
+     0.9538,
+     0.4404
+    ],
+    [
+     0.9457,
+     0.6697
+    ],
+    [
+     0.9076,
+     0.789
+    ],
+    [
+     0.8478,
+     0.8853
+    ],
+    [
+     0.7745,
+     0.945
+    ],
+    [
+     0.7473,
+     0.4679
+    ]
+   ]
+  }
+ ],
+ "gates": [
+  {
+   "id": "G1",
+   "name": "Entrance",
+   "directions": [
+    "entry",
+    "exit"
+   ],
+   "x": 0.5054,
+   "y": 0.7844,
+   "node": "E01"
+  }
+ ],
+ "scanners": [
+  {
+   "id": "SC1",
+   "gate_id": "G1",
+   "label": "Entrance (phone)"
+  }
+ ],
+ "monuments": [
+  {
+   "id": "M01",
+   "zone_id": "A",
+   "title": "Main Hall",
+   "x": 0.3207,
+   "y": 0.6697,
+   "summary": "Temporary marker: The hall you enter. Doors from here lead to every section except the green one.",
+   "story": "This is a placeholder for the Main Hall. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M01.jpg",
+   "node": "H3"
+  },
+  {
+   "id": "M02",
+   "zone_id": "B",
+   "title": "Tinkering Zone",
+   "x": 0.1359,
+   "y": 0.578,
+   "summary": "Temporary marker: Workshop space. Door into the Main Hall.",
+   "story": "This is a placeholder for the Tinkering Zone. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M02.jpg",
+   "node": "RB"
+  },
+  {
+   "id": "M03",
+   "zone_id": "C",
+   "title": "Pink Room",
+   "x": 0.288,
+   "y": 0.2661,
+   "summary": "Temporary marker: Enclosed room. Door into the Main Hall.",
+   "story": "This is a placeholder for the Pink Room. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M03.jpg",
+   "node": "RC"
+  },
+  {
+   "id": "M04",
+   "zone_id": "D",
+   "title": "Yellow Hall 1",
+   "x": 0.4185,
+   "y": 0.3028,
+   "summary": "Temporary marker: Left hall. Door into the Main Hall.",
+   "story": "This is a placeholder for the Yellow Hall 1. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M04.jpg",
+   "node": "RD"
+  },
+  {
+   "id": "M05",
+   "zone_id": "E",
+   "title": "Yellow Hall 2",
+   "x": 0.5652,
+   "y": 0.3028,
+   "summary": "Temporary marker: Right hall. Door into the Main Hall.",
+   "story": "This is a placeholder for the Yellow Hall 2. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M05.jpg",
+   "node": "RE"
+  },
+  {
+   "id": "M06",
+   "zone_id": "F",
+   "title": "Purple Section",
+   "x": 0.7989,
+   "y": 0.2661,
+   "summary": "Temporary marker: Top-right section. Its door to the Main Hall is a guess; the Green Section opens into it.",
+   "story": "This is a placeholder for the Purple Section. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M06.jpg",
+   "node": "RF"
+  },
+  {
+   "id": "M07",
+   "zone_id": "G",
+   "title": "Green Section",
+   "x": 0.8533,
+   "y": 0.6697,
+   "summary": "Temporary marker: Bottom-right section. Door into the Purple Section.",
+   "story": "This is a placeholder for the Green Section. Tell us what happens here and it will appear in this space.",
+   "image": "/static/shared/images/office/M07.jpg",
+   "node": "RG"
+  }
+ ],
+ "places": [],
+ "simulation": {
+  "entry_scanners": [
+   "SC1"
+  ],
+  "exit_choices": [
+   [
+    "SC1",
+    1.0
+   ]
+  ],
+  "offline_scanner": "SC1",
+  "warm_share": {
+   "A": 0.143,
+   "B": 0.143,
+   "C": 0.143,
+   "D": 0.143,
+   "E": 0.143,
+   "F": 0.143,
+   "G": 0.143
+  },
+  "move_by_capacity": true,
+  "scenarios": {
+   "normal": {
+    "rate": 0.12,
+    "first": {
+     "A": 0.4,
+     "B": 0.1,
+     "C": 0.1,
+     "D": 0.1,
+     "E": 0.1,
+     "F": 0.1,
+     "G": 0.1
+    },
+    "visits": [
+     2,
+     4
+    ],
+    "dwell": {
+     "A": [
+      40,
+      100
+     ],
+     "B": [
+      40,
+      100
+     ],
+     "C": [
+      40,
+      100
+     ],
+     "D": [
+      40,
+      100
+     ],
+     "E": [
+      40,
+      100
+     ],
+     "F": [
+      40,
+      100
+     ],
+     "G": [
+      40,
+      100
+     ]
+    },
+    "groups": {
+     "every": [
+      60,
+      120
+     ],
+     "size": [
+      3,
+      6
+     ],
+     "first": {
+      "A": 0.143,
+      "B": 0.143,
+      "C": 0.143,
+      "D": 0.143,
+      "E": 0.143,
+      "F": 0.143,
+      "G": 0.143
+     }
+    }
+   },
+   "festival_rush": {
+    "rate": 0.45,
+    "first": {
+     "A": 0.25,
+     "D": 0.6,
+     "B": 0.03,
+     "C": 0.03,
+     "E": 0.03,
+     "F": 0.03,
+     "G": 0.03
+    },
+    "visits": [
+     1,
+     2
+    ],
+    "dwell": {
+     "A": [
+      40,
+      80
+     ],
+     "B": [
+      40,
+      80
+     ],
+     "C": [
+      40,
+      80
+     ],
+     "D": [
+      120,
+      180
+     ],
+     "E": [
+      40,
+      80
+     ],
+     "F": [
+      40,
+      80
+     ],
+     "G": [
+      40,
+      80
+     ]
+    },
+    "groups": {
+     "every": [
+      40,
+      70
+     ],
+     "size": [
+      4,
+      8
+     ],
+     "first": {
+      "D": 1.0
+     }
+    },
+    "hold": {
+     "zone": "D",
+     "band": [
+      86,
+      96
+     ]
+    }
+   }
+  }
+ },
+ "paths": {
+  "metres_per_map_width": 45,
+  "nodes": {
+   "E01": {
+    "x": 0.5054,
+    "y": 0.7844,
+    "name": "Entrance"
+   },
+   "H1": {
+    "x": 0.3315,
+    "y": 0.7477,
+    "name": "Main Hall, front left"
+   },
+   "H2": {
+    "x": 0.6739,
+    "y": 0.7431,
+    "name": "Main Hall, front right"
+   },
+   "H3": {
+    "x": 0.3207,
+    "y": 0.633,
+    "name": "Main Hall, left side"
+   },
+   "H4": {
+    "x": 0.6739,
+    "y": 0.6239,
+    "name": "Main Hall, right side"
+   },
+   "H5": {
+    "x": 0.3315,
+    "y": 0.5183,
+    "name": "Main Hall, back left"
+   },
+   "H6": {
+    "x": 0.663,
+    "y": 0.5138,
+    "name": "Main Hall, back right"
+   },
+   "DB": {
+    "x": 0.2418,
+    "y": 0.633,
+    "name": "Tinkering Zone door"
+   },
+   "DC": {
+    "x": 0.288,
+    "y": 0.4725,
+    "name": "Pink Room door"
+   },
+   "DD": {
+    "x": 0.3668,
+    "y": 0.4752,
+    "name": "Yellow Hall 1 door"
+   },
+   "DE": {
+    "x": 0.625,
+    "y": 0.4697,
+    "name": "Yellow Hall 2 door"
+   },
+   "DF": {
+    "x": 0.6848,
+    "y": 0.4495,
+    "name": "Purple Section door (guess)"
+   },
+   "DG": {
+    "x": 0.8315,
+    "y": 0.433,
+    "name": "Green Section door"
+   },
+   "RB": {
+    "x": 0.1359,
+    "y": 0.578,
+    "name": "Tinkering Zone"
+   },
+   "RC": {
+    "x": 0.288,
+    "y": 0.2661,
+    "name": "Pink Room"
+   },
+   "RD": {
+    "x": 0.4185,
+    "y": 0.3028,
+    "name": "Yellow Hall 1"
+   },
+   "RE": {
+    "x": 0.5652,
+    "y": 0.3028,
+    "name": "Yellow Hall 2"
+   },
+   "RF": {
+    "x": 0.7989,
+    "y": 0.2661,
+    "name": "Purple Section"
+   },
+   "RG": {
+    "x": 0.8533,
+    "y": 0.6697,
+    "name": "Green Section"
+   }
+  },
+  "edges": [
+   [
+    "E01",
+    "H1"
+   ],
+   [
+    "E01",
+    "H2"
+   ],
+   [
+    "H1",
+    "H3"
+   ],
+   [
+    "H3",
+    "H5"
+   ],
+   [
+    "H2",
+    "H4"
+   ],
+   [
+    "H4",
+    "H6"
+   ],
+   [
+    "H3",
+    "DB"
+   ],
+   [
+    "DB",
+    "RB"
+   ],
+   [
+    "H5",
+    "DC"
+   ],
+   [
+    "DC",
+    "RC"
+   ],
+   [
+    "H5",
+    "DD"
+   ],
+   [
+    "DD",
+    "RD"
+   ],
+   [
+    "H6",
+    "DE"
+   ],
+   [
+    "DE",
+    "RE"
+   ],
+   [
+    "H6",
+    "DF"
+   ],
+   [
+    "DF",
+    "RF"
+   ],
+   [
+    "RF",
+    "DG"
+   ],
+   [
+    "DG",
+    "RG"
+   ]
+  ]
+ }
+}

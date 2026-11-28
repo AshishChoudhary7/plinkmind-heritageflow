@@ -8,6 +8,8 @@
   {"id": "jaigarh", "name": "Jaigarh Fort", "tagline": "Hilltop fort above Amer, Jaipur: palaces, parade ground and Aram Bagh",
    "port": 8082, "site_file": "jaigarh.json", "db": "jaigarh.db"},
   {"id": "chittorgarh", "name": "Chittorgarh Fort", "tagline": "Capital of Mewar, Chittorgarh: palace ruins and garden courts",
-   "port": 8083, "site_file": "chittorgarh.json", "db": "chittorgarh.db"}
+   "port": 8083, "site_file": "chittorgarh.json", "db": "chittorgarh.db"},
+  {"id": "office", "name": "Office Floor", "tagline": "Prototype on our office floor: main hall and six sections",
+   "port": 8084, "site_file": "office.json", "db": "office.db"}
  ]
 }

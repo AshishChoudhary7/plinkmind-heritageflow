@@ -1,5 +1,5 @@
 @echo off
-rem Starts every site (Heritage Fort 8080, Campus Live 8081, Jaigarh 8082, Chittorgarh 8083) over https.
+rem Starts every site in data\sites.json over https (Heritage Fort 8080 ... Office Floor 8084).
 rem The crowd simulator stays idle: start it from a control room (press D, then "Start simulation").
 rem Stop with "STOP server.bat", Ctrl+C here, or by closing this window.
 cd /d "%~dp0"
