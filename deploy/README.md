@@ -1,4 +1,28 @@
-# Online test server (Proxmox container + plinkmind.duckdns.org)
+# Online server
+
+## How it runs now (since 2026-11-28): RIC only, through Tailscale Funnel
+
+Home internet is behind the provider's CGNAT (router WAN 100.152.77.40), so port forwarding and DuckDNS can't
+work. Instead the container runs a Tailscale device called `ric` with **Funnel** on, which makes it public:
+
+| Page | Address |
+|---|---|
+| Visitor app | https://ric.tail0687a3.ts.net/visitor/ |
+| Gate scanner | https://ric.tail0687a3.ts.net/scanner/ |
+| Control room | https://ric.tail0687a3.ts.net/manager/ |
+| Setup & QR codes | https://ric.tail0687a3.ts.net/setup/ |
+
+- Container: Proxmox CT **116 `plinkmind`**, 10.30.95.116 (ssh alias `plinkmind`), starts on boot.
+- Settings in `/etc/plinkmind/plinkmind.env`: `HF_PUBLIC_DOMAIN=tail0687a3.ts.net`, `HF_SITES=campus`,
+  `PROXY=tailscale`. Caddy and the DuckDNS updater are installed but switched off.
+- Tailscale device: `systemctl status tailscaled@ric`; Funnel: `tailscale --socket=/run/tailscale-ric/tailscaled.sock funnel status`.
+  Disable key expiry for the `ric` machine in the Tailscale admin console, or it needs re-approving every 180 days.
+- Send a new version: commit, then `DEPLOY online.bat`. No password on the control room or scanner (by choice).
+
+---
+
+## Original plan (DuckDNS + Caddy + port forwarding), kept for a connection with a real public IP
+
 
 The same code as this folder, running in an LXC container on your Proxmox, reachable from anywhere:
 

@@ -20,6 +20,6 @@ if errorlevel 1 (
   echo The push failed. Is the container running, and can this PC reach it?
 ) else (
   echo.
-  echo Done. Open https://plinkmind.duckdns.org/
+  echo Done. Open https://ric.tail0687a3.ts.net/
 )
 ping -n 8 127.0.0.1 >nul
