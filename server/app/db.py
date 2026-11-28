@@ -41,6 +41,23 @@ def init_schema(conn: sqlite3.Connection) -> None:
     for col in ("ref", "resolved_at"):
         if col not in cols:
             conn.execute(f"ALTER TABLE alerts ADD COLUMN {col} TEXT")
+    # staff actions gained the "emergency" kind: rebuild the table (keeping its rows) if it still has the old rule
+    sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'staff_actions'").fetchone()[0]
+    if "'emergency'" not in sql:
+        conn.executescript("""
+            ALTER TABLE staff_actions RENAME TO staff_actions_old;
+            CREATE TABLE staff_actions (
+                id            INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind          TEXT NOT NULL CHECK (kind IN ('recommend_zone','hold_entry','release_entry','one_way',
+                                                            'checklist','emergency')),
+                payload_json  TEXT NOT NULL,
+                created_at    TEXT NOT NULL,
+                active        INTEGER NOT NULL DEFAULT 1
+            );
+            INSERT INTO staff_actions (id, kind, payload_json, created_at, active)
+                SELECT id, kind, payload_json, created_at, active FROM staff_actions_old;
+            DROP TABLE staff_actions_old;
+        """)
     conn.commit()
 
 

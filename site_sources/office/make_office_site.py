@@ -108,6 +108,32 @@ WORDS = {
 }
 
 
+def north_deg():
+    """Which way north points on the photo, in degrees clockwise from straight up (from the GEO pins)."""
+    lat0 = sum(g[1] for g in GEO) / len(GEO)
+    k = math.cos(math.radians(lat0))
+    # fit photo pixels = a * east + b * north + c, separately for x and y (least squares on the pins)
+    rows = [((g[2] - GEO[0][2]) * k * 111195, (g[1] - GEO[0][1]) * 111195, 1.0) for g in GEO]
+    xs = [NODES[g[0]][0] for g in GEO]
+    ys = [NODES[g[0]][1] for g in GEO]
+
+    def fit(vals):
+        A = [[sum(r[i] * r[j] for r in rows) for j in range(3)] for i in range(3)]
+        b = [sum(r[i] * v for r, v in zip(rows, vals)) for i in range(3)]
+        m = [A[i] + [b[i]] for i in range(3)]
+        for c in range(3):
+            piv = max(range(c, 3), key=lambda r: abs(m[r][c]))
+            m[c], m[piv] = m[piv], m[c]
+            for r in range(3):
+                if r != c:
+                    f = m[r][c] / m[c][c]
+                    m[r] = [x - f * y for x, y in zip(m[r], m[c])]
+        return [m[i][3] / m[i][i] for i in range(3)]
+
+    nx, ny = fit(xs)[1], fit(ys)[1]          # how the photo moves per metre north
+    return round(math.degrees(math.atan2(nx, -ny)) % 360, 1)
+
+
 def main():
     photo = Image.open(HERE / "floor_photo.jpg").convert("RGB")
     cw, ch = CROP[2] - CROP[0], CROP[3] - CROP[1]
@@ -145,7 +171,8 @@ def main():
             "map": {"image": "/static/shared/map/office_floor.jpg", "width": cw, "height": ch,
                     "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)", "placeholder": False,
                     "geo": {"points": [{"name": NODES[k][2], "x": n(*NODES[k][:2])[0], "y": n(*NODES[k][:2])[1],
-                                        "lat": la, "lon": lo} for k, la, lo in GEO]}},
+                                        "lat": la, "lon": lo} for k, la, lo in GEO]},
+                    "north_deg": north_deg()},
         },
         "zones": [{"id": z["id"], "name": z["name"], "capacity": CAPACITY, "description": z["description"],
                    "polygon": [n(*p) for p in z["poly"]],

@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS alerts (
 
 CREATE TABLE IF NOT EXISTS staff_actions (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind          TEXT NOT NULL CHECK (kind IN ('recommend_zone','hold_entry','release_entry','one_way','checklist')),
+    kind          TEXT NOT NULL CHECK (kind IN ('recommend_zone','hold_entry','release_entry','one_way','checklist','emergency')),
     payload_json  TEXT NOT NULL,
     created_at    TEXT NOT NULL,
     active        INTEGER NOT NULL DEFAULT 1

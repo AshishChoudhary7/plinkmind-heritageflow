@@ -49,3 +49,9 @@ label.check input { width: 22px; height: 22px; }
 .result .tag { font-size: 14px; background: #0003; padding: 6px 14px; border-radius: 99px; }
 .result .tag:empty { display: none; }
 @keyframes pop { from { transform: scale(.96); opacity: .4; } }
+
+/* emergency */
+.em-banner { background: #c62828; color: #fff; padding: 14px 16px; font-size: 17px; line-height: 1.4;
+  animation: em-pulse 1.6s ease-in-out infinite; }
+.em-banner span { display: block; font-size: 14px; opacity: .9; margin-top: 4px; }
+@keyframes em-pulse { 50% { background: #9e1c1c; } }

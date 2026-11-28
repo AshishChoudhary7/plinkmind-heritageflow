@@ -73,9 +73,10 @@ function shortestPath(site, from, to, levels, avoid) {
   return path;
 }
 
-function heading(a, b) {
-  const dx = b.x - a.x, dy = b.y - a.y;              // map y grows downwards; up = north
-  const deg = (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360;
+function heading(a, b, map = {}) {
+  // map y grows downwards; up is north unless the site says where north is (map.north_deg, clockwise from up)
+  const dx = (b.x - a.x) * (map.width || 1), dy = (b.y - a.y) * (map.height || 1);
+  const deg = ((Math.atan2(dx, -dy) * 180 / Math.PI - (map.north_deg || 0)) % 360 + 360) % 360;
   return ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"][Math.round(deg / 45) % 8];
 }
 
@@ -103,7 +104,7 @@ export function planRoute(site, fromPlace, toPlace, { levels = {}, avoid = false
   if (pts.length === 1) {
     steps.push({ text: `You're already at ${toPlace.label}.`, node: pts[0], metres: 0, landmark: landmarkAt(pts[0].id) });
   } else {
-    steps.push({ text: `From ${startName}, head ${heading(pts[0], pts[1])} towards the ${pts[1].name}.`,
+    steps.push({ text: `From ${startName}, head ${heading(pts[0], pts[1], site.site.map)} towards the ${pts[1].name}.`,
       node: pts[0], to: pts[1], metres: metres(site, pts[0], pts[1]), landmark: landmarkAt(pts[0].id), kind: "start" });
     for (let i = 1; i < pts.length - 1; i++) {
       const t = turn(pts[i - 1], pts[i], pts[i + 1]);

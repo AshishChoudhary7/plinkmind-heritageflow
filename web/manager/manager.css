@@ -142,3 +142,16 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
   .zones { grid-template-columns: 1fr; }
   .top { padding: 12px 14px; flex-wrap: wrap; }
 }
+
+/* emergency */
+.em-start { width: 100%; margin-top: 10px; padding: 10px 14px; font-weight: 700; }
+.em-banner { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  background: #c62828; color: #fff; padding: 12px 18px; box-shadow: 0 4px 18px rgba(0,0,0,.35);
+  animation: em-pulse 1.6s ease-in-out infinite; }
+.em-banner .em-icon { font-size: 28px; }
+.em-banner .em-text { flex: 1 1 320px; line-height: 1.4; }
+.em-banner .em-msg { opacity: .9; font-style: italic; }
+.em-banner .em-count { font-size: 15px; white-space: nowrap; }
+.em-banner .em-count b { font-size: 26px; }
+.em-banner .em-end { background: #fff; color: #c62828; font-weight: 700; }
+@keyframes em-pulse { 50% { background: #9e1c1c; } }

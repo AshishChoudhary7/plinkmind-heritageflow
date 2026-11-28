@@ -125,7 +125,8 @@ def heat_points(conn, now: datetime, limit: int = 1500) -> list[list]:
 
 
 # ---------------------------------------------------------------- staff actions
-ACTION_KINDS = ("recommend_zone", "hold_entry", "one_way", "checklist")
+ACTION_KINDS = ("recommend_zone", "hold_entry", "one_way", "checklist", "emergency")
+EMERGENCY_MESSAGE = "Please leave calmly by the nearest exit and follow staff instructions."
 
 
 def active_actions(conn) -> list[dict]:
@@ -136,13 +137,21 @@ def active_actions(conn) -> list[dict]:
 def start_action(conn, kind: str, payload: dict, at: str) -> dict:
     if kind not in ACTION_KINDS:
         raise ValueError(f"unknown action {kind}")
-    if kind in ("recommend_zone", "hold_entry"):        # only one of each at a time
+    if kind == "emergency":
+        payload = {"message": (str(payload.get("message") or "").strip() or EMERGENCY_MESSAGE)[:200]}
+    if kind in ("recommend_zone", "hold_entry", "emergency"):        # only one of each at a time
         conn.execute("UPDATE staff_actions SET active = 0 WHERE kind = ? AND active = 1", (kind,))
     cur = conn.execute("INSERT INTO staff_actions (kind, payload_json, created_at, active) VALUES (?,?,?,1)",
                        (kind, json.dumps(payload), at))
     conn.execute("INSERT INTO audit_log (at, actor, action, detail_json) VALUES (?,?,?,?)",
                  (at, "manager", f"start_{kind}", json.dumps(payload)))
     return {"id": cur.lastrowid, "kind": kind, "payload": payload, "created_at": at}
+
+
+def emergency(conn) -> dict | None:
+    """The active emergency, if any: {"id", "message", "since"}."""
+    a = next((a for a in active_actions(conn) if a["kind"] == "emergency"), None)
+    return {"id": a["id"], "message": a["payload"].get("message") or EMERGENCY_MESSAGE, "since": a["created_at"]} if a else None
 
 
 def end_action(conn, action_id: int, at: str) -> bool:
@@ -224,7 +233,8 @@ def visitor_crowd(conn, site: dict, now: datetime) -> dict:
         "zones": [{"id": z["id"], "name": z["name"], "level": z["level"], "pct": int(5 * round(z["pct"] / 5))}
                   for z in zones],
         "recommend": {"zone": rec, "name": names.get(rec), "busy": busy} if rec else None,
-        "entry_on_hold": any(a["kind"] == "hold_entry" for a in actions),
+        "entry_on_hold": any(a["kind"] in ("hold_entry", "emergency") for a in actions),
+        "emergency": emergency(conn),
         "subzones": [{"id": z["id"], "parent": z["parent"], "name": z["name"], "level": z["level"],
                       "pct": int(5 * round(z["pct"] / 5))} for z in subs],
     }

@@ -46,6 +46,7 @@ def site_scenarios(sim_cfg: dict) -> dict:
 
 
 FOLLOW_ADVICE = 0.3         # share of new arrivals who follow "Visit Zone X first"
+EVACUATE_RATE = 0.02             # per second, per visitor, during an emergency
 MOVE_RATE_WHEN_ADVISED = 0.007   # per second, chance someone in a red/amber zone moves on after advice
 
 
@@ -184,14 +185,16 @@ class Simulator:
         pct = 100 * counts[zone] / self.zones[zone]["capacity"]
         return "red" if pct >= self.red_from else "amber" if pct >= self.amber_from else "green"
 
-    def _advice(self) -> tuple[str | None, bool]:
-        recommend, hold = None, False
+    def _advice(self) -> tuple[str | None, bool, bool]:
+        recommend, hold, emergency = None, False, False
         for a in crowd.active_actions(self.conn):
             if a["kind"] == "recommend_zone":
                 recommend = a["payload"].get("zone")
             elif a["kind"] == "hold_entry":
                 hold = True
-        return recommend, hold
+            elif a["kind"] == "emergency":
+                emergency = hold = True
+        return (None if emergency else recommend), hold, emergency
 
     def _pct(self, zone: str, counts: dict) -> float:
         return 100 * counts[zone] / self.zones[zone]["capacity"]
@@ -294,7 +297,7 @@ class Simulator:
             return
         self.t += dt
         at = now.isoformat(timespec="seconds")
-        recommend, hold = self._advice()
+        recommend, hold, emergency = self._advice()
         counts = self._counts()
         with self.conn:
             # scanners say "I'm alive" (the offline lane stays silent)
@@ -341,6 +344,10 @@ class Simulator:
             # moving on, following advice, leaving
             leaving = []
             for v in self.visitors.values():
+                if emergency:                      # everyone heads out; most are gone within a few minutes
+                    if not v.pending_sync and self.rng.random() < EVACUATE_RATE * dt:
+                        leaving.append(v)
+                    continue
                 advised_move = (recommend and v.zone != recommend and self._level(v.zone, counts) != "green"
                                 and self.rng.random() < MOVE_RATE_WHEN_ADVISED * dt)
                 if self.t >= v.next_move or advised_move:

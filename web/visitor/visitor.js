@@ -107,7 +107,8 @@ const levelOf = (zoneId) => crowd?.zones?.find((z) => z.id === zoneId)?.level;
 // ------------------------------------------------------------------ live crowd info
 function listenCrowd() {
   const es = new EventSource("/api/stream/visitor");
-  const meaning = (c) => JSON.stringify([c?.zones?.map((z) => [z.level, z.pct]), c?.recommend, c?.entry_on_hold]);
+  const meaning = (c) => JSON.stringify([c?.zones?.map((z) => [z.level, z.pct]), c?.recommend, c?.entry_on_hold,
+    c?.emergency?.id]);
   es.addEventListener("crowd", (e) => {
     const before = crowd;
     crowd = JSON.parse(e.data);
@@ -118,6 +119,13 @@ function listenCrowd() {
     if (crowd.recommend?.zone && crowd.recommend.zone !== before?.recommend?.zone && navigator.vibrate) {
       navigator.vibrate([80, 60, 80]);
     }
+    if (crowd.emergency && crowd.emergency.id !== before?.emergency?.id) {      // just started: buzz, go to the top
+      if (navigator.vibrate) navigator.vibrate([400, 150, 400, 150, 400]);
+      render();
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (before?.emergency && !crowd.emergency) { render(); return; }          // over
     if (store.get("welcomed") && ["crowd", "home", "map"].includes(currentTab()) && !picking) render();
   });
   es.onerror = () => setOnline(false);
@@ -689,13 +697,51 @@ function nameThePage() {
 function render() {
   nameThePage();
   if (!site) { paint(`<div class="card">Connect to the site Wi-Fi to load the guide.</div>`); return; }
-  if (!store.get("welcomed")) { paint(screens.welcome()); return; }
+  const em = emergencyCard();
+  if (!store.get("welcomed")) { paint(em + screens.welcome()); return; }
   const [, tab = "", arg] = location.hash.split("/");
   const fn = screens[tab || "home"] || screens.home;
-  paint(fn(arg));
+  paint(em + fn(arg));
   syncCamera();
   syncNavClip();
   document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === (tab || "home")));
+}
+
+// ------------------------------------------------------------------ emergency
+function exitGates() {
+  return site.gates.filter((g) => g.node && (g.directions || []).includes("exit"));
+}
+
+function emergencyCard() {
+  const em = crowd?.emergency;
+  if (!em) return "";
+  const onMap = currentTab() === "map" && dir.to?.startsWith("gate:");
+  const exits = exitGates();
+  return `<div class="em-card" role="alert">
+      <div class="em-head">🚨 Emergency: please leave now</div>
+      <p>${esc(em.message)}</p>
+      ${exits.length ? `<p class="small">Exit${exits.length > 1 ? "s" : ""}: <b>${exits.map((g) => esc(g.name)).join(", ")}</b>. Don't run; help others if you can.</p>` : ""}
+      ${onMap ? "" : `<button class="em-go" id="wayOut">Show me the way out</button>`}
+    </div>`;
+}
+
+// the exit with the shortest walk from where this phone is (or the first exit if we don't know)
+function showWayOut() {
+  const exits = exitGates();
+  if (!exits.length) { location.hash = "#/map"; return; }
+  const all = places(site);
+  const here = store.get("here");
+  const from = !here ? all.find((p) => p.key === dir.from) || all[0] : null;
+  let best = exits[0], bestM = Infinity;
+  for (const g of exits) {
+    const to = all.find((p) => p.key === "gate:" + g.id);
+    if (!to) continue;
+    const r = planRoute(site, from || to, to, { fromPoint: here || null });
+    if (r && r.metres < bestM) { best = g; bestM = r.metres; }
+  }
+  if (here) dir.from = "here";
+  dir.to = "gate:" + best.id; dir.avoid = false; dir.mode = "overview"; dir.step = 0;
+  if (currentTab() === "map") render(); else location.hash = "#/map";
 }
 
 // ------------------------------------------------------------------ actions
@@ -789,6 +835,7 @@ document.addEventListener("click", async (e) => {
   }
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
+  else if (el.id === "wayOut") showWayOut();
   else if (el.dataset.craft) {
     craftKind = el.dataset.craft;
     const y = document.getElementById("exploreTop")?.getBoundingClientRect().top;

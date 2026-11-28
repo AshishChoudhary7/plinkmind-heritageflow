@@ -367,10 +367,19 @@ def _publish(event, data):
         broker.publish(event, data)
 
 
+EMERGENCY_STOP = "Emergency: entry is stopped. Don't let anyone in; let people out."
+
+
 @app.post("/api/scans")
 async def scan(body: ScanIn):
     conn = _conn()
     now = db.now()
+    if body.direction == "entry" and (em := crowd.emergency(conn)):
+        # not recorded as a ticket problem: the pass is fine, the site is being emptied
+        with conn:
+            scans.heartbeat(conn, body.scanner_id, now)
+        return {"result": "rejected", "reason": None, "message": EMERGENCY_STOP, "emergency": em,
+                "direction": "entry", "scanner_id": body.scanner_id, "scanned_at": body.scanned_at or now}
     try:
         with conn:
             r = scans.process_scan(conn, app.state.signer.public_key, _site_id(), body.scanner_id, body.direction,
@@ -432,7 +441,7 @@ async def scanner_heartbeat(scanner_id: str):
             scans.heartbeat(conn, scanner_id, db.now())
     except scans.ScanError as e:
         raise HTTPException(404, str(e))
-    return {"ok": True}
+    return {"ok": True, "emergency": crowd.emergency(conn)}
 
 
 @app.get("/api/occupancy")

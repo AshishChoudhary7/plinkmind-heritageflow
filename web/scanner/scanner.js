@@ -119,15 +119,27 @@ function remember(ticketId, direction) {
 }
 
 // ------------------------------------------------------------------ one scan
+let emergency = null;                 // set from the server while the control room has an emergency on
+function setEmergency(em) {
+  emergency = em || null;
+  $("emBanner").hidden = !emergency;
+  $("emMsg").textContent = emergency ? `Visitors are told: “${emergency.message}”` : "";
+}
+
 async function handle(qr) {
   if (busy || !cfg) return;
   busy = true;
   const at = localIso();
   try {
     let result, tag = "";
+    if (emergency && cfg.direction === "entry") {
+      show({ result: "rejected", reason: null, message: "Emergency: entry is stopped. Don't let anyone in." }, "");
+      return;
+    }
     try {
       result = await api("/api/scans", { scanner_id: cfg.scanner_id, direction: cfg.direction, qr, scanned_at: at });
       setOnline(true);
+      if (result.emergency) setEmergency(result.emergency);
       if (result.result === "accepted") remember(result.ticket_id, cfg.direction);
     } catch (e) {
       if (e.status && e.status < 500) throw e;                     // a real error from the server
@@ -186,8 +198,9 @@ function updateStats() {
 async function heartbeat() {
   if (!cfg) return;
   try {
-    await api(`/api/scanners/${cfg.scanner_id}/heartbeat`, {});
+    const hb = await api(`/api/scanners/${cfg.scanner_id}/heartbeat`, {});
     setOnline(true);
+    setEmergency(hb?.emergency);
     if (queue.length) {
       const batch = queue.slice();
       const r = await api("/api/scans/batch", { scans: batch });

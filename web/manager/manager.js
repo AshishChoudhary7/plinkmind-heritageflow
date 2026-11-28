@@ -212,11 +212,24 @@ function renderAlerts(s) {
 
 function renderActions(s) {
   const label = (a) => a.kind === "recommend_zone" ? `Visitors advised: <b>visit Zone ${esc(a.payload.zone)} first</b>`
-    : a.kind === "hold_entry" ? "<b>Entry on hold</b> at the gates" : esc(a.kind);
+    : a.kind === "hold_entry" ? "<b>Entry on hold</b> at the gates"
+    : a.kind === "emergency" ? "<b>🚨 Emergency</b>: entry stopped, phones told to leave" : esc(a.kind);
   setHTML("actions", s.actions.length ? s.actions.map((a) => `
     <li class="action-row"><span>${label(a)}<br><small class="muted">since ${hhmmss(a.created_at)}</small></span>
       <button class="small ghost" data-end="${a.id}">${a.kind === "hold_entry" ? "Release" : "End"}</button></li>`).join("")
     : `<li class="empty">No active actions.</li>`);
+  const em = s.actions.find((a) => a.kind === "emergency");
+  $("btnEmergency").hidden = !!em;
+  $("emBanner").hidden = !em;
+  if (em) {
+    const o = s.occupancy;
+    const inside = s.gate_counting === false ? s.tracked_now : o.inside_now;
+    setHTML("emBanner", `<span class="em-icon">🚨</span>
+      <span class="em-text"><b>EMERGENCY</b> since ${hhmmss(em.created_at)} · entry is stopped at every gate and all
+        visitor phones are showing the way out.<br><span class="em-msg">“${esc(em.payload.message || "")}”</span></span>
+      <span class="em-count"><b>${fmt(inside)}</b> still inside</span>
+      <button class="em-end" data-end-emergency="${em.id}">End emergency</button>`);
+  }
   const holding = s.actions.some((a) => a.kind === "hold_entry");
   $("btnHold").disabled = holding;
   $("btnHold").textContent = holding ? "Entry on hold" : "Hold entry";
@@ -281,6 +294,16 @@ document.addEventListener("click", async (e) => {
     else if (b.dataset.end) await api(`/api/actions/${b.dataset.end}/end`, {});
     else if (b.id === "btnRecommend") await api("/api/actions", { kind: "recommend_zone", payload: { zone: $("recZone").value } });
     else if (b.id === "btnHold") await api("/api/actions", { kind: "hold_entry", payload: {} });
+    else if (b.id === "btnEmergency") {
+      const msg = prompt("EMERGENCY: stop all entry and tell every visitor phone to leave.\n\n" +
+        "Message for visitors (you can change it):", "Please leave calmly by the nearest exit and follow staff instructions.");
+      if (msg === null) return;                                   // cancelled
+      await api("/api/actions", { kind: "emergency", payload: { message: msg } });
+    }
+    else if (b.dataset.endEmergency) {
+      if (!confirm("End the emergency? Visitor phones go back to normal and the gates let people in again.")) return;
+      await api(`/api/actions/${b.dataset.endEmergency}/end`, {});
+    }
     else if (b.dataset.sim) await api("/api/demo/sim", { action: b.dataset.sim });
     else if (b.dataset.scenario) await api("/api/demo/scenario", { name: b.dataset.scenario });
     else if (b.id === "btnReset") { if (!confirm("Reset the day? This clears all visitors, scans and alerts.")) return; await api("/api/demo/reset", {}); }

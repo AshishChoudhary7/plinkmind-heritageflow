@@ -251,3 +251,11 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 /* location test */
 .gps-log { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
 .gps-log th, .gps-log td { text-align: left; padding: 6px 4px; border-bottom: 1px solid var(--line); }
+
+/* emergency */
+.em-card { background: #c62828; color: #fff; border-radius: 16px; padding: 16px 18px; margin: 0 0 16px;
+  box-shadow: 0 6px 20px rgba(198, 40, 40, .35); animation: em-pulse 1.6s ease-in-out infinite; }
+.em-card .em-head { font-size: 22px; font-weight: 800; line-height: 1.2; }
+.em-card p { margin: 8px 0 0; line-height: 1.45; }
+.em-card .em-go { margin-top: 12px; width: 100%; background: #fff; color: #c62828; font-size: 17px; font-weight: 800; }
+@keyframes em-pulse { 50% { background: #9e1c1c; } }
