@@ -38,7 +38,6 @@ def test_gps_ping_in_a_doorway_is_counted(conn):
 
 def test_zones_count_by_location_even_without_a_gate_scan(conn):
     """A phone sharing its location counts in its zone; once scanned OUT today it no longer does."""
-    from datetime import datetime
     db.load_site(conn, config.DATA_DIR / "campus.json")
     site = db.site_bundle(conn)
     now = db.local_now()
