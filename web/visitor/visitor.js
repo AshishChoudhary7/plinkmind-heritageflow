@@ -33,7 +33,6 @@ const store = {
 let site = store.get("site");
 let crowd = store.get("crowd");
 let explore = store.get("explore");
-let checkinNote = null;       // result of the latest zone check-in (QR at a section's door)
 let plaqueNote = null;         // set when the app was opened from a monument plaque QR
 let online = false;
 let picking = false;           // "I'm here" mode on the map
@@ -476,40 +475,6 @@ const screens = {
       <p class="story">${esc(m.story)}</p>`;
   },
 
-  checkin(id) {
-    const z = site.zones.find((x) => x.id === id);
-    if (!z) return `<h2>Not found</h2><p>That section isn't on this map.</p>`;
-    const lv = levelOf(z.id);
-    const n = checkinNote && checkinNote.zone === z.id ? checkinNote : null;
-    const hasTicket = !!store.get("ticket");
-    let head, text;
-    if (!n) {
-      head = `Check in at ${esc(z.name)}`;
-      text = "Scan the check-in code at a section's door to tell the floor team where you are.";
-    } else if (n.error) {
-      head = "Check-in didn't go through";
-      text = `Couldn't reach the site server. Make sure you're on ${esc(wifiName())}, then scan the code again.`;
-    } else if (n.counted) {
-      head = `You're checked in at ${esc(z.name)}`;
-      text = "The floor team now counts you in this section. It lasts 30 minutes, or until you check in at " +
-        "another section or leave through the entrance. Nothing about you is shared, only the section.";
-    } else {
-      head = `Checked in at ${esc(z.name)}, but not counted yet`;
-      text = hasTicket
-        ? "Your pass hasn't been scanned at the entrance yet. Show it at the entrance, then scan this code again."
-        : "Get your pass first and show it at the entrance, then scan this code again.";
-    }
-    return `<div class="plaque-note">${n && n.counted ? "✅" : "📍"} <span><b>${head}</b><br>${text}</span></div>
-      <h2 style="margin-top:14px">Zone ${z.id} · ${esc(z.name)}</h2>
-      <div class="chips">${lv ? `<span class="chip lvl ${lv}">${LEVEL_WORD[lv]} now</span>` : ""}
-        ${n && !n.error ? `<span class="chip">Checked in ${esc(n.time)}</span>` : ""}</div>
-      ${z.description ? `<p class="muted">${esc(z.description)}</p>` : ""}
-      <div class="audio">
-        ${n && !n.error && !n.counted ? `<a class="btn gold" href="#/ticket">${hasTicket ? "Show my pass" : "Get my pass"}</a>` : ""}
-        <a class="btn ${n && n.counted ? "gold" : "ghost"}" href="#/map">Map and directions</a>
-        <a class="btn ghost" href="#/crowd">Crowd levels</a></div>`;
-  },
-
   crowd() {
     if (!crowd) return `<h2>Crowd Info</h2><p class="muted">Waiting for crowd levels from the site…</p>`;
     return `<h2>Crowd Info</h2>
@@ -691,7 +656,6 @@ document.addEventListener("click", async (e) => {
     store.set("welcomed", true);
     await registerVisitor();
     if (new URLSearchParams(location.search).get("plaque")) { handlePlaque(); render(); return; }
-    if (new URLSearchParams(location.search).get("checkin")) { handleCheckin(); render(); return; }
     location.hash = "#/ticket";                 // the ticket comes first
     render();
   } else if (el.id === "getTicket") getTicket();
@@ -751,27 +715,6 @@ document.addEventListener("change", async (e) => {
   }
 });
 
-async function handleCheckin() {
-  // A section's check-in QR opens /visitor/?checkin=B#/checkin/B: the visitor is standing at that section's door
-  const id = new URLSearchParams(location.search).get("checkin");
-  if (!id || !site || !store.get("welcomed")) return;
-  history.replaceState(null, "", "/visitor/#/checkin/" + id);
-  const z = site.zones.find((x) => x.id === id);
-  if (!z) { render(); return; }
-  const c = zoneCentre(id);
-  store.set("here", { x: c.x, y: c.y, at: Date.now() });     // directions start from this section
-  dir.from = "here";
-  const time = new Date().toTimeString().slice(0, 5);
-  try {
-    await registerVisitor();
-    const r = await api("/api/checkins", { method: "POST", body: { visitor_id: visitorId(), zone_id: id } });
-    checkinNote = { zone: id, counted: r.counted, time };
-  } catch {
-    checkinNote = { zone: id, error: true, time };
-  }
-  render();
-}
-
 async function handlePlaque() {
   // A plaque QR opens /visitor/?plaque=M03#/monument/M03: the visitor is standing at that monument
   const id = new URLSearchParams(location.search).get("plaque");
@@ -799,8 +742,7 @@ window.addEventListener("hashchange", async () => {
 (async () => {
   setOnline(false);
   // opening the app lands on the ticket; plaque links and other deep links keep their page
-  const deep = new URLSearchParams(location.search);
-  if (!location.hash && !deep.get("plaque") && !deep.get("checkin")) history.replaceState(null, "", "#/ticket");
+  if (!location.hash && !new URLSearchParams(location.search).get("plaque")) history.replaceState(null, "", "#/ticket");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   render();
   await loadSite();
@@ -810,7 +752,6 @@ window.addEventListener("hashchange", async () => {
     refreshTicket();
     listenCrowd();
     handlePlaque();
-    handleCheckin();
   }
   setInterval(() => { if (currentTab() === "ticket") refreshTicket(); }, 5000);
   setInterval(followMyWalk, 4000);
