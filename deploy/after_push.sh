@@ -18,14 +18,16 @@ if ! cmp -s $APP/requirements.txt $BASE/.installed-requirements 2>/dev/null; the
     cp $APP/requirements.txt $BASE/.installed-requirements
 fi
 
-echo "-- web addresses for $HF_PUBLIC_DOMAIN"
-$BASE/venv/bin/python $APP/tools/make_caddyfile.py "$HF_PUBLIC_DOMAIN" > /etc/caddy/Caddyfile.new
-if caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1; then
-    mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
-    systemctl reload-or-restart caddy
-else
-    echo "!! the new Caddy config didn't validate; keeping the old one"
-    caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile || true
+if [ "${PROXY:-caddy}" = caddy ]; then
+    echo "-- web addresses for $HF_PUBLIC_DOMAIN"
+    $BASE/venv/bin/python $APP/tools/make_caddyfile.py "$HF_PUBLIC_DOMAIN" > /etc/caddy/Caddyfile.new
+    if caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1; then
+        mv /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
+        systemctl reload-or-restart caddy
+    else
+        echo "!! the new Caddy config didn't validate; keeping the old one"
+        caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile || true
+    fi
 fi
 
 chown -R plinkmind:plinkmind $APP
@@ -35,8 +37,10 @@ if systemctl is-active -q plinkmind; then
     echo "-- running. Sites:"
     $BASE/venv/bin/python - <<EOF
 import json
+only = [x for x in "${HF_SITES:-}".split(",") if x]
 for s in json.load(open("$APP/data/sites.json"))["sites"]:
-    print(f"   https://{s.get('subdomain', '?')}.$HF_PUBLIC_DOMAIN/   {s['name']}")
+    if not only or s["id"] in only:
+        print(f"   https://{s.get('subdomain', '?')}.$HF_PUBLIC_DOMAIN/   {s['name']}")
 EOF
 else
     echo "!! plinkmind didn't start. Last lines of its log:"

@@ -25,3 +25,5 @@ PHONE_WALKS = os.environ.get("HF_PHONE_WALKS", "0") == "1"
 # Hosted online behind a web proxy: each site is https://<subdomain>.<this domain>/ (see data/sites.json).
 # Empty = on a laptop, where sites are told apart by port.
 PUBLIC_DOMAIN = os.environ.get("HF_PUBLIC_DOMAIN", "").strip().lower()
+# Which sites of data/sites.json run and are listed (ids, comma-separated). Empty = all of them.
+SITES = [s.strip() for s in os.environ.get("HF_SITES", "").split(",") if s.strip()]

@@ -24,6 +24,11 @@ def main():
     ap.add_argument("--sim", action="store_true")
     args = ap.parse_args()
     sites = json.loads((ROOT / "data" / "sites.json").read_text(encoding="utf-8"))["sites"]
+    only = [x.strip() for x in os.environ.get("HF_SITES", "").split(",") if x.strip()]
+    if only:                                   # e.g. the online server runs just one site
+        sites = [s for s in sites if s["id"] in only]
+        if not sites:
+            sys.exit(f"HF_SITES={','.join(only)} matches no site in data/sites.json")
 
     # make the shared ticket-signing key now, so the copies don't race to create it
     from app import config, tickets
