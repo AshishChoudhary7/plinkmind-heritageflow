@@ -44,6 +44,13 @@ def test_walker_moves_along_walkways_and_visits_monuments(client):
     assert len(seen) >= 2
 
 
+@pytest.fixture
+def phone_walks(monkeypatch):
+    """The investor-demo walk of real phones is off in the live copy; these tests switch it on."""
+    from app import config
+    monkeypatch.setattr(config, "PHONE_WALKS", True)
+
+
 def scan_in(client, vid, opt_in=True):
     client.post("/api/visitors", json={"id": vid, "location_opt_in": opt_in})
     t = client.post("/api/tickets", json={"visitor_id": vid}).json()
@@ -52,7 +59,7 @@ def scan_in(client, vid, opt_in=True):
     return t
 
 
-def test_real_phone_starts_walking_after_entry_and_stops_after_exit(client):
+def test_real_phone_starts_walking_after_entry_and_stops_after_exit(client, phone_walks):
     client.post("/api/demo/reset")
     vid = "v_phone_walk_01"
     assert client.get(f"/api/visitors/{vid}/position").status_code == 404
@@ -72,7 +79,7 @@ def test_real_phone_starts_walking_after_entry_and_stops_after_exit(client):
     client.post("/api/demo/reset")
 
 
-def test_phone_without_location_sharing_is_not_shown_or_tracked(client):
+def test_phone_without_location_sharing_is_not_shown_or_tracked(client, phone_walks):
     client.post("/api/demo/reset")
     vid = "v_phone_private1"
     scan_in(client, vid, opt_in=False)
@@ -85,3 +92,11 @@ def test_phone_without_location_sharing_is_not_shown_or_tracked(client):
     assert client.get("/api/dashboard").json()["phones"] == []                  # the control room doesn't
     assert client.app.state.db.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0] == 0
     client.post("/api/demo/reset")
+
+
+def test_live_copy_does_not_invent_walks_for_real_phones(client):
+    client.post("/api/demo/reset")
+    vid = "v_phone_nowalk_1"
+    scan_in(client, vid)
+    assert client.get(f"/api/visitors/{vid}/position").status_code == 404
+    assert vid not in client.app.state.sim.phones

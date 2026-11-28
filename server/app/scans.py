@@ -16,6 +16,11 @@ MESSAGES = {
 }
 
 
+def _site_name(conn) -> str:
+    row = conn.execute("SELECT name FROM site").fetchone()
+    return row["name"] if row else "the site"
+
+
 class ScanError(ValueError):
     """Bad request from a scanner (unknown scanner, wrong direction for the gate...)."""
 
@@ -67,8 +72,9 @@ def process_scan(conn: sqlite3.Connection, public_key, site_id: str, scanner_id:
          received_at, int(offline), source))
     return {
         "scan_id": cur.lastrowid, "result": result, "reason": reason,
-        "message": "Accepted: welcome to Heritage Fort" if result == "accepted" and direction == "entry"
-        else "Accepted: thank you for visiting" if result == "accepted" else MESSAGES[reason],
+        "message": f"Accepted: welcome to {_site_name(conn)}" if result == "accepted" and direction == "entry"
+        else "Accepted: thank you for visiting" if result == "accepted"
+        else MESSAGES[reason].replace("Heritage Fort", _site_name(conn)),
         "ticket_id": ticket_id, "direction": direction, "gate_id": sc["gate_id"], "scanner_id": scanner_id,
         "scanned_at": scanned_at, "offline": offline,
     }

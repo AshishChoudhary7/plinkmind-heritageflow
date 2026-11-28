@@ -265,6 +265,23 @@ async def ping(body: PingIn):
     return {"zone": zone}
 
 
+class CheckinIn(BaseModel):
+    visitor_id: str
+    zone_id: str
+
+
+@app.post("/api/checkins")
+async def checkin(body: CheckinIn):
+    """Zone check-in: the visitor scanned the QR at a section's door."""
+    try:
+        with _conn() as conn:
+            return crowd.add_checkin(conn, app.state.site, body.visitor_id, body.zone_id, db.now())
+    except LookupError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
 def _lan_ip() -> str | None:
     """The laptop's address on the Wi-Fi: HF_PUBLIC_HOST if set, else the address of the main network route."""
     import os
@@ -306,6 +323,28 @@ async def monument_plaque(monument_id: str, request: Request):
 @app.get("/api/monuments/{monument_id}/plaque-url")
 async def monument_plaque_url(monument_id: str, request: Request):
     return {"url": _plaque_url(request, monument_id)}
+
+
+def _checkin_url(request: Request, zone_id: str) -> str:
+    return f"{_public_base(request)}/visitor/?checkin={zone_id}#/checkin/{zone_id}"
+
+
+def _zone_exists(zone_id: str) -> None:
+    if not _conn().execute("SELECT 1 FROM zones WHERE id = ?", (zone_id,)).fetchone():
+        raise HTTPException(404, "unknown zone")
+
+
+@app.get("/api/zones/{zone_id}/checkin.svg")
+async def zone_checkin_qr(zone_id: str, request: Request):
+    """QR for the check-in sign at a section's door: opens the visitor app and checks the visitor in there."""
+    _zone_exists(zone_id)
+    return _qr_svg(_checkin_url(request, zone_id), cache=False)
+
+
+@app.get("/api/zones/{zone_id}/checkin-url")
+async def zone_checkin_url(zone_id: str, request: Request):
+    _zone_exists(zone_id)
+    return {"url": _checkin_url(request, zone_id)}
 
 
 @app.get("/api/link-qr.svg")
@@ -385,7 +424,7 @@ async def scan(body: ScanIn):
 
 def _after_scan(r: dict) -> None:
     """A real phone came in (or left): start (or stop) its simulated walk around the fort."""
-    if r["result"] != "accepted" or not r.get("ticket_id"):
+    if not config.PHONE_WALKS or r["result"] != "accepted" or not r.get("ticket_id"):
         return
     row = _conn().execute("SELECT visitor_id, source FROM tickets WHERE id = ?", (r["ticket_id"],)).fetchone()
     if not row or row["source"] != "real" or not row["visitor_id"]:

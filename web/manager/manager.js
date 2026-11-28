@@ -130,6 +130,7 @@ function render(s) {
   $("kEntered").textContent = fmt(o.entries_today);
   $("kLeft").textContent = fmt(o.exits_today);
   $("kRejected").textContent = fmt(o.rejected_today);
+  $("kCheckins").textContent = fmt(s.checkins_today || 0);
   const rej = Object.entries(o.rejected_by_reason).filter(([, n]) => n).map(([k, n]) => `${REASONS[k]} ${n}`);
   $("kRejectedSub").textContent = rej.join(" · ") || "none today";
   const online = s.scanners.filter((x) => x.status === "online").length;
@@ -168,7 +169,8 @@ function render(s) {
       <div class="nums"><span class="pct lv-${z.level}">${Math.round(z.pct)}%</span>
         <span class="muted">${fmt(z.count)} / ${fmt(z.capacity)}</span></div>
       <div class="bar"><div style="width:${Math.min(100, z.pct)}%;background:${COLORS[z.level]}"></div></div>
-      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>${subRows}
+      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}${z.checked_in
+        ? ` <span class="muted">&middot; ${fmt(z.checked_in)} by check-in QR</span>` : ""}</div>${subRows}
     </div>`;
   }).join(""));
 

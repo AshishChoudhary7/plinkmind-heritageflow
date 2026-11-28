@@ -19,3 +19,6 @@ PORT = int(os.environ.get("HF_PORT", "8443"))
 # Background loops (live dashboard updates, alerts, simulator). Off in tests.
 BACKGROUND = os.environ.get("HF_BACKGROUND", "1") != "0"
 SIM_AUTOSTART = os.environ.get("HF_SIM_AUTOSTART", "0") == "1"
+# Investor-demo trick: after a real pass is scanned in, walk that phone around the map with made-up positions.
+# Off in the live copy, because it would override real check-ins and positions. HF_PHONE_WALKS=1 turns it on.
+PHONE_WALKS = os.environ.get("HF_PHONE_WALKS", "0") == "1"

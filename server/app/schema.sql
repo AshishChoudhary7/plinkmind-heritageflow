@@ -97,6 +97,18 @@ CREATE TABLE IF NOT EXISTS pings (              -- anonymous location, only if o
     at            TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS checkins (           -- zone check-in QR: each visitor's latest check-in only
+    visitor_id    TEXT PRIMARY KEY REFERENCES visitors(id) ON DELETE CASCADE,
+    zone_id       TEXT NOT NULL REFERENCES zones(id),
+    at            TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS checkin_log (        -- anonymous tally for reports: which zone, when (no visitor id)
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    zone_id       TEXT NOT NULL,
+    at            TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS alerts (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     zone_id       TEXT REFERENCES zones(id),

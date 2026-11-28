@@ -98,7 +98,7 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .lvl::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
 .lvl.green { color: var(--green); } .lvl.amber { color: #b97c0f; } .lvl.red { color: var(--red); }
 .story { font-size: 17px; line-height: 1.6; }
-.audio { display: flex; gap: 10px; margin: 14px 0; }
+.audio { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
 
 /* crowd */
 .zone-row { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line);
@@ -247,3 +247,8 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .craft-chips .chip { display: inline-flex; align-items: center; gap: 6px; flex: none; font: inherit; font-size: 13px;
   font-weight: 600; color: var(--navy); cursor: pointer; }
 .craft-chips .chip.on { color: #fff; }
+
+/* links that look like buttons (zone check-in screen) */
+a.btn { display: inline-block; text-decoration: none; font-weight: 650; border-radius: 12px; padding: 12px 16px; }
+a.btn.gold { background: var(--gold); color: var(--navy); }
+a.btn.ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--line); }
