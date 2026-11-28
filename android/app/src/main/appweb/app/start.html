@@ -76,7 +76,7 @@
     if (v && !/:\d+$/.test(v)) v += ":8080";
     return v;
   };
-  const go = (hostPort) => { if (hostPort) location.href = `http://${hostPort}/visitor/#/ticket`; };
+  const go = (hostPort) => { if (hostPort) location.href = `https://${hostPort}/visitor/#/ticket`; };
   const host = () => clean($("addr").value || $("addr").placeholder).replace(/:\d+$/, "");
 
   $("addr").value = last.replace(/^https?:\/\//, "");

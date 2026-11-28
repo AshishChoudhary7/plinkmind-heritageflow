@@ -9,7 +9,9 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.WindowManager;
+import android.net.http.SslError;
 import android.webkit.PermissionRequest;
+import android.webkit.SslErrorHandler;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -75,7 +77,7 @@ public class MainActivity extends Activity {
     /** A scanned visitor QR opens that site; otherwise the start page, which goes on to the last site used. */
     private void open(Intent intent) {
         Uri data = intent == null ? null : intent.getData();
-        if (data != null && "http".equals(data.getScheme())) {
+        if (data != null && ("http".equals(data.getScheme()) || "https".equals(data.getScheme()))) {
             prefs().edit().putString("server", data.getScheme() + "://" + data.getAuthority()).apply();
             web.loadUrl(data.toString());
         } else {
@@ -124,13 +126,24 @@ public class MainActivity extends Activity {
             String scheme = req.getUrl().getScheme();
             if ("http".equals(scheme) || "https".equals(scheme)) {
                 Uri u = req.getUrl();
-                if ("http".equals(scheme) && u.getPath() != null && u.getPath().startsWith("/visitor")) {
-                    prefs().edit().putString("server", "http://" + u.getAuthority()).apply();
+                if (!APP_HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/visitor")) {
+                    prefs().edit().putString("server", scheme + "://" + u.getAuthority()).apply();
                 }
                 return false;                                         // stay inside the app
             }
             try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception ignored) { }
             return true;
+        }
+
+        /**
+         * The site server uses its own certificate (no public certificate authority), so the phone can't check it.
+         * Accept it only for addresses on the local network (the laptop on the site Wi-Fi); refuse everywhere else.
+         */
+        @Override
+        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            String host = Uri.parse(error.getUrl()).getHost();
+            if (isLocalHost(host)) handler.proceed();
+            else handler.cancel();
         }
 
         @Override
@@ -139,6 +152,20 @@ public class MainActivity extends Activity {
             if (req.isForMainFrame() && !APP_HOST.equals(req.getUrl().getHost())) {
                 view.loadUrl(START_PAGE + "?error=1&last=" + Uri.encode(prefs().getString("server", "")));
             }
+        }
+    }
+
+    /** localhost, *.lan / *.local names and private IPv4 ranges (10.x, 172.16-31.x, 192.168.x) */
+    static boolean isLocalHost(String host) {
+        if (host == null) return false;
+        if (host.equals("localhost") || host.endsWith(".lan") || host.endsWith(".local")) return true;
+        String[] p = host.split("\\.");
+        if (p.length != 4) return false;
+        try {
+            int a = Integer.parseInt(p[0]), b = Integer.parseInt(p[1]);
+            return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168);
+        } catch (NumberFormatException e) {
+            return false;
         }
     }
 
