@@ -22,3 +22,6 @@ SIM_AUTOSTART = os.environ.get("HF_SIM_AUTOSTART", "0") == "1"
 # Investor-demo trick: after a real pass is scanned in, walk that phone around the map with made-up positions.
 # Off in the live copy, because it would override real check-ins and positions. HF_PHONE_WALKS=1 turns it on.
 PHONE_WALKS = os.environ.get("HF_PHONE_WALKS", "0") == "1"
+# Hosted online behind a web proxy: each site is https://<subdomain>.<this domain>/ (see data/sites.json).
+# Empty = on a laptop, where sites are told apart by port.
+PUBLIC_DOMAIN = os.environ.get("HF_PUBLIC_DOMAIN", "").strip().lower()

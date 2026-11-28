@@ -114,7 +114,10 @@ async def sites():
     """All sites this laptop runs (one server copy per site, each on its own port), for the start page."""
     path = config.DATA_DIR / "sites.json"
     listed = json.loads(path.read_text(encoding="utf-8"))["sites"] if path.exists() else []
-    return {"current": _site_id(), "sites": [{k: s[k] for k in ("id", "name", "tagline", "port")} for s in listed]}
+    def url(s):        # online: each site has its own web address; on a laptop the page uses the port
+        return f"https://{s['subdomain']}.{config.PUBLIC_DOMAIN}" if config.PUBLIC_DOMAIN and s.get("subdomain") else None
+    return {"current": _site_id(), "sites": [{k: s[k] for k in ("id", "name", "tagline", "port")} | {"url": url(s)}
+                                             for s in listed]}
 
 
 @app.get("/visitor/manifest.webmanifest")

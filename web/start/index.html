@@ -35,17 +35,18 @@
       only ever sees that site.</p></div>
   <div class="sites" id="sites"><p class="muted">Loading sites&hellip;</p></div>
   <p class="app-note">📲 For the full experience, download the Plinkmind app.</p>
-  <footer>Everything runs on this laptop and the local Wi-Fi. No internet needed.</footer>
+  <footer id="foot">Everything runs on this laptop and the local Wi-Fi. No internet needed.</footer>
 </main>
 <script>
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const base = (port) => `${location.protocol}//${location.hostname}:${port}`;
+  const base = (s) => s.url || `${location.protocol}//${location.hostname}:${s.port}`;
   fetch("/api/sites").then((r) => r.json()).then(async ({ sites }) => {
+    if (sites.some((s) => s.url)) document.getElementById("foot").textContent = "Plinkmind Audience Flow · online test server";
     // ask each site for its map picture, and whether it is running
     const info = await Promise.all(sites.map((s) =>
-      fetch(base(s.port) + "/api/site").then((r) => r.json()).catch(() => null)));
+      fetch(base(s) + "/api/site").then((r) => r.json()).catch(() => null)));
     document.getElementById("sites").innerHTML = sites.map((s, i) => {
-      const b = base(s.port), live = info[i];
+      const b = base(s), live = info[i];
       return `<div class="site ${live ? "" : "off"}">
         <div class="pic" style="${live ? `background-image:url('${b}${esc(live.site.map.image)}')` : ""}">
           <span>${live ? `${live.zones.length} zones · ${live.gates.length} gates` : "Not running"}</span></div>

@@ -91,7 +91,10 @@
   document.getElementById("origin").textContent = origins;
   fetch("/api/sites").then((r) => r.json()).then((d) => {
     if (!d.sites.length) return;
-    origins = d.sites.map((x) => `${location.protocol}//${location.hostname}:${x.port}`).join(",");
+    if (d.sites.some((x) => x.url)) {            // hosted online with a real certificate: nothing to install
+      document.getElementById("httpSteps").hidden = document.getElementById("httpsSteps").hidden = true;
+    }
+    origins = d.sites.map((x) => x.url || `${location.protocol}//${location.hostname}:${x.port}`).join(",");
     document.getElementById("origin").textContent = origins;
   }).catch(() => {});
   document.getElementById("copy").onclick = () => navigator.clipboard?.writeText(origins)

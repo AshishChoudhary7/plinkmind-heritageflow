@@ -23,7 +23,7 @@ BUILD = ROOT / "android" / "build"
 DIST = ROOT / "android" / "dist"
 KEYSTORE = ROOT / "android" / "demo-signing.jks"
 KEY_PASS = "plinkmind-demo"          # demo signing key for sideloading only, not for a store release
-VERSION_CODE, VERSION_NAME = 2, "1.1"
+VERSION_CODE, VERSION_NAME = 3, "1.2"
 MIN_SDK, TARGET_SDK = 24, 35
 
 # files the built-in pages need, as "path inside the app" -> "path in this project"

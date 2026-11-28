@@ -161,6 +161,11 @@ public class MainActivity extends Activity {
     }
 
     /** localhost, *.lan / *.local names and private IPv4 ranges (10.x, 172.16-31.x, 192.168.x) */
+    // the online test server (Proxmox container behind plinkmind.duckdns.org)
+    static boolean isOurOnlineHost(String host) {
+        return host.equals("plinkmind.duckdns.org") || host.endsWith(".plinkmind.duckdns.org");
+    }
+
     static boolean isLocalHost(String host) {
         if (host == null) return false;
         if (host.equals("localhost") || host.endsWith(".lan") || host.endsWith(".local")) return true;
@@ -211,7 +216,10 @@ public class MainActivity extends Activity {
         @Override
         public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
             String host = Uri.parse(origin).getHost();
-            if (host == null || !isLocalHost(host)) { callback.invoke(origin, false, false); return; }
+            if (host == null || !(isLocalHost(host) || isOurOnlineHost(host))) {
+                callback.invoke(origin, false, false);
+                return;
+            }
             if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
                 callback.invoke(origin, true, false);
             } else {
