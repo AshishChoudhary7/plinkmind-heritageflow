@@ -37,7 +37,8 @@ is left as it was.
 - [ ] **Printed QR codes**: Wi-Fi join code and Plinkmind app code at the entrance, plaques at monuments (weatherproof).
 
 ## 4. Security and privacy (must do before real visitors)
-- [ ] **Staff login** for the control room and gate scanner. Today anyone on the Wi-Fi can open them.
+- [x] **Staff login**: decided against for now (2026-11-28). The control room and gate scanner open without a login;
+      anyone on the Wi-Fi can open them, so keep the Wi-Fi password to staff and visitors.
 - [ ] **Certificate**: staff phones can install our `ca.crt` once (no more warnings). Visitors' phones need a real
       certificate (a company subdomain with a public certificate) or the Plinkmind app, which skips the warning.
 - [ ] **Privacy notice** under India's DPDP Act 2023: what we collect (random ID, opt-in position), why, and for how long.
