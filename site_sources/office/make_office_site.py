@@ -5,12 +5,13 @@ Writes, inside the live project:
   data/office.json                     zones, entrance, doors, walkways, temporary markers (normalised 0-1 coords)
   web/shared/map/office_floor.jpg      the map (photo, cropped to the model)
   web/shared/images/office/*.jpg       one picture per marker, cut from the photo
-and, next to this script, office_layout_check.jpg: the marked photo with our zones, doors, walkways, marker IDs and a
+and, next to this script, office_layout_check.jpg: the floor photo with our zones, doors, walkways, marker IDs and a
 100-px grid. To add a point or path, read its x, y off that grid and add it to NODES / EDGES / STOPS below.
 
 All positions are pixels on the 2000 x 1500 photo.  Run:  .venv\\Scripts\\python site_sources\\office\\make_office_site.py
 """
 import json
+import math
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -20,60 +21,79 @@ LIVE = HERE.parents[1]
 CROP = (70, 270, 1910, 1360)                  # the model plus a little margin
 METRES_ACROSS = 45                            # rough real width of the floor; only used for walking distances
 
-# Zones, in the colours of the marked photo. Every section holds 10 people (prototype figure).
+# The model is a rectangle with a half-ellipse at each end. Zone edges follow its walls: straight lines plus points
+# sampled along the curved outer wall, so the boundaries are tidy (the paint marks were only a guide).
+LEFT_END = (495, 820, 350, 465)               # centre x, centre y, radius across, radius down (inside the outer wall)
+RIGHT_END = (1495, 800, 335, 495)
+
+
+def arc(end, y_from, y_to, side, steps=14):
+    """Points along one curved end wall, from height y_from to y_to. side -1 = left end, +1 = right end."""
+    cx, cy, rx, ry = end
+    a0 = math.asin(max(-1, min(1, (y_from - cy) / ry)))
+    a1 = math.asin(max(-1, min(1, (y_to - cy) / ry)))
+    return [(round(cx + side * rx * math.cos(a0 + (a1 - a0) * i / steps)),
+             round(cy + ry * math.sin(a0 + (a1 - a0) * i / steps))) for i in range(steps + 1)]
+
+
+TOP, HALL_TOP, HALL_BOTTOM, SPLIT = 305, 790, 1120, 755    # SPLIT: the wall between the purple area and Green
+HALL_RIGHT = 1455                                           # wall between the Main Hall and the Green Section
+
+# Zones. Every section holds 10 people (prototype figure).
 ZONES = [
-    {"id": "A", "name": "Main Hall", "colour": "#1EA7E1", "door_note": "entrance at the bottom middle",
-     "description": "The hall you enter. Doors from here lead to every section except the green one.",
-     "poly": [(530, 800), (795, 795), (795, 1120), (1190, 1110), (1190, 785), (1400, 780), (1440, 1095),
-              (1290, 1095), (1290, 1120), (535, 1130)]},
+    {"id": "A", "name": "Main Hall", "colour": "#1EA7E1",
+     "description": "One open, flat hall: the entrance at the bottom middle, and the open area at the top right. "
+                    "Every section's door opens into it.",
+     "label": (1000, 1050), "poly": [(530, HALL_TOP), (1250, HALL_TOP), (1250, TOP), (RIGHT_END[0], TOP),
+              *arc(RIGHT_END, TOP + 1, SPLIT, +1)[1:], (HALL_RIGHT, SPLIT), (HALL_RIGHT, HALL_BOTTOM),
+              (530, HALL_BOTTOM)]},
     {"id": "B", "name": "Tinkering Zone", "colour": "#E53935", "description": "Workshop space. Door into the Main Hall.",
-     "poly": [(488, 358), (492, 1285), (440, 1275), (310, 1190), (215, 1060), (160, 900), (145, 780), (170, 640),
-              (230, 520), (330, 420), (430, 365)]},
-    {"id": "C", "name": "Pink Room", "colour": "#F48FB1", "description": "Enclosed room. Door into the Main Hall.",
-     "poly": [(515, 360), (660, 340), (690, 740), (525, 755)]},
-    {"id": "D", "name": "Yellow Hall 1", "colour": "#FDD835", "description": "Left hall. Door into the Main Hall.",
-     "poly": [(705, 420), (945, 420), (975, 770), (710, 790)]},
-    {"id": "E", "name": "Yellow Hall 2", "colour": "#FBC02D", "description": "Right hall. Door into the Main Hall.",
-     "poly": [(982, 420), (1200, 402), (1250, 755), (1000, 770)]},
-    {"id": "F", "name": "Purple Section", "colour": "#9C27B0",
-     "description": "Top-right section. Its door to the Main Hall is a guess; the Green Section opens into it.",
-     "poly": [(1237, 305), (1350, 295), (1480, 320), (1620, 400), (1760, 530), (1860, 700), (1840, 712),
-              (1265, 745)]},
-    {"id": "G", "name": "Green Section", "colour": "#43A047", "description": "Bottom-right section. Door into the Purple Section.",
-     "poly": [(1415, 770), (1650, 745), (1825, 750), (1810, 1000), (1740, 1130), (1630, 1235), (1495, 1300),
-              (1445, 780)]},
+     "poly": [(495, 1285), *arc(LEFT_END, 1284, 356, -1, 20)[1:-1], (495, 355)]},
+    {"id": "C", "name": "Pink Room", "colour": "#EC407A", "description": "Enclosed room. Door into the Main Hall.",
+     "poly": [(512, 345), (690, 345), (690, 760), (512, 760)]},
+    {"id": "D", "name": "Yellow Hall 1", "colour": "#FBC02D", "description": "Left hall. Door into the Main Hall.",
+     "poly": [(705, 415), (970, 415), (970, 775), (705, 775)]},
+    {"id": "E", "name": "Yellow Hall 2", "colour": "#F9A825", "description": "Right hall. Door into the Main Hall.",
+     "poly": [(982, 415), (1245, 415), (1245, 775), (982, 775)]},
+    {"id": "G", "name": "Green Section", "colour": "#43A047",
+     "description": "Bottom-right section. Its door opens into the open area of the Main Hall.",
+     "poly": [(HALL_RIGHT + 8, SPLIT + 3), *arc(RIGHT_END, SPLIT + 3, 1294, +1)[:-1], (RIGHT_END[0], 1294),
+              (HALL_RIGHT + 8, 1294)]},
 ]
 CAPACITY = 10
 
-# Walkway junctions: E = entrance, H* = Main Hall, D* = doors, R* = inside a section
+# Walkway points: E = entrance, H* = Main Hall (a flat open floor, so routes can cross it), D* = doors,
+# R* = inside a section
 NODES = {
-    "E01": (1000, 1125, "Entrance"),
-    "H1": (680, 1085, "Main Hall, front left"), "H2": (1310, 1080, "Main Hall, front right"),
-    "H3": (660, 960, "Main Hall, left side"), "H4": (1310, 950, "Main Hall, right side"),
-    "H5": (680, 835, "Main Hall, back left"), "H6": (1290, 830, "Main Hall, back right"),
+    "E01": (1000, 1110, "Entrance"),
+    "HC": (1000, 950, "Main Hall, centre"),
+    "HL": (660, 960, "Main Hall, left side"), "HR": (1340, 960, "Main Hall, right side"),
+    "HBL": (700, 835, "Main Hall, back left"), "HBR": (1300, 835, "Main Hall, back right"),
+    "HP1": (1350, 720, "Main Hall, open area (bottom)"), "HP2": (1520, 540, "Main Hall, open area"),
+    "HP3": (1600, 700, "Main Hall, by the Green Section door"),
     "DB": (515, 960, "Tinkering Zone door"), "DC": (600, 785, "Pink Room door"),
-    "DD": (745, 788, "Yellow Hall 1 door"), "DE": (1220, 782, "Yellow Hall 2 door"),
-    "DF": (1330, 760, "Purple Section door (guess)"), "DG": (1600, 742, "Green Section door"),
+    "DD": (745, 785, "Yellow Hall 1 door"), "DE": (1220, 785, "Yellow Hall 2 door"),
+    "DG": (1600, SPLIT + 2, "Green Section door"),
     "RB": (320, 900, "Tinkering Zone"), "RC": (600, 560, "Pink Room"), "RD": (840, 600, "Yellow Hall 1"),
-    "RE": (1110, 600, "Yellow Hall 2"), "RF": (1540, 560, "Purple Section"), "RG": (1640, 1000, "Green Section"),
+    "RE": (1110, 600, "Yellow Hall 2"), "RG": (1640, 1000, "Green Section"),
 }
 EDGES = [
-    ("E01", "H1"), ("E01", "H2"), ("H1", "H3"), ("H3", "H5"), ("H2", "H4"), ("H4", "H6"),
-    ("H3", "DB"), ("DB", "RB"), ("H5", "DC"), ("DC", "RC"), ("H5", "DD"), ("DD", "RD"),
-    ("H6", "DE"), ("DE", "RE"), ("H6", "DF"), ("DF", "RF"), ("RF", "DG"), ("DG", "RG"),
+    ("E01", "HC"), ("E01", "HL"), ("E01", "HR"), ("HC", "HL"), ("HC", "HR"), ("HC", "HBL"), ("HC", "HBR"),
+    ("HL", "HBL"), ("HR", "HBR"), ("HBR", "HP1"), ("HR", "HP1"), ("HP1", "HP2"), ("HP1", "HP3"), ("HP2", "HP3"),
+    ("HL", "DB"), ("DB", "RB"), ("HBL", "DC"), ("DC", "RC"), ("HBL", "DD"), ("DD", "RD"),
+    ("HBR", "DE"), ("DE", "RE"), ("HP3", "DG"), ("DG", "RG"),
 ]
-GATES = [{"id": "G1", "name": "Entrance", "xy": (1000, 1125), "node": "E01"}]
+GATES = [{"id": "G1", "name": "Entrance", "xy": (1000, 1110), "node": "E01"}]
 SCANNERS = [{"id": "SC1", "gate_id": "G1", "label": "Entrance (phone)"}]
 
 # Temporary markers, one per section, so each shows on the map. Rename or move them once we know what's there.
 STOPS = [
-    {"id": "M01", "zone": "A", "title": "Main Hall", "xy": (660, 1000), "node": "H3", "photo": (530, 790, 1440, 1130)},
+    {"id": "M01", "zone": "A", "title": "Main Hall", "xy": (1000, 950), "node": "HC", "photo": (530, 290, 1870, 1130)},
     {"id": "M02", "zone": "B", "title": "Tinkering Zone", "xy": (320, 900), "node": "RB", "photo": (140, 350, 500, 1290)},
     {"id": "M03", "zone": "C", "title": "Pink Room", "xy": (600, 560), "node": "RC", "photo": (510, 335, 695, 760)},
     {"id": "M04", "zone": "D", "title": "Yellow Hall 1", "xy": (840, 600), "node": "RD", "photo": (700, 410, 980, 795)},
     {"id": "M05", "zone": "E", "title": "Yellow Hall 2", "xy": (1110, 600), "node": "RE", "photo": (975, 395, 1255, 775)},
-    {"id": "M06", "zone": "F", "title": "Purple Section", "xy": (1540, 560), "node": "RF", "photo": (1230, 290, 1865, 750)},
-    {"id": "M07", "zone": "G", "title": "Green Section", "xy": (1640, 1000), "node": "RG", "photo": (1410, 740, 1830, 1305)},
+    {"id": "M06", "zone": "G", "title": "Green Section", "xy": (1640, 1000), "node": "RG", "photo": (1410, 740, 1830, 1305)},
 ]
 WORDS = {
     "place": "the floor", "inside": "On the floor", "inside_heading": "On the floor",
@@ -111,7 +131,7 @@ def main():
     site = {
         "site": {
             "id": "office", "name": "Office Floor",
-            "note": "Prototype on the office floor (top view of the floor model). Seven sections of 10 people; "
+            "note": "Prototype on the office floor (top view of the floor model). Six sections of 10 people; "
                     "one entrance. Zone names and markers are temporary.",
             "wifi_name": "Office Wi-Fi", "opening_hours": "09:30-18:30", "site_capacity": total,
             "crowd_levels": {"amber_from_pct": 60, "red_from_pct": 80},
@@ -121,7 +141,8 @@ def main():
                     "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)", "placeholder": False},
         },
         "zones": [{"id": z["id"], "name": z["name"], "capacity": CAPACITY, "description": z["description"],
-                   "polygon": [n(*p) for p in z["poly"]]} for z in ZONES],
+                   "polygon": [n(*p) for p in z["poly"]],
+                   **({"label": n(*z["label"])} if "label" in z else {})} for z in ZONES],
         "gates": [{"id": g["id"], "name": g["name"], "directions": ["entry", "exit"], "x": n(*g["xy"])[0],
                    "y": n(*g["xy"])[1], "node": g["node"]} for g in GATES],
         "scanners": SCANNERS,
@@ -151,8 +172,8 @@ def main():
 
 
 def check_image():
-    """The marked photo with a grid, zones, doors, walkways and IDs, for adding points by their x, y."""
-    im = Image.open(HERE / "floor_marked.jpg").convert("RGB")
+    """The floor photo with a grid, zones, doors, walkways and IDs, for adding points by their x, y."""
+    im = Image.open(HERE / "floor_photo.jpg").convert("RGB")
     d = ImageDraw.Draw(im, "RGBA")
     try:
         f, fb = ImageFont.truetype("arialbd.ttf", 20), ImageFont.truetype("arialbd.ttf", 26)
@@ -165,9 +186,9 @@ def check_image():
         d.line([(0, y), (2000, y)], fill=(255, 255, 255, 60), width=1)
         d.text((3, y + 3), str(y), fill=(255, 255, 255), font=f)
     for z in ZONES:
-        d.polygon(z["poly"], fill=z["colour"] + "33", outline=z["colour"])
-        cx = sum(p[0] for p in z["poly"]) / len(z["poly"])
-        cy = sum(p[1] for p in z["poly"]) / len(z["poly"])
+        d.polygon(z["poly"], fill=z["colour"] + "40")
+        d.line(z["poly"] + [z["poly"][0]], fill=z["colour"], width=6, joint="curve")
+        cx, cy = next(s["xy"] for s in STOPS if s["zone"] == z["id"])
         d.text((cx - 60, cy - 60), f"{z['id']} {z['name']}", fill=(0, 0, 0), font=fb, stroke_width=3,
                stroke_fill=(255, 255, 255))
     for a, b in EDGES:

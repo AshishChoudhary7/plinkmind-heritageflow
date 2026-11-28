@@ -337,8 +337,8 @@ function crowdMap() {
   const shapes = site.zones.map((z) => {
     const c = crowd?.zones?.find((x) => x.id === z.id);
     const lv = c?.level || "green";
-    const cx = z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length * W;
-    const cy = z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length * H;
+    const cx = (z.label ? z.label[0] : z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length) * W;
+    const cy = (z.label ? z.label[1] : z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length) * H;
     return `<polygon points="${z.polygon.map(([x, y]) => `${x * W},${y * H}`).join(" ")}" fill="${COL[lv]}66" stroke="${COL[lv]}"
         stroke-width="3" vector-effect="non-scaling-stroke"/>
       <g transform="translate(${cx},${cy})"><rect x="-95" y="-26" width="190" height="52" rx="26" fill="#14213dd9"/>
@@ -643,6 +643,7 @@ function setDestination(key) {
 
 function zoneCentre(id) {
   const z = site.zones.find((x) => x.id === id);
+  if (z.label) return { x: z.label[0], y: z.label[1], label: `Zone ${z.id} · ${z.name}` };
   return { x: z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length,
            y: z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length, label: `Zone ${z.id} · ${z.name}` };
 }

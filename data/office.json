@@ -2,10 +2,10 @@
  "site": {
   "id": "office",
   "name": "Office Floor",
-  "note": "Prototype on the office floor (top view of the floor model). Seven sections of 10 people; one entrance. Zone names and markers are temporary.",
+  "note": "Prototype on the office floor (top view of the floor model). Six sections of 10 people; one entrance. Zone names and markers are temporary.",
   "wifi_name": "Office Wi-Fi",
   "opening_hours": "09:30-18:30",
-  "site_capacity": 70,
+  "site_capacity": 60,
   "crowd_levels": {
    "amber_from_pct": 60,
    "red_from_pct": 80
@@ -38,48 +38,96 @@
    "id": "A",
    "name": "Main Hall",
    "capacity": 10,
-   "description": "The hall you enter. Doors from here lead to every section except the green one.",
+   "description": "One open, flat hall: the entrance at the bottom middle, and the open area at the top right. Every section's door opens into it.",
    "polygon": [
     [
      0.25,
-     0.4862
+     0.4771
     ],
     [
-     0.394,
-     0.4817
+     0.6413,
+     0.4771
     ],
     [
-     0.394,
+     0.6413,
+     0.0321
+    ],
+    [
+     0.7745,
+     0.0321
+    ],
+    [
+     0.8043,
+     0.0385
+    ],
+    [
+     0.8223,
+     0.0477
+    ],
+    [
+     0.8397,
+     0.0624
+    ],
+    [
+     0.8565,
+     0.0807
+    ],
+    [
+     0.8728,
+     0.1037
+    ],
+    [
+     0.8875,
+     0.1303
+    ],
+    [
+     0.9016,
+     0.1606
+    ],
+    [
+     0.9141,
+     0.1945
+    ],
+    [
+     0.925,
+     0.2312
+    ],
+    [
+     0.9348,
+     0.2706
+    ],
+    [
+     0.9424,
+     0.3119
+    ],
+    [
+     0.9489,
+     0.355
+    ],
+    [
+     0.9533,
+     0.3991
+    ],
+    [
+     0.956,
+     0.445
+    ],
+    [
+     0.7527,
+     0.445
+    ],
+    [
+     0.7527,
      0.7798
     ],
     [
-     0.6087,
-     0.7706
-    ],
-    [
-     0.6087,
-     0.4725
-    ],
-    [
-     0.7228,
-     0.4679
-    ],
-    [
-     0.7446,
-     0.7569
-    ],
-    [
-     0.663,
-     0.7569
-    ],
-    [
-     0.663,
+     0.25,
      0.7798
-    ],
-    [
-     0.2527,
-     0.789
     ]
+   ],
+   "label": [
+    0.5054,
+    0.7156
    ]
   },
   {
@@ -89,48 +137,88 @@
    "description": "Workshop space. Door into the Main Hall.",
    "polygon": [
     [
-     0.2272,
-     0.0807
-    ],
-    [
-     0.2293,
+     0.231,
      0.9312
     ],
     [
-     0.2011,
-     0.922
+     0.1902,
+     0.9211
     ],
     [
-     0.1304,
-     0.844
+     0.163,
+     0.9028
     ],
     [
-     0.0788,
-     0.7248
+     0.137,
+     0.8752
     ],
     [
-     0.0489,
-     0.578
+     0.113,
+     0.8394
+    ],
+    [
+     0.0924,
+     0.7963
+    ],
+    [
+     0.0745,
+     0.7459
+    ],
+    [
+     0.0598,
+     0.6908
+    ],
+    [
+     0.0495,
+     0.6312
+    ],
+    [
+     0.0429,
+     0.5688
     ],
     [
      0.0408,
-     0.4679
+     0.5046
     ],
     [
-     0.0543,
-     0.3394
+     0.0429,
+     0.4404
     ],
     [
-     0.087,
-     0.2294
+     0.0495,
+     0.378
     ],
     [
-     0.1413,
-     0.1376
+     0.0598,
+     0.3183
     ],
     [
-     0.1957,
-     0.0872
+     0.0745,
+     0.2633
+    ],
+    [
+     0.0924,
+     0.2128
+    ],
+    [
+     0.113,
+     0.1697
+    ],
+    [
+     0.137,
+     0.1339
+    ],
+    [
+     0.163,
+     0.1064
+    ],
+    [
+     0.1902,
+     0.0881
+    ],
+    [
+     0.231,
+     0.078
     ]
    ]
   },
@@ -141,20 +229,20 @@
    "description": "Enclosed room. Door into the Main Hall.",
    "polygon": [
     [
-     0.2418,
-     0.0826
-    ],
-    [
-     0.3207,
-     0.0642
+     0.2402,
+     0.0688
     ],
     [
      0.337,
-     0.4312
+     0.0688
     ],
     [
-     0.2473,
-     0.445
+     0.337,
+     0.4495
+    ],
+    [
+     0.2402,
+     0.4495
     ]
    ]
   },
@@ -166,19 +254,19 @@
    "polygon": [
     [
      0.3451,
-     0.1376
+     0.133
     ],
     [
-     0.4755,
-     0.1376
+     0.4891,
+     0.133
     ],
     [
-     0.4918,
-     0.4587
+     0.4891,
+     0.4633
     ],
     [
-     0.3478,
-     0.4771
+     0.3451,
+     0.4633
     ]
    ]
   },
@@ -190,59 +278,19 @@
    "polygon": [
     [
      0.4957,
-     0.1376
+     0.133
     ],
     [
-     0.6141,
-     0.1211
+     0.6386,
+     0.133
     ],
     [
-     0.6413,
-     0.445
+     0.6386,
+     0.4633
     ],
     [
-     0.5054,
-     0.4587
-    ]
-   ]
-  },
-  {
-   "id": "F",
-   "name": "Purple Section",
-   "capacity": 10,
-   "description": "Top-right section. Its door to the Main Hall is a guess; the Green Section opens into it.",
-   "polygon": [
-    [
-     0.6342,
-     0.0321
-    ],
-    [
-     0.6957,
-     0.0229
-    ],
-    [
-     0.7663,
-     0.0459
-    ],
-    [
-     0.8424,
-     0.1193
-    ],
-    [
-     0.9185,
-     0.2385
-    ],
-    [
-     0.9728,
-     0.3945
-    ],
-    [
-     0.962,
-     0.4055
-    ],
-    [
-     0.6495,
-     0.4358
+     0.4957,
+     0.4633
     ]
    ]
   },
@@ -250,39 +298,75 @@
    "id": "G",
    "name": "Green Section",
    "capacity": 10,
-   "description": "Bottom-right section. Door into the Purple Section.",
+   "description": "Bottom-right section. Its door opens into the open area of the Main Hall.",
    "polygon": [
     [
-     0.731,
-     0.4587
+     0.7571,
+     0.4477
     ],
     [
-     0.8587,
-     0.4358
+     0.956,
+     0.4477
     ],
     [
-     0.9538,
-     0.4404
+     0.9565,
+     0.4991
     ],
     [
-     0.9457,
-     0.6697
+     0.9549,
+     0.5505
     ],
     [
-     0.9076,
-     0.789
+     0.9505,
+     0.6009
     ],
     [
-     0.8478,
-     0.8853
+     0.944,
+     0.6505
+    ],
+    [
+     0.9359,
+     0.6972
+    ],
+    [
+     0.925,
+     0.7413
+    ],
+    [
+     0.9125,
+     0.7826
+    ],
+    [
+     0.8978,
+     0.8202
+    ],
+    [
+     0.8821,
+     0.8523
+    ],
+    [
+     0.8647,
+     0.8807
+    ],
+    [
+     0.8462,
+     0.9037
+    ],
+    [
+     0.8266,
+     0.9211
+    ],
+    [
+     0.8065,
+     0.933
     ],
     [
      0.7745,
-     0.945
+     0.9394
     ],
     [
-     0.7473,
-     0.4679
+     0.7571,
+     0.9394
     ]
    ]
   }
@@ -296,7 +380,7 @@
     "exit"
    ],
    "x": 0.5054,
-   "y": 0.7844,
+   "y": 0.7706,
    "node": "E01"
   }
  ],
@@ -312,12 +396,12 @@
    "id": "M01",
    "zone_id": "A",
    "title": "Main Hall",
-   "x": 0.3207,
-   "y": 0.6697,
-   "summary": "Temporary marker: The hall you enter. Doors from here lead to every section except the green one.",
+   "x": 0.5054,
+   "y": 0.6239,
+   "summary": "Temporary marker: One open, flat hall: the entrance at the bottom middle, and the open area at the top right. Every section's door opens into it.",
    "story": "This is a placeholder for the Main Hall. Tell us what happens here and it will appear in this space.",
    "image": "/static/shared/images/office/M01.jpg",
-   "node": "H3"
+   "node": "HC"
   },
   {
    "id": "M02",
@@ -365,24 +449,13 @@
   },
   {
    "id": "M06",
-   "zone_id": "F",
-   "title": "Purple Section",
-   "x": 0.7989,
-   "y": 0.2661,
-   "summary": "Temporary marker: Top-right section. Its door to the Main Hall is a guess; the Green Section opens into it.",
-   "story": "This is a placeholder for the Purple Section. Tell us what happens here and it will appear in this space.",
-   "image": "/static/shared/images/office/M06.jpg",
-   "node": "RF"
-  },
-  {
-   "id": "M07",
    "zone_id": "G",
    "title": "Green Section",
    "x": 0.8533,
    "y": 0.6697,
-   "summary": "Temporary marker: Bottom-right section. Door into the Purple Section.",
+   "summary": "Temporary marker: Bottom-right section. Its door opens into the open area of the Main Hall.",
    "story": "This is a placeholder for the Green Section. Tell us what happens here and it will appear in this space.",
-   "image": "/static/shared/images/office/M07.jpg",
+   "image": "/static/shared/images/office/M06.jpg",
    "node": "RG"
   }
  ],
@@ -399,13 +472,12 @@
   ],
   "offline_scanner": "SC1",
   "warm_share": {
-   "A": 0.143,
-   "B": 0.143,
-   "C": 0.143,
-   "D": 0.143,
-   "E": 0.143,
-   "F": 0.143,
-   "G": 0.143
+   "A": 0.167,
+   "B": 0.167,
+   "C": 0.167,
+   "D": 0.167,
+   "E": 0.167,
+   "G": 0.167
   },
   "move_by_capacity": true,
   "scenarios": {
@@ -417,7 +489,6 @@
      "C": 0.1,
      "D": 0.1,
      "E": 0.1,
-     "F": 0.1,
      "G": 0.1
     },
     "visits": [
@@ -445,10 +516,6 @@
       40,
       100
      ],
-     "F": [
-      40,
-      100
-     ],
      "G": [
       40,
       100
@@ -464,13 +531,12 @@
       6
      ],
      "first": {
-      "A": 0.143,
-      "B": 0.143,
-      "C": 0.143,
-      "D": 0.143,
-      "E": 0.143,
-      "F": 0.143,
-      "G": 0.143
+      "A": 0.167,
+      "B": 0.167,
+      "C": 0.167,
+      "D": 0.167,
+      "E": 0.167,
+      "G": 0.167
      }
     }
    },
@@ -482,7 +548,6 @@
      "B": 0.03,
      "C": 0.03,
      "E": 0.03,
-     "F": 0.03,
      "G": 0.03
     },
     "visits": [
@@ -507,10 +572,6 @@
       180
      ],
      "E": [
-      40,
-      80
-     ],
-     "F": [
       40,
       80
      ],
@@ -547,38 +608,48 @@
   "nodes": {
    "E01": {
     "x": 0.5054,
-    "y": 0.7844,
+    "y": 0.7706,
     "name": "Entrance"
    },
-   "H1": {
-    "x": 0.3315,
-    "y": 0.7477,
-    "name": "Main Hall, front left"
+   "HC": {
+    "x": 0.5054,
+    "y": 0.6239,
+    "name": "Main Hall, centre"
    },
-   "H2": {
-    "x": 0.6739,
-    "y": 0.7431,
-    "name": "Main Hall, front right"
-   },
-   "H3": {
+   "HL": {
     "x": 0.3207,
     "y": 0.633,
     "name": "Main Hall, left side"
    },
-   "H4": {
-    "x": 0.6739,
-    "y": 0.6239,
+   "HR": {
+    "x": 0.6902,
+    "y": 0.633,
     "name": "Main Hall, right side"
    },
-   "H5": {
-    "x": 0.3315,
+   "HBL": {
+    "x": 0.3424,
     "y": 0.5183,
     "name": "Main Hall, back left"
    },
-   "H6": {
-    "x": 0.663,
-    "y": 0.5138,
+   "HBR": {
+    "x": 0.6685,
+    "y": 0.5183,
     "name": "Main Hall, back right"
+   },
+   "HP1": {
+    "x": 0.6957,
+    "y": 0.4128,
+    "name": "Main Hall, open area (bottom)"
+   },
+   "HP2": {
+    "x": 0.788,
+    "y": 0.2477,
+    "name": "Main Hall, open area"
+   },
+   "HP3": {
+    "x": 0.8315,
+    "y": 0.3945,
+    "name": "Main Hall, by the Green Section door"
    },
    "DB": {
     "x": 0.2418,
@@ -592,22 +663,17 @@
    },
    "DD": {
     "x": 0.3668,
-    "y": 0.4752,
+    "y": 0.4725,
     "name": "Yellow Hall 1 door"
    },
    "DE": {
     "x": 0.625,
-    "y": 0.4697,
+    "y": 0.4725,
     "name": "Yellow Hall 2 door"
-   },
-   "DF": {
-    "x": 0.6848,
-    "y": 0.4495,
-    "name": "Purple Section door (guess)"
    },
    "DG": {
     "x": 0.8315,
-    "y": 0.433,
+    "y": 0.4468,
     "name": "Green Section door"
    },
    "RB": {
@@ -630,11 +696,6 @@
     "y": 0.3028,
     "name": "Yellow Hall 2"
    },
-   "RF": {
-    "x": 0.7989,
-    "y": 0.2661,
-    "name": "Purple Section"
-   },
    "RG": {
     "x": 0.8533,
     "y": 0.6697,
@@ -644,30 +705,62 @@
   "edges": [
    [
     "E01",
-    "H1"
+    "HC"
    ],
    [
     "E01",
-    "H2"
+    "HL"
    ],
    [
-    "H1",
-    "H3"
+    "E01",
+    "HR"
    ],
    [
-    "H3",
-    "H5"
+    "HC",
+    "HL"
    ],
    [
-    "H2",
-    "H4"
+    "HC",
+    "HR"
    ],
    [
-    "H4",
-    "H6"
+    "HC",
+    "HBL"
    ],
    [
-    "H3",
+    "HC",
+    "HBR"
+   ],
+   [
+    "HL",
+    "HBL"
+   ],
+   [
+    "HR",
+    "HBR"
+   ],
+   [
+    "HBR",
+    "HP1"
+   ],
+   [
+    "HR",
+    "HP1"
+   ],
+   [
+    "HP1",
+    "HP2"
+   ],
+   [
+    "HP1",
+    "HP3"
+   ],
+   [
+    "HP2",
+    "HP3"
+   ],
+   [
+    "HL",
     "DB"
    ],
    [
@@ -675,7 +768,7 @@
     "RB"
    ],
    [
-    "H5",
+    "HBL",
     "DC"
    ],
    [
@@ -683,7 +776,7 @@
     "RC"
    ],
    [
-    "H5",
+    "HBL",
     "DD"
    ],
    [
@@ -691,7 +784,7 @@
     "RD"
    ],
    [
-    "H6",
+    "HBR",
     "DE"
    ],
    [
@@ -699,15 +792,7 @@
     "RE"
    ],
    [
-    "H6",
-    "DF"
-   ],
-   [
-    "DF",
-    "RF"
-   ],
-   [
-    "RF",
+    "HP3",
     "DG"
    ],
    [

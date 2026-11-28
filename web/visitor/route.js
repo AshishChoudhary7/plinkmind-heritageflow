@@ -37,7 +37,8 @@ export function places(site) {
   site.monuments.forEach((m, i) => list.push({ key: "m:" + m.id, label: `${i + 1}. ${m.title}`, node: m.node, group: "Monuments", monument: m }));
   site.places.filter((p) => p.inside_site && p.node).forEach((p) => list.push({ key: "p:" + p.id, label: p.name, node: p.node, group: "Facilities" }));
   site.zones.forEach((z) => {
-    const cx = z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length, cy = z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length;
+    const cx = z.label ? z.label[0] : z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length,
+      cy = z.label ? z.label[1] : z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length;
     const inZone = Object.entries(site.paths.nodes).filter(([, n]) => pointInPolygon(n.x, n.y, z.polygon));
     const node = (inZone.length ? inZone : Object.entries(site.paths.nodes))
       .sort(([, a], [, b]) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0][0];

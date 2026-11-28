@@ -135,6 +135,7 @@ def load_site(conn: sqlite3.Connection, site_file: Path | None = None) -> dict:
     site = dict(data["site"])
     site["subzones"] = data.get("subzones", [])       # parts of a zone (e.g. buildings inside a campus zone)
     site["simulation"] = data.get("simulation", {})   # per-site crowd simulator settings
+    site["zone_labels"] = {z["id"]: z["label"] for z in data["zones"] if z.get("label")}   # optional label spot
     if "paths" in data:   # walkway network, plus which junction each monument/gate/facility joins it at
         site["paths"] = dict(data["paths"], attach={o["id"]: o["node"] for kind in ("monuments", "gates", "places")
                                                     for o in data[kind] if o.get("node")})
@@ -166,8 +167,11 @@ def site_bundle(conn: sqlite3.Connection) -> dict:
     site = json.loads(site_row["data_json"])
     site["content_version"] = site_row["content_version"]
     zones = [dict(r) | {"polygon": json.loads(r["polygon_json"])} for r in conn.execute("SELECT * FROM zones ORDER BY id")]
+    labels = site.pop("zone_labels", {})
     for z in zones:
         z.pop("polygon_json")
+        if z["id"] in labels:
+            z["label"] = labels[z["id"]]
     gates = [dict(r) | {"directions": r["directions"].split(",")} for r in conn.execute("SELECT * FROM gates ORDER BY id")]
     paths = site.pop("paths", None)
     subzones = site.pop("subzones", [])

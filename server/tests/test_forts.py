@@ -62,10 +62,10 @@ def test_each_site_gets_its_own_district_guide(conn, monkeypatch):
 
 
 def test_office_floor_prototype(conn):
-    """Seven sections of 10, one entrance, every marker reachable and inside its section."""
+    """Six sections of 10 (purple is part of the open hall), one entrance, every marker reachable and inside its section."""
     data = json.loads((config.DATA_DIR / "office.json").read_text(encoding="utf-8"))
     db.validate_site(data)
-    assert len(data["zones"]) == 7 and all(z["capacity"] == 10 for z in data["zones"])
+    assert len(data["zones"]) == 6 and all(z["capacity"] == 10 for z in data["zones"])
     db.load_site(conn, config.DATA_DIR / "office.json")
     site = db.site_bundle(conn)
     zones = {z["id"]: z for z in site["zones"]}
@@ -79,4 +79,4 @@ def test_office_floor_prototype(conn):
         now += timedelta(seconds=1)
         sim.tick(now)
     inside = sum(z["count"] for z in crowd.zone_estimates(conn, now, site))
-    assert 0 < inside <= 80          # a normal day stays around the floor's size, not hundreds
+    assert 0 < inside <= 70          # a normal day stays around the floor's size, not hundreds

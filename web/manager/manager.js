@@ -51,7 +51,7 @@ function setupMap() {
   const centre = (poly) => [poly.reduce((s, p) => s + p[0], 0) / poly.length * mapW,
                             poly.reduce((s, p) => s + p[1], 0) / poly.length * mapH];
   svg.innerHTML = site.zones.map((z) => {
-    const [cx, cy] = centre(z.polygon);
+    const [cx, cy] = z.label ? [z.label[0] * mapW, z.label[1] * mapH] : centre(z.polygon);
     return `<polygon class="zone-shape" id="zs-${z.id}" points="${pts(z.polygon)}"
               fill="${COLORS.green}33" stroke="${COLORS.green}"></polygon>
             <g class="zone-label" transform="translate(${cx.toFixed(0)},${cy.toFixed(0)})">
