@@ -10,7 +10,7 @@
    "amber_from_pct": 60,
    "red_from_pct": 80
   },
-  "gate_counting": false,
+  "gate_counting": true,
   "features": {
    "explore": false,
    "ar": false

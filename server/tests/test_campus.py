@@ -36,7 +36,7 @@ def test_campus_file_is_valid_with_agreed_capacities():
     assert cap == {"A": 300, "B": 500, "C": 300}
     assert sum(s["capacity"] for s in data["subzones"] if s["parent"] == "B") == 500
     assert {g["id"]: g["directions"] for g in data["gates"]} == {"G1": ["entry", "exit"], "G2": ["entry", "exit"]}
-    assert data["site"]["gate_counting"] is False
+    assert data["site"]["gate_counting"] is True          # a phone scans passes at the gates (2026-11-28)
 
 
 def test_every_building_reachable_from_both_gates(campus):
@@ -68,7 +68,7 @@ def test_simulation_uses_the_campus_gates_and_fills_buildings(campus):
     used = {r["scanner_id"] for r in conn.execute("SELECT DISTINCT scanner_id FROM scans")}
     assert used <= {"SC1", "SC2"} and used
     snap = crowd.dashboard(conn, site, clock["now"], update=False)
-    assert snap["gate_counting"] is False
+    assert snap["gate_counting"] is True
     assert snap["tracked_now"] == sum(z["count"] for z in snap["zones"]) > 0
     subs = {s["id"]: s for s in snap["subzones"]}
     zone_b = next(z for z in snap["zones"] if z["id"] == "B")

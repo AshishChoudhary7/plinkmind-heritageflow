@@ -55,3 +55,11 @@ label.check input { width: 22px; height: 22px; }
   animation: em-pulse 1.6s ease-in-out infinite; }
 .em-banner span { display: block; font-size: 14px; opacity: .9; margin-top: 4px; }
 @keyframes em-pulse { 50% { background: #9e1c1c; } }
+
+/* entry / exit switch on the scanning screen */
+.dir-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 0; }
+.dir-switch button { font: inherit; font-size: 17px; font-weight: 700; padding: 14px 10px; border-radius: 12px;
+  border: 2px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.dir-switch button.on { color: #fff; border-color: transparent; }
+.dir-switch #dirIn.on { background: var(--green); }
+.dir-switch #dirOut.on { background: var(--amber); color: #1b1300; }

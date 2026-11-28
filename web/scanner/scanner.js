@@ -296,8 +296,22 @@ function showMode() {
   if (configured) {
     $("laneName").textContent = cfg.label;
     $("dirName").textContent = cfg.direction === "entry" ? "Scanning visitors IN" : "Scanning visitors OUT";
+    // one phone at a gate that allows both ways: switch direction right here, no trip to Settings
+    const gate = site?.gates.find((g) => g.id === cfg.gate_id);
+    const both = (gate?.directions || []).includes("entry") && (gate?.directions || []).includes("exit");
+    $("dirSwitch").hidden = !both;
+    $("dirIn").classList.toggle("on", cfg.direction === "entry");
+    $("dirOut").classList.toggle("on", cfg.direction === "exit");
   }
 }
+
+document.querySelectorAll("#dirSwitch button").forEach((b) => b.addEventListener("click", () => {
+  if (!cfg || cfg.direction === b.dataset.dir) return;
+  cfg = { ...cfg, direction: b.dataset.dir };
+  store.set("cfg", cfg);
+  showMode();
+  if (navigator.vibrate) navigator.vibrate(60);
+}));
 
 $("selLane").addEventListener("change", fillDirections);
 $("btnSetup").addEventListener("click", () => { fillSetup(); $("setup").hidden = false; $("scan").hidden = true; });
