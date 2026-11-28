@@ -34,3 +34,22 @@ def test_gps_ping_in_a_doorway_is_counted(conn):
                  (db.now(),))
     door = site["paths"]["nodes"]["DG"]                   # Green Section door
     assert crowd.add_ping(conn, site, "v_gps_1", door["x"], door["y"], "gps", db.now()) in ("A", "G")
+
+
+def test_zones_count_by_location_even_without_a_gate_scan(conn):
+    """A phone sharing its location counts in its zone; once scanned OUT today it no longer does."""
+    from datetime import datetime
+    db.load_site(conn, config.DATA_DIR / "campus.json")
+    site = db.site_bundle(conn)
+    now = db.local_now()
+    conn.execute("INSERT INTO visitors (id, source, created_at, location_opt_in) VALUES ('v_loc_1', 'real', ?, 1)",
+                 (db.now(),))
+    ib2 = site["paths"]["nodes"]["IB2"]                  # inside RIC, Central block
+    crowd.add_ping(conn, site, "v_loc_1", ib2["x"], ib2["y"], "gps", db.now())
+    zones = {z["id"]: z["count"] for z in crowd.zone_estimates(conn, now, site)}
+    assert zones["B"] == 1                               # never scanned in, still counted
+    assert len(crowd.heat_points(conn, now)) == 1
+    conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, qr_payload, status, source, issued_at)"
+                 " VALUES ('TLOC1', 'v_loc_1', ?, 'x', 'exited', 'real', ?)", (now.date().isoformat(), db.now()))
+    zones = {z["id"]: z["count"] for z in crowd.zone_estimates(conn, now, site)}
+    assert zones["B"] == 0 and crowd.heat_points(conn, now) == []

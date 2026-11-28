@@ -76,13 +76,16 @@ def level(pct: float, amber_from: float, red_from: float) -> str:
 
 
 def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[dict]:
-    """Visitors per zone = inside visitors whose latest location ping (last 2 minutes) is in that zone."""
+    """Visitors per zone = people whose latest location ping (last 2 minutes) is in that zone. Counted by location:
+    a gate scan isn't needed (people slip past, or walk in without the phone being scanned), but anyone already
+    scanned OUT today no longer counts. Gate scans drive the entered / left / inside-now totals separately."""
     cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
     counts = {r["zone_id"]: r["n"] for r in conn.execute("""
         SELECT zone_id, COUNT(*) n FROM (
             SELECT p.visitor_id, p.zone_id, MAX(p.at) AS at FROM pings p
-            JOIN tickets t ON t.visitor_id = p.visitor_id AND t.status = 'inside'
-            WHERE p.at >= ? GROUP BY p.visitor_id)
+            WHERE p.at >= ? AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.visitor_id = p.visitor_id
+                               AND t.status = 'exited' AND t.visit_date = substr(p.at, 1, 10))
+            GROUP BY p.visitor_id)
         GROUP BY zone_id""", (cutoff,))}
     lv = site["site"]["crowd_levels"]
     out = []
@@ -116,12 +119,13 @@ def subzone_estimates(site: dict, heat: list[list]) -> list[dict]:
 
 
 def heat_points(conn, now: datetime, limit: int = 1500) -> list[list]:
-    """One point per visitor inside: [x, y, zone, short id]. The id lets the map glide each dot to its new spot."""
+    """One point per located visitor (same rule as zone_estimates): [x, y, zone, short id]. The id lets the map glide each dot to its new spot."""
     cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
     return [[r["x"], r["y"], r["zone_id"], r["vid"][-6:]] for r in conn.execute("""
         SELECT x, y, p.zone_id, p.visitor_id AS vid, MAX(at) FROM pings p
-        JOIN tickets t ON t.visitor_id = p.visitor_id AND t.status = 'inside'
-        WHERE p.at >= ? AND x IS NOT NULL GROUP BY p.visitor_id LIMIT ?""", (cutoff, limit))]
+        WHERE p.at >= ? AND x IS NOT NULL AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.visitor_id = p.visitor_id
+                               AND t.status = 'exited' AND t.visit_date = substr(p.at, 1, 10))
+        GROUP BY p.visitor_id LIMIT ?""", (cutoff, limit))]
 
 
 # ---------------------------------------------------------------- staff actions
