@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RIC field test</title>
+<link rel="stylesheet" href="/static/shared/base.css">
+<style>
+  body { background: #f2f3f5; margin: 0; }
+  header { background: var(--navy); color: #fff; padding: 14px 16px; }
+  header h1 { margin: 0; font-size: 19px; }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .8; }
+  main { max-width: 820px; margin: 0 auto; padding: 12px 12px 60px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 10px; font-size: 13px; color: #5b6475; }
+  .bar button { font: inherit; font-size: 13px; font-weight: 650; border: 0; border-radius: 8px; padding: 7px 12px;
+    background: var(--navy); color: #fff; cursor: pointer; }
+  .bar button.ghost { background: transparent; color: var(--navy); border: 1px solid #c9ced8; }
+  .progress { flex: 1 1 160px; height: 8px; background: #dde1e8; border-radius: 99px; overflow: hidden; }
+  .progress i { display: block; height: 100%; background: #3baa6a; width: 0; transition: width .3s; }
+  section { background: #fff; border: 1px solid #e1e4ea; border-radius: 12px; padding: 14px 14px 10px; margin-top: 12px; }
+  section h2 { font-size: 16px; margin: 0 0 2px; display: flex; gap: 8px; align-items: baseline; }
+  section h2 small { font-weight: 500; color: #7a8292; font-size: 12.5px; }
+  .why { color: #5b6475; font-size: 13px; margin: 2px 0 8px; }
+  label.item { display: flex; gap: 10px; align-items: flex-start; padding: 7px 2px; border-top: 1px solid #f0f1f4; font-size: 14.5px;
+    line-height: 1.4; cursor: pointer; }
+  label.item:first-of-type { border-top: 0; }
+  label.item input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: #3baa6a; }
+  label.item.done span { color: #7a8292; text-decoration: line-through; }
+  .expect { display: block; color: #0d5d66; font-size: 12.5px; margin-top: 2px; text-decoration: none !important; }
+  .note { background: #fff7e6; border-left: 4px solid #e8a93a; padding: 8px 10px; font-size: 13px; border-radius: 6px; margin: 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  th, td { border: 1px solid #e1e4ea; padding: 5px 6px; text-align: left; vertical-align: top; }
+  th { background: #f6f7f9; font-weight: 650; }
+  td input, td select { width: 100%; box-sizing: border-box; font: inherit; font-size: 13px; border: 0; background: transparent; padding: 2px 0; }
+  td input:focus, td select:focus { outline: 2px solid #2ba8b555; }
+  .scroll { overflow-x: auto; }
+  textarea { width: 100%; box-sizing: border-box; min-height: 90px; font: inherit; font-size: 14px; border: 1px solid #d5d9e1;
+    border-radius: 8px; padding: 8px; }
+  a { color: #0d5d66; }
+  code { background: #f1f3f6; padding: 1px 5px; border-radius: 5px; font-size: 12.5px; }
+  @media print {
+    body { background: #fff; } .bar { display: none; } section { break-inside: avoid; border-color: #bbb; }
+    header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>RIC field test: GPS, gate and crowd counts</h1>
+  <p>About 60 minutes, 2-3 people. Ticks and notes are saved on this phone.</p>
+</header>
+<main>
+  <div class="bar">
+    <div class="progress" aria-hidden="true"><i id="prog"></i></div><span id="progTxt">0 done</span>
+    <button onclick="print()">Print</button>
+    <button class="ghost" id="copyBtn">Copy results</button>
+    <button class="ghost" id="resetBtn">Clear all</button>
+  </div>
+
+  <section data-step="before">
+    <h2>0. Before you go <small>the day before</small></h2>
+    <p class="why">So nothing on the day depends on fixing things on site.</p>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Latest version deployed (<code>DEPLOY online.bat</code>), and <a href="/visitor/" target="_blank">ric.tail0687a3.ts.net/visitor/</a> opens on mobile data</span></label>
+      <label class="item"><input type="checkbox"><span>Three phones charged, plus a power bank: <b>Gate phone</b>, <b>Visitor A</b> (Android, Chrome), <b>Visitor B</b> (another phone, an iPhone if you have one)</span></label>
+      <label class="item"><input type="checkbox"><span>Control room open on a laptop or tablet: <a href="/manager/" target="_blank">/manager/</a></span></label>
+      <label class="item"><input type="checkbox"><span>Posters printed from <a href="/setup/poster.html" target="_blank">/setup/poster.html</a> (entrance poster and staff card)</span></label>
+      <label class="item"><input type="checkbox"><span>On both visitor phones: <b>location turned on</b> in phone settings, screen timeout set to 5 minutes or longer</span></label>
+      <label class="item"><input type="checkbox"><span>Control room: simulator <b>not running</b> (press <b>D</b>; it should say Start simulation). Otherwise the counts mix with fake visitors.</span></label>
+    </div>
+  </section>
+
+  <section data-step="setup">
+    <h2>1. Set up at Gate 1 <small>5 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Gate phone: scan the <b>Gate scanner</b> code on the staff card, choose <b>Gate 1</b>, allow the camera
+        <em class="expect">Expect: camera view with the Entry / Exit switch, "Online"</em></span></label>
+      <label class="item"><input type="checkbox"><span>Visitor A and B: scan the <b>entrance poster</b> with the phone camera, tap <b>Start my visit</b> (keep "Share my location" ticked), allow location
+        <em class="expect">Expect: the RIC app opens in the browser; nothing to install</em></span></label>
+      <label class="item"><input type="checkbox"><span>Both visitors: <b>Get my ticket</b>
+        <em class="expect">Expect: a QR pass and a ticket number</em></span></label>
+      <label class="item"><input type="checkbox"><span>Visitor B: tap <b>हिंदी</b> in the header and keep Hindi for the whole test
+        <em class="expect">Expect: everything except place names switches to Hindi</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="gate">
+    <h2>2. Gate scans <small>5 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Scan Visitor A in, then Visitor B
+        <em class="expect">Expect: green "Welcome to Campus Live"; control room shows Entered 2, Inside 2 within ~5 s</em></span></label>
+      <label class="item"><input type="checkbox"><span>Scan Visitor A <b>again</b> on Entry
+        <em class="expect">Expect: red "Already used"</em></span></label>
+      <label class="item"><input type="checkbox"><span>Type Visitor B's ticket number in "Type the ticket number" (as if the QR won't scan)
+        <em class="expect">Expect: red "Already used" (B is already in), which proves typing works</em></span></label>
+      <label class="item"><input type="checkbox"><span>Visitor phones: open the <b>Ticket</b> tab
+        <em class="expect">Expect: status changes to "On campus"</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="walk">
+    <h2>3. Location walk <small>25 min</small></h2>
+    <p class="why">The main question of the day: is GPS good enough at RIC to count people per zone and block?</p>
+    <div class="note">At each stop, <b>stand still for 1 minute</b>, then read Visitor A's <b>Me → 📡 Location test</b> screen
+      (accuracy, which zone it says) and look at the control room (is the count in the right zone or block?).
+      Do the same on Visitor B if you can.</div>
+    <div class="scroll"><table id="walk">
+      <tr><th>#</th><th>Stop (point on the map)</th><th>Accuracy (m)</th><th>Phone says</th><th>Control room right?</th><th>Notes</th></tr>
+    </table></div>
+  </section>
+
+  <section data-step="inside">
+    <h2>4. Inside a building and screen off <small>10 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Walk into the <b>RIC Central block</b> lobby and wait 2 minutes
+        <em class="expect">Note: does it stay in RIC / Central block? Does the dot stop moving (as it did in the office)?</em></span></label>
+      <label class="item"><input type="checkbox"><span>Walk from the Central block to the <b>North block</b> through the inside link
+        <em class="expect">Note: does the block change in the control room?</em></span></label>
+      <label class="item"><input type="checkbox"><span>Back outside: <b>lock Visitor A's screen for 3 minutes</b>, then unlock
+        <em class="expect">Expect: A drops out of the zone count after about 2 minutes, and comes back within seconds of unlocking (a browser limit; the app version would fix it)</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="directions">
+    <h2>5. Directions <small>5 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Visitor A at the lawn: Map → From <b>📍 My position</b> → To <b>Bhamashah Techno Hub</b>; follow the steps
+        <em class="expect">Note: are the turns and "head north / south" right on the ground? Is the distance about right?</em></span></label>
+      <label class="item"><input type="checkbox"><span>Visitor B: same route in Hindi; try <b>📱 AR guide</b>
+        <em class="expect">Note: do the Hindi directions read naturally?</em></span></label>
+      <label class="item"><input type="checkbox"><span>Open a building page (e.g. RIC Central block) and tap <b>▶ Listen</b> on both phones
+        <em class="expect">Expect: English voice on A, Hindi voice on B (or a message that no Hindi voice is installed)</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="staff">
+    <h2>6. Staff actions and emergency drill <small>8 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Control room: <b>Recommend zone</b> → BTH
+        <em class="expect">Expect: a banner on both phones within seconds ("Visit Zone C (BTH) first")</em></span></label>
+      <label class="item"><input type="checkbox"><span>Control room: <b>One-way walkway</b> → west road crossing → Data Centre drop-off → Set one-way. Visitor A: directions from Gate 1 to BTH
+        <em class="expect">Expect: purple arrow on the west road; the route avoids walking north on that stretch</em></span></label>
+      <label class="item"><input type="checkbox"><span>End the recommendation and the one-way</span></label>
+      <label class="item"><input type="checkbox"><span><b>Emergency drill</b> (tell people nearby first): control room → Emergency → keep the default message
+        <em class="expect">Expect: phones buzz and turn red with "Show me the way out"; gate phone turns red</em></span></label>
+      <label class="item"><input type="checkbox"><span>During the drill, try scanning a new pass <b>in</b>, then switch to Exit and scan Visitor A <b>out</b>
+        <em class="expect">Expect: entry refused ("Emergency: entry is stopped"), exit accepted</em></span></label>
+      <label class="item"><input type="checkbox"><span>End emergency; scan Visitor A back in
+        <em class="expect">Expect: everything back to normal, entry accepted</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="guide">
+    <h2>7. Jaipur guide <small>3 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Home → Places worth a visit → <b>📍 Near me</b>
+        <em class="expect">Expect: Jhalana Leopard Safari first, "≈ under 1 km"</em></span></label>
+      <label class="item"><input type="checkbox"><span>Tap <b>Directions ↗</b> on Jawahar Kala Kendra
+        <em class="expect">Expect: Google Maps opens with JKK</em></span></label>
+    </div>
+  </section>
+
+  <section data-step="end">
+    <h2>8. Finish and collect the data <small>5 min</small></h2>
+    <div class="items">
+      <label class="item"><input type="checkbox"><span>Switch the gate phone to <b>Exit</b> and scan both visitors out
+        <em class="expect">Expect: Inside 0; zone counts back to 0 within about 2 minutes</em></span></label>
+      <label class="item"><input type="checkbox"><span>Control room → <b>📊 Report</b> for today
+        <em class="expect">Expect: entries, exits, rejected scans (the "already used" ones), people per zone through the walk, staff actions including the emergency drill</em></span></label>
+      <label class="item"><input type="checkbox"><span>Download both CSVs (People per minute, Gate scans) and tap <b>Copy results</b> above; send them to me</span></label>
+    </div>
+  </section>
+
+  <section data-step="notes">
+    <h2>Anything odd</h2>
+    <p class="why">Screens that looked wrong, confusing wording, places where the phone lost signal, what visitors would ask.</p>
+    <textarea id="notes" placeholder="Write here…"></textarea>
+  </section>
+</main>
+<script>
+  const STOPS = [
+    ["Gate 1 forecourt", "J01"], ["Data Centre entrance", "DA"], ["Middle of the west road", "J05"],
+    ["Techno Hub entrance (BTH)", "DC"], ["North lawn path", "J17"], ["RIC walkway by the North block", "J16"],
+    ["RIC North block west entrance", "DB1W"], ["RIC walkway by the Central block", "J15"],
+    ["RIC South block west entrance", "DB3W"], ["Middle of the RIC lawn", "J18"], ["Gate 2 forecourt", "J12"],
+    ["East road by RIC Central block", "J10"],
+  ];
+  const KEY = "ricFieldTest";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch { saved = {}; }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* not saved */ } };
+
+  // walk table
+  const tbl = document.getElementById("walk");
+  STOPS.forEach(([name, id], i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${i + 1}</td><td>${name} <small style="color:#7a8292">(${id})</small></td>
+      <td><input inputmode="numeric" data-k="w${i}a" placeholder="m"></td>
+      <td><input data-k="w${i}z" placeholder="zone / block"></td>
+      <td><select data-k="w${i}c"><option value=""></option><option>Yes</option><option>Late</option><option>Wrong zone</option><option>Missing</option></select></td>
+      <td><input data-k="w${i}n"></td>`;
+    tbl.appendChild(tr);
+  });
+
+  // ticks: each checkbox gets a stable key from its section and position
+  document.querySelectorAll("section[data-step]").forEach((sec) => {
+    sec.querySelectorAll("label.item input").forEach((cb, i) => {
+      cb.dataset.k = `${sec.dataset.step}${i}`;
+    });
+  });
+  const fields = document.querySelectorAll("[data-k], #notes");
+  fields.forEach((el) => {
+    const k = el.dataset.k || "notes";
+    if (el.type === "checkbox") el.checked = !!saved[k]; else if (saved[k] != null) el.value = saved[k];
+    el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+      saved[k] = el.type === "checkbox" ? el.checked : el.value;
+      save(); update();
+    });
+  });
+  function update() {
+    const boxes = [...document.querySelectorAll("label.item input")];
+    boxes.forEach((b) => b.closest("label").classList.toggle("done", b.checked));
+    const n = boxes.filter((b) => b.checked).length;
+    document.getElementById("prog").style.width = (100 * n / boxes.length) + "%";
+    document.getElementById("progTxt").textContent = `${n} of ${boxes.length} done`;
+  }
+  update();
+
+  document.getElementById("resetBtn").onclick = () => {
+    if (!confirm("Clear all ticks, the walk table and notes on this phone?")) return;
+    saved = {}; save(); location.reload();
+  };
+  document.getElementById("copyBtn").onclick = async () => {
+    const lines = ["RIC field test " + new Date().toLocaleString("en-IN"), "", "Location walk:",
+      "# | stop | accuracy m | phone says | control room | notes"];
+    STOPS.forEach(([name], i) => lines.push([i + 1, name, saved[`w${i}a`] || "", saved[`w${i}z`] || "", saved[`w${i}c`] || "",
+      saved[`w${i}n`] || ""].join(" | ")));
+    lines.push("", "Not ticked:");
+    document.querySelectorAll("label.item").forEach((l) => {
+      if (l.querySelector("input").checked) return;
+      const span = l.querySelector("span").cloneNode(true);
+      span.querySelectorAll(".expect").forEach((e) => e.remove());
+      lines.push("- " + span.textContent.trim().replace(/\s+/g, " "));
+    });
+    lines.push("", "Notes:", saved.notes || "(none)");
+    const text = lines.join("\n");
+    try { await navigator.clipboard.writeText(text); document.getElementById("copyBtn").textContent = "Copied"; }
+    catch { prompt("Copy this:", text); }
+  };
+</script>
+</body>
+</html>
