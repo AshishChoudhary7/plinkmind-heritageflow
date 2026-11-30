@@ -161,10 +161,9 @@ public class MainActivity extends Activity {
     }
 
     /** localhost, *.lan / *.local names and private IPv4 ranges (10.x, 172.16-31.x, 192.168.x) */
-    // the online server (Proxmox container, public through Tailscale Funnel)
+    // an online site the visitor opened over https (a real certificate); location still needs their OK twice
     static boolean isOurOnlineHost(String host) {
-        return host.endsWith(".tail0687a3.ts.net")              // Tailscale Funnel (RIC is online here)
-                || host.equals("plinkmind.duckdns.org") || host.endsWith(".plinkmind.duckdns.org");
+        return host.contains(".");
     }
 
     static boolean isLocalHost(String host) {

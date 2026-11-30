@@ -57,8 +57,7 @@
         <button class="ghost" data-port="8081">Campus Live</button>
         <button class="ghost" data-port="8082">Jaigarh Fort</button>
         <button class="ghost" data-port="8083">Chittorgarh Fort</button></div>
-      <p style="margin:12px 0 0">Online:</p>
-      <div class="two"><button class="gold" data-host="ric.tail0687a3.ts.net">RIC Campus (online)</button></div>
+
     </div>
     <p class="small">Tip: the site's Visitor app QR code works too.</p>
   </div>
@@ -73,7 +72,7 @@
   const $ = (id) => document.getElementById(id);
   const q = new URLSearchParams(location.search);
   const last = q.get("last") || "";
-  // a laptop on the Wi-Fi is an IP address (needs a port); an online site is a name like ric.plinkmind.duckdns.org
+  // a laptop on the Wi-Fi is an IP address (needs a port); an online site is a name like ric.example.org
   const isIp = (h) => /^\d+\.\d+\.\d+\.\d+$/.test(h) || h === "localhost";
   const clean = (v) => {                       // accept "192.168.1.5:8080", "http://…/visitor/" and similar
     v = v.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
