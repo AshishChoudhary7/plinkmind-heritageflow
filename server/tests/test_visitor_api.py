@@ -96,3 +96,10 @@ def test_new_pages_are_served(client):
     for path in ("/visitor/sw.js", "/visitor/visitor.js", "/visitor/manifest.webmanifest", "/scanner/scanner.js",
                  "/setup/", "/manager/manager.js"):
         assert client.get(path).status_code == 200, path
+
+
+def test_app_files_are_always_rechecked(client):
+    """After an update phones must get the new app, not a copy the browser kept."""
+    for path in ("/visitor/", "/visitor/visitor.js", "/manager/manager.js", "/scanner/", "/setup/poster.html", "/"):
+        assert client.get(path).headers.get("cache-control") == "no-cache", path
+    assert client.get("/api/link-qr.svg?path=/visitor/").headers["cache-control"] == "no-store"   # untouched

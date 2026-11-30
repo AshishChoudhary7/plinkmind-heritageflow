@@ -83,6 +83,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Plinkmind Audience Flow", lifespan=lifespan)
+
+
+APP_PAGES = ("/visitor", "/manager", "/scanner", "/setup", "/start")
+
+
+@app.middleware("http")
+async def fresh_app_code(request: Request, call_next):
+    """The apps' own pages, scripts and styles: browsers must check for a newer version every time (a quick
+    "not modified" reply when nothing changed). Without this, phones kept running an old app after an update."""
+    response = await call_next(request)
+    path = request.url.path
+    if (path == "/" or path.startswith(APP_PAGES)) and "cache-control" not in response.headers:
+        response.headers["Cache-Control"] = "no-cache"
+    return response
 # The start page (served by any site) reads each site's public content; allow those read-only requests.
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])

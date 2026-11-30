@@ -1,7 +1,7 @@
 // Keeps the visitor app working when the site Wi-Fi drops.
 // Everything: ask the site server first (always the latest version), save a copy,
 // and use the saved copy only when the server can't be reached.
-const CACHE = "audienceflow-v12";
+const CACHE = "audienceflow-v13";
 const SHELL = ["/visitor/", "/visitor/index.html", "/visitor/visitor.css", "/visitor/visitor.js", "/visitor/route.js", "/visitor/geo.js",
   "/visitor/icon.svg", "/visitor/manifest.webmanifest"];
 

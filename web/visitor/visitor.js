@@ -222,7 +222,9 @@ async function onGpsFix(pos) {
       catch (e) { if (e.status === 404) registerVisitor(); }
     }
   }
-  if (["map", "gps"].includes(currentTab()) && !picking) render();
+  // redraw for the new position, but not while the visitor is choosing in a dropdown (it would snap shut)
+  const busy = document.activeElement?.tagName === "SELECT" && view.contains(document.activeElement);
+  if (["map", "gps"].includes(currentTab()) && !picking && !busy) render();
 }
 
 function onGpsError(err) {
@@ -684,7 +686,16 @@ const screens = {
 };
 
 function paint(html) {
-  if (view._html !== html) { view.innerHTML = html; view._html = html; }   // untouched if nothing changed
+  if (view._html === html) return;                                    // untouched if nothing changed
+  // Keep map pictures that are already on screen. Without this, every GPS reading or crowd update rebuilt the map
+  // <img>, and the (large) aerial photo flashed and often never finished loading before the next rebuild.
+  const keep = new Map([...view.querySelectorAll(".map img")].map((im) => [im.getAttribute("src"), im]));
+  view.innerHTML = html;
+  view._html = html;
+  for (const im of view.querySelectorAll(".map img")) {
+    const old = keep.get(im.getAttribute("src"));
+    if (old) { im.replaceWith(old); keep.delete(im.getAttribute("src")); }
+  }
 }
 
 function nameThePage() {
