@@ -1,2 +1,3 @@
-*.bat text eol=crlf
+# .bat files are stored as-is with Windows line endings, so they work from a GitHub ZIP download too
+*.bat -text
 *.sh text eol=lf

@@ -6,7 +6,7 @@ is left as it was.
 **Already done in this copy**
 - Runs over **https** (self-signed certificate: browsers warn once per site address; click Advanced, then Proceed).
 - The **crowd simulator stays idle**. Start it only if needed: open a control room, press **D**, **Start simulation**.
-- Start and stop with **`START server.bat`** / **`STOP server.bat`**. Each site keeps its own database in `data/`.
+- Start and stop with **`RUN server.bat`** / **`STOP server.bat`**. Each site keeps its own database in `data/`.
 - **Gate scanning is phone-only** (no dedicated scanner hardware).
 - The Android app opens the sites over https and accepts the laptop's own certificate on local network addresses only.
 

@@ -1,5 +1,5 @@
 @echo off
-rem Stops the Audience Flow sites started by "START server.bat" (ports 8080-8089).
+rem Stops the Audience Flow sites started by "RUN server.bat" (ports 8080-8089).
 cd /d "%~dp0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "$c = Get-NetTCPConnection -LocalPort (8080..8089) -State Listen -ErrorAction SilentlyContinue;" ^

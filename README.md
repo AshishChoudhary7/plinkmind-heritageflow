@@ -1,96 +1,82 @@
 # Plinkmind Audience Flow
 
-**Audience Flow** (Plinkmind Audience Flow Management Software) runs a heritage site entirely offline from one laptop or mini-PC: a site server, a visitor web app, a gate scanner app and a control room. The bundled sample site is *Heritage Fort*.
+Visitor guidance and crowd management for heritage sites and campuses. One computer runs everything:
 
-Design: [docs/architecture.md](docs/architecture.md) · Original plan: [../demo_plan_draft.md](../demo_plan_draft.md)
+- **Visitor app** (in the phone's browser): QR pass, map and directions, live crowd levels, building stories with
+  audio, a district guide (ODOP products, crafts, places nearby), English and Hindi
+- **Gate scanner** (a phone): scans passes in and out, keeps working offline
+- **Control room**: people inside, crowd per zone, alerts, staff actions (recommend a zone, hold entry, one-way
+  walkways, emergency), and a daily report with CSV export
 
-> Internal names left unchanged on purpose: the `demo/` folder, `data/demo_fort.json`, the `/api/demo/...` presenter controls and the site id `demofort` (it is part of every signed ticket).
+Five sample sites run side by side, each with its own data:
 
-## First-time setup (Windows)
+| Port | Site |
+|---|---|
+| 8080 | Heritage Fort (sample site) |
+| 8081 | Campus Live: Data Centre, RIC and Bhamashah Techno Hub, Jaipur |
+| 8082 | Jaigarh Fort |
+| 8083 | Chittorgarh Fort |
+| 8084 | Office Floor (prototype) |
 
-```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python tools\make_certs.py
-```
+## Run it (Windows)
 
-Install `certs\ca.crt` on each phone once:
-Android → *Settings → Security → Encryption & credentials → Install a certificate → CA certificate*.
+1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). In the installer, tick
+   **"Add python.exe to PATH"**.
+2. Download this repository (**Code → Download ZIP**, then extract it, or clone it with GitHub Desktop).
+3. Double-click **`RUN server.bat`**.
+   - The first run sets itself up in about a minute. It needs internet this once to download packages.
+   - The browser then opens the start page, `https://localhost:8080/`. Pick a site.
+4. The browser warns that the certificate isn't trusted. That's expected (each computer makes its own): click
+   **Advanced → Proceed**, once for each site address.
+5. To stop, double-click **`STOP server.bat`**, or close the server window.
 
-## Run
+## Use it with phones
 
-```powershell
-.venv\Scripts\python tools\run_server.py
-```
+1. Phones join the **same Wi-Fi** as the computer.
+2. On the computer, open a site's **Phone setup & QR** page from the start page. Phones scan the codes there.
+3. If Windows asks about the firewall, allow **Private networks**.
+4. Each phone accepts the certificate warning once, or installs the site certificate from the setup page to stop
+   the warnings.
 
-Connect the phones to the same Wi-Fi, then open:
+| Page | What it is |
+|---|---|
+| `/visitor/` | Visitor app: get a pass, map, crowd, guide |
+| `/scanner/` | Gate scanner: pick the gate once, then the **Entry / Exit** switch |
+| `/manager/` | Control room. **📊 Report** for the daily report and CSVs. Press **D** for the crowd simulator |
+| `/setup/` | QR codes, posters, field-test checklist |
 
-- **Visitor app:** `https://<laptop-ip>:8443/visitor/`
-- **Gate scanner:** `https://<laptop-ip>:8443/scanner/`
-- **Manager website:** `https://<laptop-ip>:8443/manager/`
+**If a phone can't load the page:** the Wi-Fi may block devices from reaching each other ("client isolation"). Use a
+phone hotspot instead. A VPN on the computer can also block it.
 
-If the laptop's IP changes (e.g. a new access point), run `tools\make_certs.py --ip <new-ip>` again. The phones don't need the certificate reinstalled.
+**Camera scanning** works best in Chrome on Android. Every scanner also has a "type the ticket number" box.
 
-### Quickest: plain http on the Wi-Fi (no certificate)
+## Try it without people: the simulator
 
-```powershell
-.venv\Scripts\python tools\run_server.py --http --lan --sim --port 8080
-```
+In a control room, press **D**, then **Start simulation**. Simulated visitors arrive, walk between zones and leave.
+Try **Festival rush** to see a zone turn red and the alerts and advice that follow. The simulator never starts on
+its own, and the daily report leaves simulated data out unless you ask for it.
 
-On the laptop, open `http://<laptop-ip>:8080/setup/` (not `localhost`, so the QR codes work for phones). Phones scan the
-QR codes there.
+## Project layout
 
-**On http, phones switch off the camera and offline mode.** Fix it once per phone (Chrome on Android, no certificate):
-- Open `chrome://flags`, search **Insecure origins treated as secure**, set **Enabled**, enter `http://<laptop-ip>:8080`, tap **Relaunch**.
-- Without this, everything else works, and the scanner can still use *Type or paste a ticket code*.
+- `server/`: the site server (Python, FastAPI, SQLite). One copy runs per site.
+- `web/`: the apps (plain HTML and JavaScript, no build step). `visitor/i18n.js` holds the Hindi.
+- `data/`: site files (zones, gates, walkways, buildings) and district guides. Databases are created here on first run.
+- `tools/`: `run_all_sites.py`, `run_server.py`, `make_certs.py`, `pin_map.py` (pin a map to GPS)
+- `site_sources/`: how the Office Floor and RIC maps were made
+- `android/`: the Android app (paused)
+- `docs/`: design notes
 
-The firewall and Wi-Fi notes below apply to http too (use the port you chose).
-
-### Testing with phones on an existing Wi-Fi with https (e.g. the office)
-
-1. Start the server: `.venv\Scripts\python tools\run_server.py --sim`
-2. **Windows Firewall:** when Windows asks, allow Python on the network. If no prompt appears, or the office network is
-   set as *Public*, run this once in an **administrator** PowerShell:
-   `New-NetFirewallRule -DisplayName "Audience Flow 8443" -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow`
-3. Find the laptop's Wi-Fi address with `ipconfig` (*Wireless LAN adapter Wi-Fi → IPv4 Address*).
-   If it's new, run `tools\make_certs.py` again.
-4. On each phone, on the same Wi-Fi, open `https://<laptop-ip>:8443/setup/` and follow the steps there to install the
-   site certificate (once per phone).
-5. Visitor phone → `/visitor/` · scanner phone → `/scanner/` · laptop → `/manager/?demo`
-
-**If a phone can't load the page:**
-- The Wi-Fi may block devices from talking to each other ("client isolation"). Use a phone hotspot instead, with
-  mobile data off.
-- A VPN on the laptop (e.g. Cloudflare WARP) can also block it: pause the VPN while testing.
-
-**Camera scanning** needs Chrome on Android. On other browsers the scanner shows a "type or paste a ticket code" box.
-
-### Just this laptop (no phones, no certificates)
-
-```powershell
-.venv\Scripts\python tools\run_server.py --http --sim --port 8080
-```
-Then open `http://127.0.0.1:8080/manager/`.
-
-## Control room (manager website)
-
-- **Live numbers:** visitors inside, entered/left today, gate rejections by reason, scanners online
-- **Bird's-eye heatmap:** Zones A/B/C coloured green / amber / red, updated every 2 seconds
-- **Alerts:** open and close by themselves; buttons to *Acknowledge* and *Recommend Zone X*
-- **Staff actions:** recommend a zone, hold entry (and end them)
-- **Gates:** each scanner's status (online / offline but saving scans / not connected) and counts
-
-**Presenter controls:** press **D** (or open `/manager/?demo`) to show or hide them:
-- *Start simulation* / *Pause*
-- *Normal day*: all zones green
-- *Festival rush*: Zone A turns red in about 90 seconds
-- *Gate goes offline*: Sun Gate lane 2 stops reporting for 45 seconds, then uploads its saved scans
-- *Reset demo*: empty fort, all records cleared
-
-Use `--sim` (or `HF_SIM_AUTOSTART=1`) to start the simulation as soon as the server starts.
-
-## Tests
+## For developers
 
 ```powershell
 .venv\Scripts\python -m pytest server/tests -q
 ```
+
+One site on its own, plain http, this computer only:
+
+```powershell
+.venv\Scripts\python tools\run_server.py --http --site campus.json --port 8081
+```
+
+Settings (environment variables): `HF_SITES` (which sites run, e.g. `campus`), `HF_PUBLIC_DOMAIN` (when hosted
+online, each site is `https://<subdomain>.<domain>`), `HF_SIM_AUTOSTART=1` (start the simulator at once).
