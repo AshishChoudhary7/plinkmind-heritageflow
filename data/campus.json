@@ -12,7 +12,7 @@
   },
   "gate_counting": true,
   "features": {
-   "explore": false,
+   "explore": true,
    "ar": false
   },
   "words": {
@@ -77,7 +77,8 @@
     ]
    },
    "north_deg": 357.6
-  }
+  },
+  "district": "jaipur"
  },
  "zones": [
   {

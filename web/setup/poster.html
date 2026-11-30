@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Site posters</title>
+<link rel="stylesheet" href="/static/shared/base.css">
+<style>
+  body { background: #e9edf3; margin: 0; }
+  .tools { max-width: 210mm; margin: 16px auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+    padding: 0 12px; }
+  .tools button { font: inherit; font-weight: 650; border: 0; border-radius: 10px; padding: 10px 16px; cursor: pointer;
+    background: var(--navy); color: #fff; }
+  .tools span { flex: 1 1 260px; font-size: 14px; color: #5b6475; }
+  .page { width: 210mm; height: 297mm; margin: 0 auto 16px; background: #fff; box-sizing: border-box;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .12); display: flex; flex-direction: column; overflow: hidden; }
+
+  /* visitor poster */
+  .top { background: var(--navy); color: #fff; padding: 14mm 16mm 12mm; }
+  .top .site { font-size: 7mm; font-weight: 700; color: var(--gold); letter-spacing: .02em; margin: 0; }
+  .top .where { font-size: 4.2mm; opacity: .8; margin: 1.5mm 0 0; }
+  .top h1 { font-size: 13.5mm; line-height: 1.05; margin: 7mm 0 0; color: #fff; }
+  .mid { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10mm 16mm 0; }
+  .qrbox { border: 1.2mm solid var(--navy); border-radius: 6mm; padding: 5mm; background: #fff; }
+  .qrbox img { width: 92mm; height: 92mm; display: block; }
+  .scan { font-size: 8mm; font-weight: 800; color: var(--navy); margin: 5mm 0 0; }
+  .url { font-size: 4mm; color: #5b6475; margin: 1.5mm 0 0; word-break: break-all; text-align: center; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; width: 100%; margin: 9mm 0 0; }
+  .step { background: #f3f5f9; border-radius: 4mm; padding: 5mm 4mm; text-align: center; }
+  .step b { display: grid; place-items: center; width: 10mm; height: 10mm; margin: 0 auto 2.5mm; border-radius: 50%;
+    background: var(--gold); color: var(--navy); font-size: 5.5mm; }
+  .step span { font-size: 4.3mm; line-height: 1.35; color: #1d2433; }
+  .note { font-size: 3.9mm; color: #5b6475; text-align: center; margin: 7mm 0 0; line-height: 1.45; }
+  .foot { display: flex; align-items: center; justify-content: space-between; padding: 8mm 16mm; border-top: 1px solid #e3e7ee; }
+  .foot img { height: 11mm; }
+  .foot span { font-size: 3.6mm; color: #8a93a3; }
+
+  /* staff card */
+  .staff .top h1 { font-size: 11mm; }
+  .staff .codes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; padding: 14mm 16mm 0; align-content: start; }
+  .staff .code { text-align: center; }
+  .staff .code img { width: 72mm; height: 72mm; border: .8mm solid var(--navy); border-radius: 4mm; padding: 3mm; }
+  .staff .code h2 { font-size: 7mm; margin: 4mm 0 1mm; color: var(--navy); }
+  .staff .code p { font-size: 4mm; color: #5b6475; margin: 0; line-height: 1.4; }
+  .staff .how { margin: 12mm 16mm 0; background: #f3f5f9; border-radius: 4mm; padding: 6mm 7mm; font-size: 4.2mm; line-height: 1.55; }
+  .staff .how ol { margin: 2mm 0 0; padding-left: 6mm; }
+
+  @media print {
+    body { background: #fff; }
+    .tools { display: none; }
+    .page { margin: 0; box-shadow: none; break-after: page; }
+    @page { size: A4; margin: 0; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="tools">
+  <button onclick="print()">Print (2 A4 pages)</button>
+  <span id="hint">Page 1: stick at each entrance and the gate, at eye level. Page 2: for staff, keep at the gate.
+    In the print dialog, turn on <b>Background graphics</b>.</span>
+</div>
+
+<section class="page">
+  <div class="top">
+    <p class="site" id="siteName">Loading…</p>
+    <p class="where" id="siteWhere"></p>
+    <h1>Your free pass, map and live crowd levels</h1>
+  </div>
+  <div class="mid">
+    <div class="qrbox"><img id="qrVisitor" alt="QR code: open the visitor app"></div>
+    <p class="scan">Scan with your phone camera</p>
+    <p class="url" id="urlVisitor"></p>
+    <div class="steps">
+      <div class="step"><b>1</b><span>Scan the code. The guide opens in your browser: nothing to install.</span></div>
+      <div class="step"><b>2</b><span>Tap <strong>Get my pass</strong>. Free, no name or phone number needed.</span></div>
+      <div class="step"><b>3</b><span>Show the pass QR at the gate, on the way in and out.</span></div>
+    </div>
+    <p class="note">Keep <strong>Share my location</strong> on to see how busy each area is and to help everyone avoid crowds.<br>
+      Only a random ID and a spot on the map are shared, and positions are deleted after 30 minutes.</p>
+  </div>
+  <div class="foot"><img src="/static/shared/images/brand/plinkmind_logo_black.png" alt="Plinkmind">
+    <span>Plinkmind Audience Flow</span></div>
+</section>
+
+<section class="page staff">
+  <div class="top">
+    <p class="site" id="siteName2"></p>
+    <p class="where">Staff card: keep at the gate</p>
+    <h1>Gate scanner and control room</h1>
+  </div>
+  <div class="codes">
+    <div class="code"><img id="qrScanner" alt="QR code: gate scanner"><h2>Gate scanner</h2>
+      <p>Open on the gate phone. Pick the gate once, then use the <b>Entry / Exit</b> switch.</p>
+      <p class="url" id="urlScanner"></p></div>
+    <div class="code"><img id="qrManager" alt="QR code: control room"><h2>Control room</h2>
+      <p>Live counts per zone, alerts, recommendations and the emergency button.</p>
+      <p class="url" id="urlManager"></p></div>
+  </div>
+  <div class="how"><b>At the gate</b>
+    <ol>
+      <li>Visitor shows the pass QR on their phone; scan it. Green = let them in, red = read the reason on screen.</li>
+      <li>Someone leaving: tap <b>⬆ Exit (OUT)</b>, scan their pass, then switch back to <b>⬇ Entry (IN)</b>.</li>
+      <li>No phone or a flat battery: type the ticket number printed under the pass QR (“Type the ticket number”).</li>
+      <li>Emergency in the control room: the scanner turns red and stops entries. Let everyone out.</li>
+    </ol></div>
+  <div class="foot"><img src="/static/shared/images/brand/plinkmind_logo_black.png" alt="Plinkmind">
+    <span>Plinkmind Audience Flow</span></div>
+</section>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const q = (path) => `/api/link-qr.svg?path=${encodeURIComponent(path)}&v=3`;
+  $("qrVisitor").src = q("/visitor/#/ticket");
+  $("qrScanner").src = q("/scanner/");
+  $("qrManager").src = q("/manager/");
+  fetch("/api/site").then((r) => r.json()).then((s) => {
+    $("siteName").textContent = $("siteName2").textContent = s.site.name;
+    document.title = `${s.site.name} - posters`;
+  });
+  fetch("/api/sites").then((r) => r.json()).then((d) => {
+    const me = d.sites.find((x) => x.id === d.current);
+    if (me?.tagline) $("siteWhere").textContent = me.tagline;
+    const base = me?.url || location.origin;
+    $("urlVisitor").textContent = base.replace(/^https?:\/\//, "") + "/visitor/";
+    $("urlScanner").textContent = base.replace(/^https?:\/\//, "") + "/scanner/";
+    $("urlManager").textContent = base.replace(/^https?:\/\//, "") + "/manager/";
+    if (["localhost", "127.0.0.1"].includes(location.hostname) && !me?.url) {
+      $("hint").innerHTML += " <br>Opened as localhost: the codes use this laptop's Wi-Fi address so phones can open them.";
+    }
+  }).catch(() => {});
+</script>
+</body>
+</html>
