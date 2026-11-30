@@ -272,3 +272,24 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 
 .lang-btn { margin-left: auto; margin-right: 8px; background: transparent; color: #fff; border: 1px solid #ffffff55;
   border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 650; }
+
+/* arrival: nearby places card */
+.nearby-sheet { position: fixed; left: 10px; right: 10px; bottom: 74px; z-index: 30; background: #fff; border-radius: 18px;
+  box-shadow: 0 10px 34px rgba(20, 33, 61, .28); padding: 6px 14px 12px; max-width: 520px; margin: 0 auto;
+  transform: translateY(130%); transition: transform .32s ease; touch-action: pan-x; }
+.nearby-sheet.open { transform: translateY(0); }
+.nearby-sheet .grip { width: 40px; height: 5px; border-radius: 9px; background: #d6dae2; margin: 4px auto 8px; }
+.nearby-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.nearby-x { background: transparent; color: #5b6475; padding: 4px 8px; font-size: 16px; }
+.nearby-item { display: flex; gap: 10px; align-items: center; padding: 8px 2px; border-top: 1px solid #eef0f4; color: inherit;
+  text-decoration: none; }
+.nearby-item .licon { font-size: 22px; }
+.nearby-item > span:nth-child(2) { flex: 1; }
+.nearby-item .go { color: #0d5d66; font-weight: 700; }
+.nearby-all { margin-top: 8px; }
+
+/* AR demo card on Home */
+.ar-demo { border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 2px 10px #14213d14; }
+.ar-demo video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #14213d; }
+.ar-demo-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; }
+.ar-demo-body .btn { align-self: flex-start; margin-top: 4px; }

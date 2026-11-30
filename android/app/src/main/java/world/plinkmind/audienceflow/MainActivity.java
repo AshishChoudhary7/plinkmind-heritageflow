@@ -190,6 +190,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".svg")) return "image/svg+xml";
         if (p.endsWith(".wasm")) return "application/wasm";
         if (p.endsWith(".glb")) return "model/gltf-binary";
+        if (p.endsWith(".mp4")) return "video/mp4";
         return "application/octet-stream";
     }
 

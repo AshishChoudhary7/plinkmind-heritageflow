@@ -13,7 +13,8 @@
   "gate_counting": true,
   "features": {
    "explore": true,
-   "ar": false
+   "ar": false,
+   "ar_demo": true
   },
   "words": {
    "place": "the campus",

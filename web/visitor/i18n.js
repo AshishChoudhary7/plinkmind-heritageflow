@@ -52,6 +52,12 @@ const UI = {
     "साइट सर्वर से आपकी आईडी, आपकी लोकेशन का इतिहास और टिकट से जुड़ाव हटाता है, और इस फ़ोन को साफ़ करता है। इसे वापस नहीं किया जा सकता।",
   "📡 Location test: see how accurate GPS is here": "📡 लोकेशन जाँच: देखें यहाँ GPS कितना सटीक है",
   "Language": "भाषा",
+  "You're checked in. Enjoy your visit!": "आपका प्रवेश हो गया। यात्रा का आनंद लें!",
+  "Close by: worth a visit": "पास में: देखने लायक",
+  "✨ AR demo": "✨ AR डेमो", "See a ruined fort rebuilt in AR": "AR में खंडहर किले को फिर से बनते देखें",
+  "At heritage sites, point your phone at a ruin and watch it restored on the spot. Try it now with your camera: face the marker and the fort rebuilds.":
+    "विरासत स्थलों पर, फ़ोन को किसी खंडहर की ओर करें और उसे वहीं फिर से बनते देखें। अभी अपने कैमरे से आज़माएँ: निशान की ओर मुड़ें और किला फिर से बन जाएगा।",
+  "📷 Try it with your camera": "📷 अपने कैमरे से आज़माएँ", "See all places": "सभी जगहें देखें", "Close": "बंद करें",
   // location test
   "Location test": "लोकेशन जाँच", "Walk around holding the phone. The": "फ़ोन हाथ में लेकर घूमें।",
   "blue dot": "नीला बिंदु", "is where the app places you (smoothed); the": "दिखाता है कि ऐप आपको कहाँ मानता है;",

@@ -520,6 +520,7 @@ const screens = {
     return `
       <div class="hero"><img src="${esc(site.site.map.image)}" alt="${esc(siteName())} from above">
         <div class="cap"><b>Welcome to ${esc(siteName())}</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
+      ${arDemoCard()}
       ${exploreSection()}
       <h3 style="margin-top:20px">${esc(w.inside_heading)}</h3>
       <div class="tiles">
@@ -762,10 +763,11 @@ function paint(html) {
   if (view._html === html) return;                                    // untouched if nothing changed
   // Keep map pictures that are already on screen. Without this, every GPS reading or crowd update rebuilt the map
   // <img>, and the (large) aerial photo flashed and often never finished loading before the next rebuild.
-  const keep = new Map([...view.querySelectorAll(".map img")].map((im) => [im.getAttribute("src"), im]));
+  const KEEP = ".map img, video[data-keep]";
+  const keep = new Map([...view.querySelectorAll(KEEP)].map((im) => [im.getAttribute("src"), im]));
   view.innerHTML = html;
   view._html = html;
-  for (const im of view.querySelectorAll(".map img")) {
+  for (const im of view.querySelectorAll(KEEP)) {
     const old = keep.get(im.getAttribute("src"));
     if (old) { im.replaceWith(old); keep.delete(im.getAttribute("src")); }
   }
@@ -875,8 +877,85 @@ async function refreshTicket() {
   }
   try {
     const r = await api(`/api/tickets/${t.id}`);
-    if (r.status !== t.status) { store.set("ticket", { ...t, status: r.status }); if (currentTab() === "ticket") render(); }
+    if (r.status !== t.status) {
+      store.set("ticket", { ...t, status: r.status });
+      if (r.status === "inside" && t.status === "valid") { arrived(t.id); return; }   // just scanned in at the gate
+      if (currentTab() === "ticket") render();
+    }
   } catch { /* offline */ }
+}
+
+// ------------------------------------------------------------------ AR demo on Home (sites that switch it on)
+const AR_DEMO_VIDEO = "/static/shared/video/ar_restoration_jaipur.mp4";
+function arDemoCard() {
+  if (site?.site?.features?.ar_demo !== true) return "";
+  const live = `${IN_APP ? `${APP_AR}demo.html` : "/visitor/ar/demo.html"}?lang=${language()}`;
+  return `<h3 style="margin-top:18px">✨ AR demo</h3>
+    <div class="ar-demo">
+      <video data-keep src="${AR_DEMO_VIDEO}" autoplay muted loop playsinline preload="metadata"
+        aria-label="AR demo: a ruined fort rebuilt in augmented reality"></video>
+      <div class="ar-demo-body"><b>See a ruined fort rebuilt in AR</b>
+        <span class="small muted">At heritage sites, point your phone at a ruin and watch it restored on the spot.
+          Try it now with your camera: face the marker and the fort rebuilds.</span>
+        <a class="btn gold" href="${live}">📷 Try it with your camera</a></div></div>`;
+}
+
+// ------------------------------------------------------------------ arrival: the pass was just scanned in
+// Go to Home, say welcome, and for a moment suggest the nearest places from the district guide (once per ticket).
+function arrived(ticketId) {
+  if (navigator.vibrate) navigator.vibrate(80);
+  if (currentTab() === "home") render(); else location.hash = "#/home";
+  toast("You're checked in. Enjoy your visit!");
+  if (store.get("nearbyShownFor") === ticketId) return;
+  store.set("nearbyShownFor", ticketId);
+  setTimeout(showNearby, 1200);
+}
+
+function showNearby() {
+  const origin = siteOrigin();
+  const places = (explore && feature("explore") ? explore.listings : []).filter((l) => l.lat != null);
+  if (!origin || !places.length) return;
+  const near = places.map((l) => ({ l, km: kmBetween(origin, l) })).sort((a, b) => a.km - b.km).slice(0, 3);
+  document.getElementById("nearbySheet")?.remove();
+  const el = document.createElement("div");
+  el.id = "nearbySheet";
+  el.className = "nearby-sheet";
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-label", "Close by: worth a visit");
+  el.innerHTML = `<div class="grip" aria-hidden="true"></div>
+    <div class="nearby-head"><b>Close by: worth a visit</b><button class="nearby-x" aria-label="Close">✕</button></div>
+    ${near.map(({ l, km }) => `<a class="nearby-item" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.maps || l.name)}"
+        target="_blank" rel="noopener"><span class="licon">${LISTING_ICON[l.category] || "📍"}</span>
+        <span><b>${esc(l.name)}</b><br><span class="small muted">≈ ${km < 1 ? "under 1" : km.toFixed(km < 10 ? 1 : 0)} km</span>
+        <span class="small muted"> · ${esc(l.craft)}</span></span><span class="go">↗</span></a>`).join("")}
+    <button class="ghost block nearby-all">See all places</button>`;
+  document.body.appendChild(el);
+  if (language() === "hi") translateTree(el);
+  requestAnimationFrame(() => el.classList.add("open"));
+  const close = () => { el.classList.remove("open"); setTimeout(() => el.remove(), 350); clearTimeout(timer); };
+  let timer = setTimeout(close, 12000);
+  el.addEventListener("pointerdown", () => { clearTimeout(timer); timer = setTimeout(close, 12000); });  // touching it keeps it up
+  el.querySelector(".nearby-x").onclick = close;
+  el.querySelector(".nearby-all").onclick = () => {
+    close();
+    guide.near = true; guide.origin = origin;
+    if (currentTab() !== "home") location.hash = "#/home"; else render();
+    setTimeout(() => document.getElementById("exploreTop")?.scrollIntoView({ behavior: "smooth" }), 300);
+  };
+  // swipe down to put it away
+  let y0 = null;
+  el.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  el.addEventListener("touchmove", (e) => {
+    if (y0 == null) return;
+    const dy = e.touches[0].clientY - y0;
+    if (dy > 0) el.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    const dy = (e.changedTouches[0]?.clientY ?? y0) - y0;
+    el.style.transform = "";
+    y0 = null;
+    if (dy > 60) close();
+  });
 }
 
 // Once the ticket is scanned in, the site server walks this visitor around (no real GPS yet); show that position on the map.
