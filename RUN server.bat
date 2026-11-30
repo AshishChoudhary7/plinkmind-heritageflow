@@ -61,7 +61,7 @@ echo   Starting. The browser opens the start page in a few seconds.
 echo.
 echo   - The browser warns that the certificate isn't trusted. That's expected:
 echo     click "Advanced", then "Proceed" ^(once for each site address^).
-echo   - Phones: join the same Wi-Fi, then open a site's "Phone setup ^& QR" page.
+echo   - Phones: join the same Wi-Fi, then open a site's Phone setup and QR page.
 echo   - If Windows asks about the firewall, allow "Private networks" so phones can connect.
 echo.
 start "" /b cmd /c "ping -n 6 127.0.0.1 >nul & start https://localhost:8080/"
