@@ -1,7 +1,7 @@
 {
  "district": "Jaipur",
  "state": "Rajasthan",
- "note": "Example district content. Product facts come from public government sources; shop listings are examples that have NOT been verified with the businesses yet.",
+ "note": "Places from public sources, checked online on 2026-11-30 (addresses, usual hours). Not yet visited or confirmed with the owners, so none is marked Verified. Hours vary by season: check before going.",
  "odop": {
   "product": "Blue Pottery",
   "scheme": "One District One Product (ODOP)",
@@ -39,18 +39,93 @@
  ],
  "listings": [
   {
+   "id": "J10",
+   "category": "nature",
+   "name": "Jhalana Leopard Safari",
+   "area": "Jhalana, next to the RIC campus",
+   "craft": "Wildlife safari",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Leopards in a forest reserve right inside the city. Open-jeep safaris in a morning and an evening shift; only a few jeeps go in per shift, so book online in advance.",
+   "hours": "Morning and evening safari shifts (about 6:45-9:30 and 3:00-5:50 in winter; times change by season)",
+   "price": "Permits from about ₹1,200 per person (Indian)",
+   "maps": "Jhalana Leopard Safari Park Jaipur",
+   "source": "https://trawell.in/rajasthan/jaipur/jhalana-leopard-safari-park",
+   "verified": false
+  },
+  {
+   "id": "J11",
+   "category": "sight",
+   "name": "Jawahar Kala Kendra (JKK)",
+   "area": "JLN Marg, Jhalana Doongri",
+   "craft": "Arts centre and craft fairs",
+   "kinds": [
+    "sights",
+    "textile",
+    "pottery"
+   ],
+   "summary": "The state arts centre designed by Charles Correa: galleries, theatre, a café, and craft fairs at its Shilpgram where artisans from across India sell directly.",
+   "address": "2, JLN Marg, opposite Commerce College, Jhalana Doongri, Jaipur 302004",
+   "hours": "Usually open daily from 10 am (sources differ on closing time)",
+   "price": "Entry free",
+   "phone": "+91 141 270 6503",
+   "maps": "Jawahar Kala Kendra Jaipur",
+   "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/jawahar-kala-kendra",
+   "verified": false
+  },
+  {
+   "id": "J12",
+   "category": "sight",
+   "name": "Birla Mandir (Lakshmi Narayan Temple)",
+   "area": "JLN Marg, Tilak Nagar",
+   "craft": "White-marble temple",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "White-marble temple at the foot of Moti Dungri hill, lit up beautifully in the evening.",
+   "address": "JLN Marg, Tilak Nagar, Jaipur 302022",
+   "hours": "About 6 am-12 noon and 3/4 pm-9 pm",
+   "price": "Entry free",
+   "maps": "Birla Mandir Jaipur",
+   "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/birla-temple",
+   "verified": false
+  },
+  {
+   "id": "J13",
+   "category": "food",
+   "name": "Masala Chowk",
+   "area": "Ram Niwas Garden, near Albert Hall",
+   "craft": "Street-food court",
+   "kinds": [
+    "food"
+   ],
+   "summary": "Open-air food court that brings Jaipur's well-known street-food stalls into one place: pyaaz kachori, chaat, rabri and more.",
+   "address": "Ram Niwas Bagh, Adarsh Nagar, Jaipur 302004",
+   "hours": "Daily, about 10 am-10:30 pm",
+   "price": "Entry about ₹10",
+   "maps": "Masala Chowk Ram Niwas Garden Jaipur",
+   "source": "https://www.pinkcitypost.com/masala-chowk-in-jaipur-all-you-need-to-know-about-this-famous-food-destination/",
+   "verified": false
+  },
+  {
    "id": "J01",
    "category": "artisan",
    "name": "Kripal Kumbh",
    "area": "Bani Park",
    "craft": "Blue Pottery",
-   "summary": "Small family studio and showroom where blue pottery is made on site.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J01.jpg",
-   "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
    "kinds": [
     "pottery"
-   ]
+   ],
+   "summary": "Family blue-pottery studio and showroom in a house, where the pottery is made on site. Call ahead before visiting.",
+   "address": "B-18A, Shiv Marg, Bani Park, Jaipur 302016",
+   "hours": "About 10 am-6 pm, closed Sunday",
+   "phone": "+91 141 220 1127",
+   "maps": "Kripal Kumbh Blue Pottery Bani Park Jaipur",
+   "source": "https://www.lonelyplanet.com/pois/449423",
+   "image": "/static/shared/images/explore/J01.jpg",
+   "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
+   "verified": false
   },
   {
    "id": "J02",
@@ -58,57 +133,70 @@
    "name": "Anokhi Museum of Hand Printing",
    "area": "Kheri Gate, Amer",
    "craft": "Block printing",
-   "summary": "Museum in a restored haveli near Amber Fort, with block printers at work and visitor workshops.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J02.jpg",
-   "credit": "Photo: Ketayun Katz, CC BY-SA 4.0, via Wikimedia Commons",
    "kinds": [
     "textile"
-   ]
+   ],
+   "summary": "Museum of hand block printing in a restored haveli near Amber Fort, with printers at work and short workshops for visitors.",
+   "address": "Anokhi Haveli, Kheri Gate, Amer, Jaipur 302028",
+   "hours": "Tue-Sat 10:30 am-5 pm, Sun 11 am-4:30 pm, closed Monday; closed mid-May to mid-July",
+   "phone": "+91 141 253 0226",
+   "maps": "Anokhi Museum of Hand Printing Amer",
+   "source": "https://www.anokhimuseum.com/",
+   "image": "/static/shared/images/explore/J02.jpg",
+   "credit": "Photo: Ketayun Katz, CC BY-SA 4.0, via Wikimedia Commons",
+   "verified": false
   },
   {
    "id": "J03",
    "category": "shop",
-   "name": "Rajasthali Handicraft Emporium",
-   "area": "MI Road, near Ajmeri Gate",
+   "name": "Rajasthali (state handicrafts emporium)",
+   "area": "MI Road, opposite Ajmeri Gate",
    "craft": "State handicrafts",
-   "summary": "Government handicraft emporium: one place to find blue pottery, textiles and crafts from across Rajasthan.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J03.jpg",
-   "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
    "kinds": [
     "pottery",
     "textile",
     "jewellery"
-   ]
-  },
-  {
-   "id": "J04",
-   "category": "artisan",
-   "name": "Bagru printing village",
-   "area": "Bagru, ~30 km from Jaipur",
-   "craft": "Bagru Hand Block Print",
-   "summary": "Village of family printing workshops using natural dyes. Half-day trip.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J04.jpg",
-   "credit": "Photo: Anildiggiwal, CC0, via Wikimedia Commons",
-   "kinds": [
-    "textile"
-   ]
+   ],
+   "summary": "Rajasthan government's handicraft emporium over four floors: blue pottery, block prints, jewellery and crafts from across the state, at fixed prices.",
+   "address": "MI Road, opposite Ajmeri Gate, Jaipur 302001",
+   "hours": "Shops on MI Road open from about 11 am",
+   "maps": "Rajasthali Emporium MI Road Jaipur",
+   "source": "https://www.afar.com/places/rajasthali-handicraft-emporium-jaipur",
+   "image": "/static/shared/images/explore/J03.jpg",
+   "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
+   "verified": false
   },
   {
    "id": "J05",
    "category": "artisan",
    "name": "Sanganer block-print workshops",
-   "area": "Sanganer",
+   "area": "Sanganer, near the airport",
    "craft": "Sanganeri Hand Block Printing",
-   "summary": "Printing units and small shops in the home of Sanganeri prints, near the airport.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J05.jpg",
-   "credit": "Photo: A.Savin, Free Art License, via Wikimedia Commons",
    "kinds": [
     "textile"
-   ]
+   ],
+   "summary": "Home of the GI-tagged Sanganeri prints: printing units and small shops, plus handmade-paper workshops. About 15 km south of the city centre.",
+   "maps": "Sanganer block printing Jaipur",
+   "source": "https://en.wikipedia.org/wiki/Sanganer",
+   "image": "/static/shared/images/explore/J05.jpg",
+   "credit": "Photo: A.Savin, Free Art License, via Wikimedia Commons",
+   "verified": false
+  },
+  {
+   "id": "J04",
+   "category": "artisan",
+   "name": "Bagru printing village",
+   "area": "Bagru, about 32 km on the Ajmer road",
+   "craft": "Bagru Hand Block Print",
+   "kinds": [
+    "textile"
+   ],
+   "summary": "Village of family printing workshops using natural dyes: watch carvers, dyers and printers, and try printing yourself. Half-day trip.",
+   "maps": "Bagru block printing village",
+   "source": "https://en.wikipedia.org/wiki/Bagru",
+   "image": "/static/shared/images/explore/J04.jpg",
+   "credit": "Photo: Anildiggiwal, CC0, via Wikimedia Commons",
+   "verified": false
   },
   {
    "id": "J06",
@@ -116,13 +204,16 @@
    "name": "Johari Bazaar",
    "area": "Old City (Pink City)",
    "craft": "Jewellery and gems",
-   "summary": "Historic jewellers' street in the walled city.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J06.jpg",
-   "credit": "Photo: Ramesh Lalwani, CC BY 2.0, via Wikimedia Commons",
    "kinds": [
     "jewellery"
-   ]
+   ],
+   "summary": "Historic jewellers' street in the walled city: silver, gems and traditional Rajasthani jewellery.",
+   "hours": "About 10 am-9 pm; many shops close on Tuesday",
+   "maps": "Johari Bazaar Jaipur",
+   "source": "https://jaipurtourism.co.in/johari-bazaar-jaipur",
+   "image": "/static/shared/images/explore/J06.jpg",
+   "credit": "Photo: Ramesh Lalwani, CC BY 2.0, via Wikimedia Commons",
+   "verified": false
   },
   {
    "id": "J07",
@@ -130,13 +221,16 @@
    "name": "Bapu Bazaar",
    "area": "Old City (Pink City)",
    "craft": "Textiles and juttis",
-   "summary": "Busy market for printed fabric, juttis (leather shoes) and souvenirs.",
-   "verified": false,
-   "image": "/static/shared/images/explore/J07.jpg",
-   "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, via Wikimedia Commons",
    "kinds": [
     "textile"
-   ]
+   ],
+   "summary": "Busy market for printed fabric, juttis (embroidered leather shoes) and souvenirs. Bargaining is normal.",
+   "hours": "About 11 am-10 pm; many shops close on Tuesday",
+   "maps": "Bapu Bazaar Jaipur",
+   "source": "https://www.zingbus.com/blog/bapu-bazaar-jaipur-timings-what-to-buy-tips/",
+   "image": "/static/shared/images/explore/J07.jpg",
+   "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, via Wikimedia Commons",
+   "verified": false
   }
  ],
  "sources": [
@@ -145,5 +239,6 @@
   "https://www.india.gov.in/explore-india/odop/details/sanganeri-hand-block-printing",
   "https://nabard.org/gi/blue-pottery-of-jaipur.aspx"
  ],
- "image_note": "Placeholder photos from Wikimedia Commons (free licences, credited per item). Shop photos show the craft, not necessarily that exact shop."
+ "image_note": "Placeholder photos from Wikimedia Commons (free licences, credited per item). Shop photos show the craft, not necessarily that exact shop.",
+ "checked": "2026-11-30"
 }

@@ -259,3 +259,7 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 .em-card p { margin: 8px 0 0; line-height: 1.45; }
 .em-card .em-go { margin-top: 12px; width: 100%; background: #fff; color: #c62828; font-size: 17px; font-weight: 800; }
 @keyframes em-pulse { 50% { background: #9e1c1c; } }
+
+/* place details in the district guide */
+.lactions { display: inline-flex; gap: 12px; margin-left: 8px; vertical-align: middle; }
+.lactions a { font-weight: 650; }

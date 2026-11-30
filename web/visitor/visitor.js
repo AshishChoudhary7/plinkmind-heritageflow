@@ -246,7 +246,7 @@ const GPS_WORDS = {
 // ------------------------------------------------------------------ screens
 function currentTab() { return (location.hash.split("/")[1] || "home"); }
 
-const LISTING_ICON = { artisan: "🏺", shop: "🛍", market: "🏮" };
+const LISTING_ICON = { artisan: "🏺", shop: "🛍", market: "🏮", sight: "🏛", nature: "🐆", food: "🍲" };
 
 // Craft filter for the district guide. Icons: Lucide (ISC licence), drawn inline so they work offline.
 const svgIcon = (inner) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
@@ -257,6 +257,7 @@ const CRAFT_KINDS = {
   textile: ["Textiles", '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>'],
   jewellery: ["Jewellery", '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>'],
   wood: ["Wood & toys", '<rect width="18" height="12" x="3" y="8" rx="1"/><path d="M10 8V5c0-.6-.4-1-1-1H6a1 1 0 0 0-1 1v3"/><path d="M19 8V5c0-.6-.4-1-1-1h-3a1 1 0 0 0-1 1v3"/>'],
+  sights: ["Sights", '<path d="M10 18v-7"/><path d="M11.12 2.198a2 2 0 0 1 1.76.006l7.866 3.847c.476.233.31.949-.22.949H3.474c-.53 0-.695-.716-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>'],
   food: ["Food", '<path d="M2 22 16 8"/><path d="M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/><path d="M11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/>'],
   stone: ["Stone", '<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>'],
 };
@@ -289,12 +290,19 @@ function exploreSection() {
     ${crafts.length ? `<div class="hscroll">${crafts.map((g) => `
       <div class="craft">${g.image ? `<img src="${esc(g.image)}" alt="" title="${esc(g.credit)}">` : ""}
         <div class="craft-body"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div></div>`).join("")}</div>` : ""}
-    ${shops.length ? `<h3 style="margin-top:16px">Local artisans &amp; shops worth a visit</h3>
+    ${shops.length ? `<h3 style="margin-top:16px">Places worth a visit</h3>
     <div class="list">${shops.map((l) => `
       <div class="row listing">${l.image ? `<img class="limg" src="${esc(l.image)}" alt="" title="${esc(l.credit)}">`
         : `<span class="licon">${LISTING_ICON[l.category] || "📍"}</span>`}<div><b>${esc(l.name)}</b>
-        <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span><br>
-        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}</div></div>`).join("")}</div>` : ""}
+        <span class="small muted"> · ${esc(l.area)}</span><br><span class="small">${esc(l.summary)}</span>
+        ${l.hours ? `<br><span class="small muted">🕒 ${esc(l.hours)}</span>` : ""}
+        ${l.price ? `<br><span class="small muted">🎟 ${esc(l.price)}</span>` : ""}
+        ${l.address ? `<br><span class="small muted">📍 ${esc(l.address)}</span>` : ""}<br>
+        <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}
+        <span class="lactions">${l.maps ? `<a class="small" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.maps)}" target="_blank" rel="noopener">Directions ↗</a>` : ""}
+          ${l.phone ? `<a class="small" href="tel:${esc(l.phone.replace(/\s/g, ""))}">Call</a>` : ""}
+          ${l.source ? `<a class="small muted" href="${esc(l.source)}" target="_blank" rel="noopener">Source</a>` : ""}</span></div></div>`).join("")}</div>
+    ${explore.checked ? `<p class="small muted">Details from public sources, checked ${esc(explore.checked)}. Hours change by season: check before you go.</p>` : ""}` : ""}
     ${none ? `<p class="small muted">Nothing here for this craft yet.</p>` : ""}
     ${explore.image_note ? `<p class="credits">Photos: Wikimedia Commons contributors, free licences (tap and hold a photo for its credit).</p>` : ""}`;
 }
