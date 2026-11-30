@@ -10,12 +10,15 @@ echo   Plinkmind Audience Flow
 echo   =======================
 echo.
 
-rem ---- 1. Python 3.10+ (the "py" launcher first, then "python")
+rem ---- 1. Python: prefer 3.12 or 3.13 (the app's packages are tested there), then 3.11 / 3.10,
+rem         then whatever "python" is, and only last the newest Python the "py" launcher knows
 set "PY="
-py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1 && set "PY=py -3"
+for %%v in (3.12 3.13 3.11 3.10) do if not defined PY py -%%v -c "import sys" >nul 2>&1 && set "PY=py -%%v"
+if not defined PY python -c "import sys; sys.exit(0 if (3, 10) <= sys.version_info[:2] <= (3, 13) else 1)" >nul 2>&1 && set "PY=python"
+if not defined PY py -3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1 && set "PY=py -3"
 if not defined PY python -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)" >nul 2>&1 && set "PY=python"
 if not defined PY (
-  echo   Python 3.10 or newer is needed and wasn't found.
+  echo   Python 3.10 or newer is needed ^(3.12 recommended^) and wasn't found.
   echo.
   echo   1. Download it from https://www.python.org/downloads/
   echo   2. In the installer, tick "Add python.exe to PATH", then Install.
@@ -27,7 +30,7 @@ if not defined PY (
 
 rem ---- 2. First run: a private Python environment with the packages this app needs
 if not exist ".venv\Scripts\python.exe" (
-  echo   First run: setting up ^(about a minute^)...
+  echo   First run: setting up with %PY% ^(about a minute^)...
   %PY% -m venv .venv
   if errorlevel 1 (
     echo   Could not create the Python environment in this folder.

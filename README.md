@@ -20,8 +20,8 @@ Five sample sites run side by side, each with its own data:
 
 ## Run it (Windows)
 
-1. Install **Python 3.10 or newer** from [python.org](https://www.python.org/downloads/). In the installer, tick
-   **"Add python.exe to PATH"**.
+1. Install **Python 3.12** from [python.org](https://www.python.org/downloads/) (3.10 to 3.13 also work; brand-new
+   versions may not have the app's packages yet). In the installer, tick **"Add python.exe to PATH"**.
 2. Download this repository (**Code → Download ZIP**, then extract it, or clone it with GitHub Desktop).
 3. Double-click **`RUN server.bat`**.
    - The first run sets itself up in about a minute. It needs internet this once to download packages.
