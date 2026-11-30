@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily report</title>
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #fcfcfb; --page: #f2f3f5; --card: #ffffff; --line: #e3e5e9; --grid: #eceef1;
+    --text: #0b0b0b; --text-2: #52514e; --muted: #7c7b76;
+    --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a;
+    --navy: #14213d; --gold: #e0a458;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --surface: #1a1a19; --page: #111214; --card: #1a1a19; --line: #2e2f33; --grid: #2a2b2e;
+      --text: #f0efec; --text-2: #c3c2b7; --muted: #8f8e88;
+      --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--navy); color: #fff; padding: 14px 18px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+  header h1 { font-size: 19px; margin: 0; flex: 1 1 220px; }
+  header h1 small { display: block; font-weight: 400; opacity: .75; font-size: 13px; }
+  header label { font-size: 13px; display: flex; align-items: center; gap: 6px; }
+  header input[type=date] { font: inherit; padding: 6px 8px; border-radius: 8px; border: 0; }
+  header a, header button { font: inherit; font-size: 13px; font-weight: 600; color: var(--navy); background: var(--gold);
+    border: 0; border-radius: 8px; padding: 7px 12px; text-decoration: none; cursor: pointer; }
+  header a.ghost { background: transparent; color: #fff; border: 1px solid #ffffff55; }
+  main { max-width: 1100px; margin: 0 auto; padding: 18px 16px 40px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { color: var(--text-2); font-size: 13px; }
+  .tile .value { font-size: 32px; font-weight: 700; line-height: 1.15; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .tile .sub { color: var(--muted); font-size: 12.5px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-top: 14px; }
+  .card h2 { font-size: 16px; margin: 0 0 2px; }
+  .card .hint { color: var(--muted); font-size: 12.5px; margin: 0 0 10px; }
+  .legend { display: flex; gap: 16px; font-size: 13px; color: var(--text-2); margin: 0 0 6px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--muted); font-size: 11px; }
+  .chart .lbl { fill: var(--text-2); font-size: 12px; font-weight: 600; }
+  .tip { position: absolute; pointer-events: none; background: var(--card); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 10px; font-size: 12.5px; box-shadow: 0 4px 14px #0002; white-space: nowrap; display: none; z-index: 2; }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip span i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text-2); font-weight: 600; font-size: 12.5px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.sub td:first-child { padding-left: 22px; color: var(--text-2); }
+  .empty { color: var(--text-2); padding: 18px 4px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } }
+  details summary { cursor: pointer; color: var(--text-2); font-size: 13px; margin-top: 8px; }
+  ul.acts { margin: 0; padding-left: 18px; }
+  @media print {
+    body { background: #fff; } header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    header label, header a, header button { display: none; } .card, .tile { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Daily report<small id="sub">Loading…</small></h1>
+  <label>Day <input type="date" id="day"></label>
+  <label><input type="checkbox" id="sim"> Include simulated data</label>
+  <a id="csvMin" href="#">⬇ People per minute (CSV)</a>
+  <a id="csvScans" href="#">⬇ Gate scans (CSV)</a>
+  <button onclick="print()">Print</button>
+  <a class="ghost" href="/manager/">← Control room</a>
+</header>
+<main id="main"><p class="empty">Loading…</p></main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmt = (n) => (n ?? 0).toLocaleString("en-IN");
+  const today = new Date().toLocaleDateString("en-CA");
+  const q = new URLSearchParams(location.search);
+  $("day").value = q.get("date") || today;
+  $("day").max = today;
+  $("sim").checked = q.get("sim") === "1";
+  const SERIES = ["--s1", "--s2", "--s3"];
+  const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const REASONS = { invalid_qr: "not a ticket", already_used: "already used", signature_error: "faked/changed",
+                    invalid_ticket: "wrong date or unknown", other: "other" };
+
+  function go() {
+    const p = new URLSearchParams({ date: $("day").value });
+    if ($("sim").checked) p.set("sim", "1");
+    history.replaceState(null, "", "?" + p);
+    $("csvMin").href = "/api/report/minutes.csv?" + p;
+    $("csvScans").href = "/api/report/scans.csv?" + p;
+    fetch("/api/report?" + p).then((r) => r.json()).then(render)
+      .catch(() => { $("main").innerHTML = `<p class="empty">Couldn't load the report.</p>`; });
+  }
+  $("day").onchange = go;
+  $("sim").onchange = go;
+
+  function tile(label, value, sub) {
+    return `<div class="tile"><div class="label">${label}</div><div class="value">${value}</div><div class="sub">${sub || "&nbsp;"}</div></div>`;
+  }
+
+  function render(r) {
+    document.title = `${r.site} - report ${r.date}`;
+    $("title").firstChild.textContent = `Daily report · ${r.site}`;
+    $("sub").textContent = new Date(r.date + "T12:00").toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+      + (r.include_sim ? " · including simulated data" : " · real visitors only");
+    const ins = r.inside;
+    const rej = Object.entries(r.rejected_by_reason).map(([k, n]) => `${n} ${REASONS[k] || k}`).join(", ");
+    const nothing = !r.entries && !r.exits && !r.recorded_minutes;
+    let html = `<div class="tiles">
+      ${tile("Entered", fmt(r.entries), r.gate_counting ? "scanned in at the gates" : "gate counting is off at this site")}
+      ${tile("Left", fmt(r.exits), "scanned out")}
+      ${tile("Peak inside", fmt(ins.peak), ins.peak ? `at ${ins.peak_at}${ins.peak_pct != null ? ` · ${ins.peak_pct}% of capacity` : ""}` : "")}
+      ${tile("Tickets rejected", fmt(r.rejected), rej)}
+    </div>`;
+    if (nothing) {
+      html += `<div class="card"><p class="empty">Nothing recorded for this day${r.include_sim ? "" : " from real visitors"}.
+        Gate scans are kept as they happen; people per zone is saved once a minute while the server is running.
+        ${r.include_sim ? "" : "Tick “Include simulated data” to see simulator runs."}</p></div>`;
+      $("main").innerHTML = html;
+      return;
+    }
+    html += `<div class="card"><h2>Entries and exits per hour</h2><p class="hint">From the gate scans.</p>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Entries</span><span><i style="background:var(--s2)"></i>Exits</span></div>
+      <div class="chart" id="cHours"></div>
+      <details><summary>Show as a table</summary>${hourTable(r)}</details></div>`;
+    const zoneRefs = r.zones.map((z) => z.id);
+    html += `<div class="card"><h2>People in each zone through the day</h2>
+      <p class="hint">Saved once a minute from visitors sharing their location. ${r.recorded_minutes} minutes recorded.</p>
+      <div class="legend">${r.zones.map((z, i) => `<span><i style="background:var(${SERIES[i] || "--muted"})"></i>${esc(z.name)}</span>`).join("")}</div>
+      <div class="chart" id="cZones"></div></div>`;
+    html += `<div class="two"><div class="card"><h2>Zones and blocks</h2><p class="hint">Peak, average while occupied, and the busiest hour.</p>
+      <table><tr><th>Area</th><th class="num">Peak</th><th>At</th><th class="num">% of capacity</th><th class="num">Average</th><th>Busiest hour</th></tr>
+      ${r.zones.map((z) => row(z) + r.subzones.filter((s) => s.parent === z.id).map((s) => row(s, true)).join("")).join("")}
+      </table></div>
+      <div class="card"><h2>Gates</h2><table><tr><th>Gate</th><th class="num">In</th><th class="num">Out</th><th class="num">Rejected</th></tr>
+      ${r.gates.length ? r.gates.map((g) => `<tr><td>${esc(g.gate)}</td><td class="num">${fmt(g.entries)}</td><td class="num">${fmt(g.exits)}</td><td class="num">${fmt(g.rejected)}</td></tr>`).join("")
+        : `<tr><td colspan="4" class="empty">No gate scans.</td></tr>`}</table>
+      <h2 style="margin-top:16px">Staff actions</h2>
+      ${r.actions.length ? `<ul class="acts">${r.actions.map((a) => `<li>${esc(a.at)} · ${esc(actionWord(a))}</li>`).join("")}</ul>` : `<p class="hint">None.</p>`}
+      ${Object.keys(r.alerts).length ? `<p class="hint">Alerts: ${Object.entries(r.alerts).map(([k, n]) => `${n} ${esc(k.replace("_", " "))}`).join(", ")}</p>` : ""}
+      </div></div>`;
+    $("main").innerHTML = html;
+    hourChart(r, $("cHours"));
+    zoneChart(r, zoneRefs, $("cZones"));
+  }
+
+  function row(z, sub) {
+    return `<tr class="${sub ? "sub" : ""}"><td>${esc(z.name)}</td><td class="num">${fmt(z.peak)}</td><td>${z.peak_at || "–"}</td>
+      <td class="num">${z.peak_pct != null && z.peak ? z.peak_pct + "%" : "–"}</td><td class="num">${z.average || "–"}</td><td>${z.busiest_hour || "–"}</td></tr>`;
+  }
+  function actionWord(a) {
+    let p = {}; try { p = JSON.parse(a.payload); } catch { /* none */ }
+    return { recommend_zone: `Recommended zone ${p.zone || ""}`, hold_entry: "Held entry", emergency: `EMERGENCY: ${p.message || ""}`,
+             one_way: "One-way", checklist: "Checklist" }[a.kind] || a.kind;
+  }
+  function hourTable(r) {
+    const hrs = r.hourly.filter((h) => h.entries || h.exits);
+    return `<table><tr><th>Hour</th><th class="num">Entries</th><th class="num">Exits</th></tr>${hrs.map((h) =>
+      `<tr><td>${String(h.hour).padStart(2, "0")}:00</td><td class="num">${h.entries}</td><td class="num">${h.exits}</td></tr>`).join("")}</table>`;
+  }
+
+  function tipAt(box, html, x, y) {
+    let t = box.querySelector(".tip");
+    if (!t) { t = document.createElement("div"); t.className = "tip"; box.appendChild(t); }
+    t.innerHTML = html; t.style.display = "block";
+    const w = box.clientWidth, tw = t.offsetWidth;
+    t.style.left = Math.min(Math.max(0, x + 12), w - tw) + "px"; t.style.top = Math.max(0, y - 10) + "px";
+  }
+  const hideTip = (box) => { const t = box.querySelector(".tip"); if (t) t.style.display = "none"; };
+
+  // grouped bars: entries / exits per hour, only the hours with activity (plus one either side)
+  function hourChart(r, box) {
+    const used = r.hourly.filter((h) => h.entries || h.exits).map((h) => h.hour);
+    if (!used.length) { box.innerHTML = `<p class="empty">No gate scans this day.</p>`; return; }
+    const from = Math.max(0, Math.min(...used) - 1), to = Math.min(23, Math.max(...used) + 1);
+    const hrs = r.hourly.slice(from, to + 1);
+    const W = 900, H = 240, L = 36, B = 26, T = 8, plotW = W - L - 8, plotH = H - B - T;
+    const max = Math.max(1, ...hrs.map((h) => Math.max(h.entries, h.exits)));
+    const step = niceStep(max), top = Math.ceil(max / step) * step;
+    const slot = plotW / hrs.length, bw = Math.min(22, (slot - 10) / 2);
+    const y = (v) => T + plotH - plotH * v / top;
+    let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${W - 8}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    hrs.forEach((h, i) => {
+      const cx = L + slot * i + slot / 2;
+      const bar = (v, x, col) => v ? `<path d="${roundTop(x, y(v), bw, T + plotH - y(v))}" fill="var(${col})"/>` : "";
+      g += bar(h.entries, cx - bw - 1, "--s1") + bar(h.exits, cx + 1, "--s2");
+      g += `<text x="${cx}" y="${H - 8}" text-anchor="middle">${String(h.hour).padStart(2, "0")}:00</text>`;
+      g += `<rect class="hit" data-i="${i}" x="${L + slot * i}" y="${T}" width="${slot}" height="${plotH}" fill="transparent"/>`;
+    });
+    g += `<line x1="${L}" x2="${W - 8}" y1="${T + plotH}" y2="${T + plotH}" stroke="var(--line)"/>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entries and exits per hour">${g}</svg>`;
+    box.querySelectorAll(".hit").forEach((el) => {
+      el.addEventListener("mousemove", (e) => {
+        const h = hrs[+el.dataset.i], rc = box.getBoundingClientRect();
+        tipAt(box, `<b>${String(h.hour).padStart(2, "0")}:00–${String(h.hour + 1).padStart(2, "0")}:00</b>
+          <span><i style="background:var(--s1)"></i>Entries ${h.entries}</span><br><span><i style="background:var(--s2)"></i>Exits ${h.exits}</span>`,
+          e.clientX - rc.left, e.clientY - rc.top);
+      });
+      el.addEventListener("mouseleave", () => hideTip(box));
+    });
+  }
+
+  // lines: people per zone, per minute
+  function zoneChart(r, refs, box) {
+    const t = r.timeline, mins = t.minutes;
+    if (!mins.length) { box.innerHTML = `<p class="empty">No minutes recorded this day.</p>`; return; }
+    const W = 900, H = 260, L = 36, B = 26, T = 10, R = 110, plotW = W - L - R, plotH = H - B - T;
+    const vals = refs.flatMap((ref) => (t.series[ref] || []).filter((v) => v != null));
+    const max = Math.max(1, ...vals), step = niceStep(max), top = Math.ceil(max / step) * step;
+    const x = (i) => L + (mins.length === 1 ? plotW / 2 : plotW * i / (mins.length - 1));
+    const y = (v) => T + plotH - plotH * v / top;
+    let g = "";
+    for (let v = 0; v <= top; v += step) g += `<line x1="${L}" x2="${L + plotW}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    const every = Math.max(1, Math.round(mins.length / 8));
+    mins.forEach((m, i) => { if (i % every === 0) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${m}</text>`; });
+    const ends = [];
+    refs.forEach((ref, k) => {
+      const s = t.series[ref] || [];
+      let d = "", pen = false;
+      s.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`; pen = true; });
+      g += `<path d="${d}" fill="none" stroke="var(${SERIES[k] || "--muted"})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+      const li = s.map((v, i) => v == null ? -1 : i).filter((i) => i >= 0).pop();
+      if (li != null && li >= 0) ends.push({ y: y(s[li]), name: r.timeline.names[ref] || ref });
+    });
+    ends.sort((a, b) => a.y - b.y).forEach((e, i, arr) => { if (i && e.y - arr[i - 1].y < 14) e.y = arr[i - 1].y + 14; });
+    ends.forEach((e) => { g += `<text class="lbl" x="${L + plotW + 8}" y="${e.y + 4}">${esc(e.name)}</text>`; });
+    g += `<line x1="${L}" x2="${L + plotW}" y1="${T + plotH}" y2="${T + plotH}" stroke="var(--line)"/>`;
+    g += `<line id="xh" x1="0" x2="0" y1="${T}" y2="${T + plotH}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>`;
+    g += `<rect id="zhit" x="${L}" y="${T}" width="${plotW}" height="${plotH}" fill="transparent"/>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="People in each zone through the day">${g}</svg>`;
+    const svg = box.querySelector("svg"), xh = box.querySelector("#xh");
+    box.querySelector("#zhit").addEventListener("mousemove", (e) => {
+      const rc = svg.getBoundingClientRect(), sx = (e.clientX - rc.left) * W / rc.width;
+      const i = Math.max(0, Math.min(mins.length - 1, Math.round((sx - L) / plotW * (mins.length - 1))));
+      xh.setAttribute("x1", x(i)); xh.setAttribute("x2", x(i)); xh.setAttribute("visibility", "visible");
+      const brc = box.getBoundingClientRect();
+      tipAt(box, `<b>${mins[i]}</b>${refs.map((ref, k) => `<span><i style="background:var(${SERIES[k] || "--muted"})"></i>${esc(r.timeline.names[ref] || ref)}: ${t.series[ref]?.[i] ?? "–"}</span>`).join("<br>")}`,
+        e.clientX - brc.left, e.clientY - brc.top);
+    });
+    box.querySelector("#zhit").addEventListener("mouseleave", () => { hideTip(box); xh.setAttribute("visibility", "hidden"); });
+  }
+
+  function niceStep(max) {
+    const raw = max / 4, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
+    return Math.max(1, (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p);
+  }
+  function roundTop(x, y, w, h) {             // bar with 4px rounded top, flat on the baseline
+    const r = Math.min(4, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+  }
+  go();
+</script>
+</body>
+</html>

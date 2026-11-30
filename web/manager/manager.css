@@ -155,3 +155,7 @@ select { background: var(--panel2); color: var(--text); border: 1px solid var(--
 .em-banner .em-count b { font-size: 26px; }
 .em-banner .em-end { background: #fff; color: #c62828; font-weight: 700; }
 @keyframes em-pulse { 50% { background: #9e1c1c; } }
+
+.report-link { color: #fff; text-decoration: none; font-size: 13px; font-weight: 600; border: 1px solid var(--line);
+  border-radius: 9px; padding: 6px 10px; white-space: nowrap; }
+.report-link:hover { background: #ffffff14; }

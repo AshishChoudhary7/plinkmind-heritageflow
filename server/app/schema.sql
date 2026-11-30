@@ -97,6 +97,14 @@ CREATE TABLE IF NOT EXISTS pings (              -- anonymous location, only if o
     at            TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS zone_history (       -- once a minute: people per zone (counts only, no IDs)
+    at            TEXT NOT NULL,                -- site time, to the minute
+    ref           TEXT NOT NULL,                -- zone / sub-zone id, or '_inside' for the whole site
+    count         INTEGER NOT NULL,
+    sim           INTEGER NOT NULL DEFAULT 0    -- 1 while the crowd simulator was running
+);
+CREATE INDEX IF NOT EXISTS idx_history_at ON zone_history(at);
+
 CREATE TABLE IF NOT EXISTS alerts (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     zone_id       TEXT REFERENCES zones(id),

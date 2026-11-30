@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response, StreamingRes
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, crowd, db, scans
+from . import config, crowd, db, report, scans
 from . import tickets as tk
 from .events import Broker
 from .simulator import Simulator
@@ -37,6 +37,10 @@ async def _monitor_loop(app: FastAPI):
             if n % 30 == 0:                      # about once a minute
                 with app.state.db:
                     crowd.prune_pings(app.state.db, now)
+                    report.record(app.state.db, snap)          # counts per zone for the daily report
+                if n % 1800 == 0:                    # about once an hour
+                    with app.state.db:
+                        report.prune(app.state.db, now)
         except Exception:                         # keep the control room alive whatever happens
             log.exception("monitor loop")
         await asyncio.sleep(SNAPSHOT_EVERY)
@@ -564,6 +568,37 @@ class ScenarioIn(BaseModel):
 
 class SimIn(BaseModel):
     action: str = Field(pattern="^(start|stop)$")
+
+
+# ---------------------------------------------------------------- daily report
+def _report_date(date: str | None) -> str:
+    d = date or db.local_now().date().isoformat()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", d):
+        raise HTTPException(400, "date must be YYYY-MM-DD")
+    return d
+
+
+@app.get("/api/report")
+async def daily_report(date: str | None = None, sim: bool = False):
+    """One day at the site: gate totals, hourly entries/exits, people per zone over the day."""
+    return report.daily(_conn(), app.state.site, _report_date(date), include_sim=sim)
+
+
+def _csv(text: str, name: str) -> Response:
+    return Response(text, media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+@app.get("/api/report/minutes.csv")
+async def report_minutes_csv(date: str | None = None, sim: bool = False):
+    d = _report_date(date)
+    return _csv(report.minutes_csv(_conn(), app.state.site, d, sim), f"{_site_id()}_{d}_people_per_minute.csv")
+
+
+@app.get("/api/report/scans.csv")
+async def report_scans_csv(date: str | None = None, sim: bool = False):
+    d = _report_date(date)
+    return _csv(report.scans_csv(_conn(), d, sim), f"{_site_id()}_{d}_gate_scans.csv")
 
 
 @app.get("/api/demo/status")

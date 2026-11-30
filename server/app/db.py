@@ -22,7 +22,8 @@ def now() -> str:
     return iso(local_now())
 
 
-OPERATIONAL_TABLES = ("pings", "scans", "tickets", "visitors", "alerts", "staff_actions", "deletion_log")
+OPERATIONAL_TABLES = ("pings", "scans", "tickets", "visitors", "alerts", "staff_actions", "deletion_log",
+                      "zone_history")
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
