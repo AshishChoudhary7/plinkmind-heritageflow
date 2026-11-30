@@ -1,5 +1,6 @@
 import { places, planRoute, zoneAt } from "./route.js";
 import { makeGeo, makeSmoother, MAX_ACCURACY_M } from "./geo.js";
+import { tr, translateTree, setLanguage, language, addTranslations } from "./i18n.js";
 
 // Audience Flow visitor app. Works on the site Wi-Fi with no internet, and keeps working if the Wi-Fi drops:
 // the site content, images and the ticket are saved on the phone.
@@ -34,6 +35,12 @@ const store = {
 let site = store.get("site");
 let crowd = store.get("crowd");
 let explore = store.get("explore");
+setLanguage(store.get("lang", "en"));
+function loadTranslations() {
+  addTranslations(site?.site?.translations?.hi);
+  addTranslations(explore?.translations?.hi);
+}
+loadTranslations();
 let plaqueNote = null;         // set when the app was opened from a monument plaque QR
 let online = false;
 let picking = false;           // "I'm here" mode on the map
@@ -45,7 +52,7 @@ function setOnline(v) {
   online = v;
   const n = $("#net");
   n.className = "net " + (v ? "on" : "off");
-  n.textContent = v ? "Site Wi-Fi" : "Offline: saved info";
+  n.textContent = tr(v ? "Site Wi-Fi" : "Offline: saved info");
 }
 
 async function api(path, opts = {}) {
@@ -59,6 +66,7 @@ async function api(path, opts = {}) {
 }
 
 function toast(msg) {
+  msg = tr(msg);
   document.querySelectorAll(".toast").forEach((t) => t.remove());
   const t = document.createElement("div");
   t.className = "toast"; t.textContent = msg;
@@ -89,6 +97,7 @@ async function registerVisitor() {
 async function loadSite() {
   try {
     site = await api("/api/site");
+    addTranslations(site?.site?.translations?.hi);
     store.set("site", site);
     // warm the offline cache with every image the app may show
     const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image),
@@ -98,6 +107,7 @@ async function loadSite() {
   } catch { setOnline(false); }
   if (site && !feature("explore")) return;
   try { explore = await api("/api/explore"); store.set("explore", explore); } catch { /* keep saved copy */ }
+  loadTranslations();
 }
 
 const monument = (id) => site.monuments.find((m) => m.id === id);
@@ -108,7 +118,7 @@ const levelOf = (zoneId) => crowd?.zones?.find((z) => z.id === zoneId)?.level;
 function listenCrowd() {
   const es = new EventSource("/api/stream/visitor");
   const meaning = (c) => JSON.stringify([c?.zones?.map((z) => [z.level, z.pct]), c?.recommend, c?.entry_on_hold,
-    c?.emergency?.id]);
+    c?.emergency?.id, (c?.one_way || []).map((o) => o.id)]);
   es.addEventListener("crowd", (e) => {
     const before = crowd;
     crowd = JSON.parse(e.data);
@@ -139,6 +149,7 @@ function renderAdvice() {
   box.innerHTML = `<span>🧭 ${esc(busy)}<b>Visit Zone ${esc(rec.zone)} (${esc(rec.name)}) first.</b></span>
     <button class="gold" data-go-zone="${esc(rec.zone)}">Show me</button>`;
   box.hidden = false;
+  translateTree(box);
 }
 
 // ------------------------------------------------------------------ location (only if switched on)
@@ -275,10 +286,47 @@ function craftFilter() {
       ${svgIcon(CRAFT_KINDS[k][1])}<span>${CRAFT_KINDS[k][0]}</span></button>`).join("")}</div>`;
 }
 
+// "Near me" sorts places by distance from the phone (or from the site if the phone's position isn't known);
+// "Must visit" keeps only the standouts.
+const guide = { near: false, must: false, origin: null };
+
+function siteOrigin() {
+  const pts = site?.site?.map?.geo?.points || [];
+  if (!pts.length) return null;
+  return { lat: pts.reduce((a, p) => a + p.lat, 0) / pts.length, lon: pts.reduce((a, p) => a + p.lon, 0) / pts.length,
+           label: `from ${siteName()}` };
+}
+
+function kmBetween(a, b) {
+  const r = Math.PI / 180, dLat = (b.lat - a.lat) * r, dLon = (b.lon - a.lon) * r;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+
+async function findOrigin() {
+  if (gps.last) return { lat: gps.last.lat, lon: gps.last.lon, label: "from you" };
+  if (navigator.geolocation && store.get("locOptIn", false)) {
+    try {
+      const pos = await new Promise((ok, no) => navigator.geolocation.getCurrentPosition(ok, no, { timeout: 4000, maximumAge: 60000 }));
+      return { lat: pos.coords.latitude, lon: pos.coords.longitude, label: "from you" };
+    } catch { /* fall back to the site */ }
+  }
+  return siteOrigin();
+}
+
+function guideButtons() {
+  return `<div class="chips guide-chips" role="group" aria-label="Sort and filter places">
+    <button class="chip ${guide.near ? "on" : ""}" data-guide="near" aria-pressed="${guide.near}">📍 Near me</button>
+    <button class="chip ${guide.must ? "on" : ""}" data-guide="must" aria-pressed="${guide.must}">⭐ Must visit</button></div>`;
+}
+
 function exploreSection() {
   if (!explore || !feature("explore")) return "";
   const o = explore.odop;
-  const crafts = explore.gi_crafts.filter(showKind), shops = explore.listings.filter(showKind);
+  const crafts = explore.gi_crafts.filter(showKind);
+  let shops = explore.listings.filter(showKind).filter((l) => !guide.must || l.must_visit);
+  const km = (l) => (guide.near && guide.origin && l.lat != null ? kmBetween(guide.origin, l) : null);
+  if (guide.near && guide.origin) shops = [...shops].sort((a, b) => (km(a) ?? 1e9) - (km(b) ?? 1e9));
   const none = !showKind(o) && !crafts.length && !shops.length;
   return `
     <h3 style="margin-top:18px" id="exploreTop">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
@@ -290,7 +338,10 @@ function exploreSection() {
     ${crafts.length ? `<div class="hscroll">${crafts.map((g) => `
       <div class="craft">${g.image ? `<img src="${esc(g.image)}" alt="" title="${esc(g.credit)}">` : ""}
         <div class="craft-body"><span class="gi">${esc(g.tag)}</span><b>${esc(g.name)}</b><span class="small muted">${esc(g.summary)}</span></div></div>`).join("")}</div>` : ""}
-    ${shops.length ? `<h3 style="margin-top:16px">Places worth a visit</h3>
+    <h3 style="margin-top:16px">Places worth a visit</h3>${guideButtons()}
+    ${guide.near && guide.origin ? `<p class="small muted">Nearest first, ${esc(guide.origin.label)} (straight-line distance).</p>` : ""}
+    ${!shops.length ? `<p class="small muted">No places match these filters.</p>` : ""}
+    ${shops.length ? `
     <div class="list">${shops.map((l) => `
       <div class="row listing">${l.image ? `<img class="limg" src="${esc(l.image)}" alt="" title="${esc(l.credit)}">`
         : `<span class="licon">${LISTING_ICON[l.category] || "📍"}</span>`}<div><b>${esc(l.name)}</b>
@@ -298,6 +349,8 @@ function exploreSection() {
         ${l.hours ? `<br><span class="small muted">🕒 ${esc(l.hours)}</span>` : ""}
         ${l.price ? `<br><span class="small muted">🎟 ${esc(l.price)}</span>` : ""}
         ${l.address ? `<br><span class="small muted">📍 ${esc(l.address)}</span>` : ""}<br>
+        ${km(l) != null ? `<span class="badge dist">≈ ${km(l) < 1 ? "under 1" : km(l).toFixed(km(l) < 10 ? 1 : 0)} km</span>` : ""}
+        ${l.must_visit ? `<span class="badge must">⭐ Must visit</span>` : ""}
         <span class="badge">${esc(l.craft)}</span>${l.verified ? `<span class="badge ver">✓ Verified</span>` : ""}
         <span class="lactions">${l.maps ? `<a class="small" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.maps)}" target="_blank" rel="noopener">Directions ↗</a>` : ""}
           ${l.phone ? `<a class="small" href="tel:${esc(l.phone.replace(/\s/g, ""))}">Call</a>` : ""}
@@ -512,7 +565,7 @@ const screens = {
     const toPlace = all.find((p) => p.key === dir.to);
     const levels = Object.fromEntries((crowd?.zones || []).map((z) => [z.id, z.level]));
     const r = toPlace ? planRoute(site, fromPlace || all[0], toPlace,
-      { levels, avoid: dir.avoid, fromPoint: dir.from === "here" && here ? here : null }) : null;
+      { levels, avoid: dir.avoid, fromPoint: dir.from === "here" && here ? here : null, oneWay: crowd?.one_way || [] }) : null;
     if (r) dir.step = Math.min(dir.step, r.steps.length - 1);
     lastRoute = r;
     const opt = (p, sel) => `<option value="${esc(p.key)}" ${p.key === sel ? "selected" : ""}>${esc(p.label)}</option>`;
@@ -534,6 +587,16 @@ const screens = {
       <g class="mk" transform="translate(${p.x * W},${p.y * H})"><circle r="16" fill="#2ba8b5"/>
         <text text-anchor="middle" dy="7" style="font-size:18px">i</text></g>`).join("");
     const accR = here?.acc && site.paths ? Math.max(40, W * here.acc / site.paths.metres_per_map_width) : 40;
+    const oneWaySvg = (crowd?.one_way || []).map((o) => {
+      const a = site.paths.nodes[o.from], b = site.paths.nodes[o.to];
+      if (!a || !b) return "";
+      const ang = Math.atan2((b.y - a.y) * H, (b.x - a.x) * W) * 180 / Math.PI;
+      const mx = (a.x + b.x) / 2 * W, my = (a.y + b.y) / 2 * H;
+      return `<line x1="${a.x * W}" y1="${a.y * H}" x2="${b.x * W}" y2="${b.y * H}" stroke="#7c3aed" stroke-width="6"
+          stroke-dasharray="14 10" vector-effect="non-scaling-stroke" opacity=".85"/>
+        <g transform="translate(${mx},${my}) rotate(${ang.toFixed(1)})"><circle r="22" fill="#7c3aed"/>
+          <path d="M-9,-8 L9,0 L-9,8 Z" fill="#fff"/></g>`;
+    }).join("");
     const me = here ? `<g transform="translate(${here.x * W},${here.y * H})"><circle r="${accR.toFixed(0)}" fill="#2ba8b533" stroke="#2ba8b5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         <circle r="17" fill="#2ba8b5" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></g>` : "";
     return `<h2>Map &amp; Guide</h2>
@@ -549,9 +612,11 @@ const screens = {
       ${r ? `<div class="route-sum"><b>${r.minutes} min walk</b> · about ${r.metres} m · ${r.steps.length} steps
         ${r.crowdedZones.length ? `<br><span class="warn-txt">Passes crowded Zone ${r.crowdedZones.join(", ")}. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
         <button class="link" id="clearRoute">Clear</button></div>` : ""}
+      ${(crowd?.one_way || []).length ? `<div class="card oneway-note">↻ <b>One-way walking</b> is in place: ${crowd.one_way.map((o) =>
+        `${esc(o.from_name)} → ${esc(o.to_name)}`).join("; ")}. Directions follow it.</div>` : ""}
       <div class="map ${picking ? "picking" : ""}" id="theMap">
         <img src="${esc(m.image)}" alt="Map of ${esc(siteName())}">
-        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${facilities}${routeSvg}${mons}${me}</svg>
+        <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${oneWaySvg}${facilities}${routeSvg}${mons}${me}</svg>
       </div>
       ${r && dir.mode === "ar" ? arStep(r) : ""}
       ${r && dir.mode === "overview" ? `<ol class="steps">${r.steps.map((s, i) => `
@@ -704,7 +769,25 @@ function paint(html) {
     const old = keep.get(im.getAttribute("src"));
     if (old) { im.replaceWith(old); keep.delete(im.getAttribute("src")); }
   }
+  if (language() === "hi") translateTree(view);
 }
+
+// header language button: English <-> Hindi
+function applyLanguage() {
+  const b = $("#langBtn");
+  if (b) { b.textContent = language() === "hi" ? "English" : "हिंदी"; b.lang = language() === "hi" ? "en" : "hi"; }
+  translateTree($(".tabs"));
+  setOnline(online);                                    // rewrites the header pill in the current language
+  translateTree($("#advice"));
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#langBtn")) return;
+  setLanguage(language() === "hi" ? "en" : "hi");
+  store.set("lang", language());
+  view._html = null;                                  // redraw the screen in the new language
+  render();
+  applyLanguage();
+});
 
 function nameThePage() {
   if (!site) return;
@@ -814,8 +897,12 @@ async function followMyWalk() {
 function listen(m) {
   if (!("speechSynthesis" in window)) { toast("Audio isn't available on this phone."); return; }
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(`${m.title}. ${m.story}`);
-  u.lang = "en-IN"; u.rate = 0.95;
+  const hi = language() === "hi";
+  const u = new SpeechSynthesisUtterance(hi ? `${tr(m.title)}। ${tr(m.story)}` : `${m.title}. ${m.story}`);
+  u.lang = hi ? "hi-IN" : "en-IN"; u.rate = 0.95;
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(hi ? "hi" : "en-in"));
+  if (voice) u.voice = voice;
+  else if (hi) toast("Hindi voice isn't installed on this phone, so it may read in another voice.");
   speechSynthesis.speak(u);
 }
 
@@ -855,6 +942,12 @@ document.addEventListener("click", async (e) => {
   else if (el.id === "listen") listen(monument(location.hash.split("/")[2]));
   else if (el.id === "imHere") { picking = !picking; render(); }
   else if (el.id === "wayOut") showWayOut();
+  else if (el.dataset.guide === "must") { guide.must = !guide.must; render(); }
+  else if (el.dataset.guide === "near") {
+    guide.near = !guide.near;
+    if (guide.near && !guide.origin) { guide.origin = siteOrigin(); render(); guide.origin = (await findOrigin()) || guide.origin; }
+    render();
+  }
   else if (el.dataset.craft) {
     craftKind = el.dataset.craft;
     const y = document.getElementById("exploreTop")?.getBoundingClientRect().top;
@@ -929,6 +1022,7 @@ window.addEventListener("hashchange", async () => {
 // ------------------------------------------------------------------ start
 (async () => {
   setOnline(false);
+  applyLanguage();
   // opening the app lands on the ticket; plaque links and other deep links keep their page
   if (!location.hash && !new URLSearchParams(location.search).get("plaque")) history.replaceState(null, "", "#/ticket");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

@@ -66,6 +66,7 @@ function setupMap() {
       <g class="gate-mark" transform="translate(${(g.x * mapW).toFixed(0)},${(g.y * mapH).toFixed(0)})">
         <circle r="8"></circle><text x="12" y="4">${esc(g.name)}</text></g>`).join("") + `<g id="phonesLayer"></g>`;
   $("recZone").innerHTML = site.zones.map((z) => `<option value="${z.id}">Zone ${z.id} · ${esc(z.name)}</option>`).join("");
+  fillOneWay();
   requestAnimationFrame(drawDots);
 }
 
@@ -210,10 +211,28 @@ function renderAlerts(s) {
   }).join("") : `<li class="empty">No alerts. Everything is calm.</li>`);
 }
 
+// one-way walkways: pick a walkway point, then a neighbour to walk towards
+function fillOneWay() {
+  const nodes = site.paths?.nodes || {};
+  const ids = Object.keys(nodes).filter((id) => site.paths.edges.some(([a, b]) => a === id || b === id))
+    .sort((a, b) => nodes[a].name.localeCompare(nodes[b].name));
+  $("owFrom").innerHTML = ids.map((id) => `<option value="${id}">${esc(nodes[id].name)} (${id})</option>`).join("");
+  $("owFrom").onchange = fillOneWayTo;
+  fillOneWayTo();
+  if (!ids.length) $("btnOneWay").disabled = true;
+}
+function fillOneWayTo() {
+  const nodes = site.paths?.nodes || {}, from = $("owFrom").value;
+  const next = site.paths.edges.filter(([a, b]) => a === from || b === from).map(([a, b]) => (a === from ? b : a));
+  $("owTo").innerHTML = next.map((id) => `<option value="${id}">${esc(nodes[id].name)} (${id})</option>`).join("");
+}
+
 function renderActions(s) {
   const label = (a) => a.kind === "recommend_zone" ? `Visitors advised: <b>visit Zone ${esc(a.payload.zone)} first</b>`
     : a.kind === "hold_entry" ? "<b>Entry on hold</b> at the gates"
-    : a.kind === "emergency" ? "<b>🚨 Emergency</b>: entry stopped, phones told to leave" : esc(a.kind);
+    : a.kind === "emergency" ? "<b>🚨 Emergency</b>: entry stopped, phones told to leave"
+    : a.kind === "one_way" ? `<b>One-way</b>: ${esc(site.paths?.nodes?.[a.payload.from]?.name || a.payload.from)} → ${esc(site.paths?.nodes?.[a.payload.to]?.name || a.payload.to)}`
+    : esc(a.kind);
   setHTML("actions", s.actions.length ? s.actions.map((a) => `
     <li class="action-row"><span>${label(a)}<br><small class="muted">since ${hhmmss(a.created_at)}</small></span>
       <button class="small ghost" data-end="${a.id}">${a.kind === "hold_entry" ? "Release" : "End"}</button></li>`).join("")
@@ -294,6 +313,7 @@ document.addEventListener("click", async (e) => {
     else if (b.dataset.end) await api(`/api/actions/${b.dataset.end}/end`, {});
     else if (b.id === "btnRecommend") await api("/api/actions", { kind: "recommend_zone", payload: { zone: $("recZone").value } });
     else if (b.id === "btnHold") await api("/api/actions", { kind: "hold_entry", payload: {} });
+    else if (b.id === "btnOneWay") await api("/api/actions", { kind: "one_way", payload: { from: $("owFrom").value, to: $("owTo").value } });
     else if (b.id === "btnEmergency") {
       const msg = prompt("EMERGENCY: stop all entry and tell every visitor phone to leave.\n\n" +
         "Message for visitors (you can change it):", "Please leave calmly by the nearest exit and follow staff instructions.");

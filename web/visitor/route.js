@@ -47,7 +47,8 @@ export function places(site) {
   return list;
 }
 
-function shortestPath(site, from, to, levels, avoid) {
+function shortestPath(site, from, to, levels, avoid, oneWay = []) {
+  const against = new Set(oneWay.map((o) => o.to + ">" + o.from));     // the forbidden direction of each one-way
   const nodes = site.paths.nodes, adj = {};
   for (const id of Object.keys(nodes)) adj[id] = [];
   for (const [a, b] of site.paths.edges) {
@@ -55,7 +56,8 @@ function shortestPath(site, from, to, levels, avoid) {
     const mid = { x: (nodes[a].x + nodes[b].x) / 2, y: (nodes[a].y + nodes[b].y) / 2 };
     const lv = levels[zoneAt(site, mid.x, mid.y)] || "green";
     const cost = len * (avoid ? CROWD_COST[lv] : 1);
-    adj[a].push([b, cost]); adj[b].push([a, cost]);
+    if (!against.has(a + ">" + b)) adj[a].push([b, cost]);
+    if (!against.has(b + ">" + a)) adj[b].push([a, cost]);
   }
   const dist = { [from]: 0 }, prev = {}, done = new Set();
   while (true) {
@@ -92,10 +94,10 @@ function turn(a, b, c) {
 const TURN_WORDS = { left: "Turn left", right: "Turn right", "left-sharp": "Turn sharp left", "right-sharp": "Turn sharp right",
   back: "Turn around", straight: "Continue straight" };
 
-export function planRoute(site, fromPlace, toPlace, { levels = {}, avoid = false, fromPoint = null } = {}) {
+export function planRoute(site, fromPlace, toPlace, { levels = {}, avoid = false, fromPoint = null, oneWay = [] } = {}) {
   const nodes = site.paths.nodes;
   const startNode = fromPoint ? nearestNode(site, fromPoint.x, fromPoint.y) : fromPlace.node;
-  const path = shortestPath(site, startNode, toPlace.node, levels, avoid);
+  const path = shortestPath(site, startNode, toPlace.node, levels, avoid, oneWay);
   if (!path) return null;
   const landmarkAt = (id) => site.monuments.find((m) => m.node === id) || null;
   const pts = path.map((id) => ({ id, ...nodes[id] }));

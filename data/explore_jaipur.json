@@ -52,7 +52,10 @@
    "price": "Permits from about ₹1,200 per person (Indian)",
    "maps": "Jhalana Leopard Safari Park Jaipur",
    "source": "https://trawell.in/rajasthan/jaipur/jhalana-leopard-safari-park",
-   "verified": false
+   "verified": false,
+   "lat": 26.8668,
+   "lon": 75.8262,
+   "must_visit": true
   },
   {
    "id": "J11",
@@ -72,7 +75,10 @@
    "phone": "+91 141 270 6503",
    "maps": "Jawahar Kala Kendra Jaipur",
    "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/jawahar-kala-kendra",
-   "verified": false
+   "verified": false,
+   "lat": 26.8925,
+   "lon": 75.8089,
+   "must_visit": true
   },
   {
    "id": "J12",
@@ -89,7 +95,10 @@
    "price": "Entry free",
    "maps": "Birla Mandir Jaipur",
    "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/birla-temple",
-   "verified": false
+   "verified": false,
+   "lat": 26.8922,
+   "lon": 75.8154,
+   "must_visit": false
   },
   {
    "id": "J13",
@@ -106,7 +115,10 @@
    "price": "Entry about ₹10",
    "maps": "Masala Chowk Ram Niwas Garden Jaipur",
    "source": "https://www.pinkcitypost.com/masala-chowk-in-jaipur-all-you-need-to-know-about-this-famous-food-destination/",
-   "verified": false
+   "verified": false,
+   "lat": 26.9117,
+   "lon": 75.8197,
+   "must_visit": true
   },
   {
    "id": "J01",
@@ -125,7 +137,10 @@
    "source": "https://www.lonelyplanet.com/pois/449423",
    "image": "/static/shared/images/explore/J01.jpg",
    "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.9285,
+   "lon": 75.795,
+   "must_visit": false
   },
   {
    "id": "J02",
@@ -144,7 +159,10 @@
    "source": "https://www.anokhimuseum.com/",
    "image": "/static/shared/images/explore/J02.jpg",
    "credit": "Photo: Ketayun Katz, CC BY-SA 4.0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.9869,
+   "lon": 75.8519,
+   "must_visit": true
   },
   {
    "id": "J03",
@@ -164,7 +182,10 @@
    "source": "https://www.afar.com/places/rajasthali-handicraft-emporium-jaipur",
    "image": "/static/shared/images/explore/J03.jpg",
    "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.916,
+   "lon": 75.8146,
+   "must_visit": true
   },
   {
    "id": "J05",
@@ -180,7 +201,10 @@
    "source": "https://en.wikipedia.org/wiki/Sanganer",
    "image": "/static/shared/images/explore/J05.jpg",
    "credit": "Photo: A.Savin, Free Art License, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.817,
+   "lon": 75.79,
+   "must_visit": false
   },
   {
    "id": "J04",
@@ -196,7 +220,10 @@
    "source": "https://en.wikipedia.org/wiki/Bagru",
    "image": "/static/shared/images/explore/J04.jpg",
    "credit": "Photo: Anildiggiwal, CC0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.809,
+   "lon": 75.545,
+   "must_visit": false
   },
   {
    "id": "J06",
@@ -213,7 +240,10 @@
    "source": "https://jaipurtourism.co.in/johari-bazaar-jaipur",
    "image": "/static/shared/images/explore/J06.jpg",
    "credit": "Photo: Ramesh Lalwani, CC BY 2.0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.9208,
+   "lon": 75.8262,
+   "must_visit": false
   },
   {
    "id": "J07",
@@ -230,7 +260,10 @@
    "source": "https://www.zingbus.com/blog/bapu-bazaar-jaipur-timings-what-to-buy-tips/",
    "image": "/static/shared/images/explore/J07.jpg",
    "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, via Wikimedia Commons",
-   "verified": false
+   "verified": false,
+   "lat": 26.917,
+   "lon": 75.819,
+   "must_visit": false
   }
  ],
  "sources": [
@@ -240,5 +273,61 @@
   "https://nabard.org/gi/blue-pottery-of-jaipur.aspx"
  ],
  "image_note": "Placeholder photos from Wikimedia Commons (free licences, credited per item). Shop photos show the craft, not necessarily that exact shop.",
- "checked": "2026-11-30"
+ "checked": "2026-11-30",
+ "positions_note": "lat/lon are approximate (about 0.5 km), used only to sort places by distance.",
+ "translations": {
+  "hi": {
+   "Jaipur": "जयपुर",
+   "Blue Pottery": "ब्लू पॉटरी",
+   "you": "आप",
+   "Jaipur's ODOP product. Glazed pottery made without clay, from quartz powder, glass and gum, painted in cobalt blue. Also GI-tagged, so only pottery made in the region can be sold as 'Blue Pottery of Jaipur'.": "जयपुर का ODOP उत्पाद। बिना मिट्टी के, क्वार्ट्ज़ पाउडर, काँच और गोंद से बनी चमकदार पॉटरी, जिस पर कोबाल्ट नीले रंग से चित्रकारी होती है। इसे GI टैग भी मिला है, इसलिए सिर्फ़ इसी क्षेत्र में बनी पॉटरी 'जयपुर की ब्लू पॉटरी' कहलाकर बिक सकती है।",
+   "Blue Pottery of Jaipur": "जयपुर की ब्लू पॉटरी",
+   "Sanganeri Hand Block Printing": "सांगानेरी हैंड ब्लॉक प्रिंटिंग",
+   "Bagru Hand Block Print": "बगरू हैंड ब्लॉक प्रिंट",
+   "Cobalt-blue glazed pottery made from quartz paste rather than clay.": "मिट्टी के बजाय क्वार्ट्ज़ के लेप से बनी, कोबाल्ट-नीली चमकदार पॉटरी।",
+   "Fine floral prints on white backgrounds, from Sanganer near Jaipur.": "जयपुर के पास सांगानेर की, सफ़ेद पृष्ठभूमि पर बारीक फूलों वाली छपाई।",
+   "Earthy natural-dye prints from Bagru village in Jaipur district.": "जयपुर ज़िले के बगरू गाँव की, प्राकृतिक रंगों वाली मिट्टी-रंगी छपाई।",
+   "Jhalana, next to the RIC campus": "झालाना, RIC कैंपस के पास",
+   "Wildlife safari": "वन्यजीव सफ़ारी",
+   "Leopards in a forest reserve right inside the city. Open-jeep safaris in a morning and an evening shift; only a few jeeps go in per shift, so book online in advance.": "शहर के अंदर ही जंगल में तेंदुए। सुबह और शाम की पाली में खुली जीप सफ़ारी; हर पाली में कुछ ही जीपें जाती हैं, इसलिए पहले से ऑनलाइन बुक करें।",
+   "Morning and evening safari shifts (about 6:45-9:30 and 3:00-5:50 in winter; times change by season)": "सुबह और शाम की सफ़ारी पाली (सर्दियों में लगभग 6:45-9:30 और 3:00-5:50; समय मौसम के साथ बदलता है)",
+   "Permits from about ₹1,200 per person (Indian)": "परमिट लगभग ₹1,200 प्रति व्यक्ति से (भारतीय)",
+   "JLN Marg, Jhalana Doongri": "जेएलएन मार्ग, झालाना डूंगरी",
+   "Arts centre and craft fairs": "कला केंद्र और शिल्प मेले",
+   "The state arts centre designed by Charles Correa: galleries, theatre, a café, and craft fairs at its Shilpgram where artisans from across India sell directly.": "चार्ल्स कोरिया का डिज़ाइन किया राज्य कला केंद्र: गैलरी, रंगमंच, कैफ़े, और इसके शिल्पग्राम में शिल्प मेले, जहाँ देश भर के कारीगर सीधे बेचते हैं।",
+   "Usually open daily from 10 am (sources differ on closing time)": "आम तौर पर रोज़ सुबह 10 बजे से खुला (बंद होने के समय पर स्रोत अलग-अलग हैं)",
+   "Entry free": "प्रवेश निःशुल्क",
+   "Entry about ₹10": "प्रवेश लगभग ₹10",
+   "JLN Marg, Tilak Nagar": "जेएलएन मार्ग, तिलक नगर",
+   "White-marble temple": "सफ़ेद संगमरमर का मंदिर",
+   "White-marble temple at the foot of Moti Dungri hill, lit up beautifully in the evening.": "मोती डूंगरी पहाड़ी की तलहटी में सफ़ेद संगमरमर का मंदिर, शाम को सुंदर रोशनी से जगमगाता है।",
+   "About 6 am-12 noon and 3/4 pm-9 pm": "लगभग सुबह 6 से दोपहर 12 और शाम 3/4 से रात 9 बजे तक",
+   "Ram Niwas Garden, near Albert Hall": "राम निवास बाग़, अल्बर्ट हॉल के पास",
+   "Street-food court": "स्ट्रीट-फ़ूड कोर्ट",
+   "Open-air food court that brings Jaipur's well-known street-food stalls into one place: pyaaz kachori, chaat, rabri and more.": "खुले में बना फ़ूड कोर्ट, जहाँ जयपुर के मशहूर स्ट्रीट-फ़ूड एक ही जगह मिलते हैं: प्याज़ कचौरी, चाट, रबड़ी और भी बहुत कुछ।",
+   "Daily, about 10 am-10:30 pm": "रोज़, लगभग सुबह 10 से रात 10:30 बजे तक",
+   "Bani Park": "बनी पार्क",
+   "Family blue-pottery studio and showroom in a house, where the pottery is made on site. Call ahead before visiting.": "एक घर में परिवार का ब्लू-पॉटरी स्टूडियो और शोरूम, जहाँ पॉटरी वहीं बनती है। जाने से पहले फ़ोन कर लें।",
+   "About 10 am-6 pm, closed Sunday": "लगभग सुबह 10 से शाम 6 बजे तक, रविवार बंद",
+   "Kheri Gate, Amer": "खेड़ी गेट, आमेर",
+   "Block printing": "ब्लॉक प्रिंटिंग",
+   "Museum of hand block printing in a restored haveli near Amber Fort, with printers at work and short workshops for visitors.": "आमेर किले के पास एक पुरानी हवेली में हैंड ब्लॉक प्रिंटिंग का संग्रहालय, जहाँ कारीगर काम करते दिखते हैं और आगंतुकों के लिए छोटी कार्यशालाएँ होती हैं।",
+   "Tue-Sat 10:30 am-5 pm, Sun 11 am-4:30 pm, closed Monday; closed mid-May to mid-July": "मंगल-शनि सुबह 10:30 से शाम 5, रवि सुबह 11 से शाम 4:30, सोमवार बंद; मई के बीच से जुलाई के बीच तक बंद",
+   "MI Road, opposite Ajmeri Gate": "एमआई रोड, अजमेरी गेट के सामने",
+   "State handicrafts": "राज्य के हस्तशिल्प",
+   "Rajasthan government's handicraft emporium over four floors: blue pottery, block prints, jewellery and crafts from across the state, at fixed prices.": "चार मंज़िलों में राजस्थान सरकार का हस्तशिल्प एम्पोरियम: ब्लू पॉटरी, ब्लॉक प्रिंट, आभूषण और पूरे राज्य के शिल्प, तय दामों पर।",
+   "Shops on MI Road open from about 11 am": "एमआई रोड की दुकानें लगभग सुबह 11 बजे से खुलती हैं",
+   "Sanganer, near the airport": "सांगानेर, हवाई अड्डे के पास",
+   "Home of the GI-tagged Sanganeri prints: printing units and small shops, plus handmade-paper workshops. About 15 km south of the city centre.": "GI-टैग वाली सांगानेरी छपाई का घर: छपाई की इकाइयाँ और छोटी दुकानें, साथ ही हाथ से बने काग़ज़ की कार्यशालाएँ। शहर के बीच से लगभग 15 किमी दक्षिण।",
+   "Bagru, about 32 km on the Ajmer road": "बगरू, अजमेर रोड पर लगभग 32 किमी",
+   "Village of family printing workshops using natural dyes: watch carvers, dyers and printers, and try printing yourself. Half-day trip.": "प्राकृतिक रंगों से छपाई करने वाले परिवारों का गाँव: ठप्पे बनाने वाले, रंगरेज़ और छपाई करने वाले देखें, और ख़ुद छपाई करके देखें। आधे दिन की यात्रा।",
+   "Old City (Pink City)": "पुराना शहर (गुलाबी नगर)",
+   "Jewellery and gems": "आभूषण और रत्न",
+   "Historic jewellers' street in the walled city: silver, gems and traditional Rajasthani jewellery.": "परकोटे वाले शहर में जौहरियों का ऐतिहासिक बाज़ार: चाँदी, रत्न और पारंपरिक राजस्थानी आभूषण।",
+   "About 10 am-9 pm; many shops close on Tuesday": "लगभग सुबह 10 से रात 9 बजे तक; कई दुकानें मंगलवार को बंद",
+   "Textiles and juttis": "कपड़े और जूतियाँ",
+   "Busy market for printed fabric, juttis (embroidered leather shoes) and souvenirs. Bargaining is normal.": "छपे कपड़े, जूतियाँ (कढ़ाई वाले चमड़े के जूते) और स्मृति-चिह्नों का व्यस्त बाज़ार। मोलभाव आम बात है।",
+   "About 11 am-10 pm; many shops close on Tuesday": "लगभग सुबह 11 से रात 10 बजे तक; कई दुकानें मंगलवार को बंद"
+  }
+ }
 }

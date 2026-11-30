@@ -263,3 +263,12 @@ h3 { font-size: 16px; margin: 0 0 6px; }
 /* place details in the district guide */
 .lactions { display: inline-flex; gap: 12px; margin-left: 8px; vertical-align: middle; }
 .lactions a { font-weight: 650; }
+
+.oneway-note { border-left: 4px solid #7c3aed; font-size: 14px; }
+
+.guide-chips { margin: 4px 0 8px; }
+.badge.must { background: #fff4d6; color: #7a5200; }
+.badge.dist { background: #e6f4f6; color: #0d5d66; }
+
+.lang-btn { margin-left: auto; margin-right: 8px; background: transparent; color: #fff; border: 1px solid #ffffff55;
+  border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 650; }

@@ -541,6 +541,11 @@ async def actions_active():
 async def action_start(body: ActionIn):
     if body.kind == "recommend_zone" and body.payload.get("zone") not in {z["id"] for z in app.state.site["zones"]}:
         raise HTTPException(400, "recommend_zone needs a valid zone")
+    if body.kind == "one_way":
+        edges = {tuple(e) for e in (app.state.site.get("paths") or {}).get("edges", [])}
+        a, b = body.payload.get("from"), body.payload.get("to")
+        if (a, b) not in edges and (b, a) not in edges:
+            raise HTTPException(400, "one_way needs two neighbouring walkway points (from, to)")
     try:
         with _conn() as conn:
             a = crowd.start_action(conn, body.kind, body.payload, db.now())

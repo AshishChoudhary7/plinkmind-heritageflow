@@ -224,6 +224,15 @@ def prune_pings(conn, now: datetime) -> int:
 
 
 # ---------------------------------------------------------------- what visitors see
+def one_ways(site: dict, actions: list[dict]) -> list[dict]:
+    """Walkways staff have made one-way: walk only from -> to."""
+    nodes = (site.get("paths") or {}).get("nodes", {})
+    return [{"id": a["id"], "from": a["payload"]["from"], "to": a["payload"]["to"],
+             "from_name": nodes.get(a["payload"]["from"], {}).get("name", a["payload"]["from"]),
+             "to_name": nodes.get(a["payload"]["to"], {}).get("name", a["payload"]["to"])}
+            for a in actions if a["kind"] == "one_way" and a["payload"].get("from") in nodes]
+
+
 def visitor_crowd(conn, site: dict, now: datetime) -> dict:
     """Crowd info for the visitor app: levels and advice only. No counts of people, no positions."""
     zones = zone_estimates(conn, now, site)
@@ -238,6 +247,7 @@ def visitor_crowd(conn, site: dict, now: datetime) -> dict:
                   for z in zones],
         "recommend": {"zone": rec, "name": names.get(rec), "busy": busy} if rec else None,
         "entry_on_hold": any(a["kind"] in ("hold_entry", "emergency") for a in actions),
+        "one_way": one_ways(site, actions),
         "emergency": emergency(conn),
         "subzones": [{"id": z["id"], "parent": z["parent"], "name": z["name"], "level": z["level"],
                       "pct": int(5 * round(z["pct"] / 5))} for z in subs],
