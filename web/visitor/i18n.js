@@ -54,7 +54,7 @@ const UI = {
   "Language": "भाषा",
   "You're checked in. Enjoy your visit!": "आपका प्रवेश हो गया। यात्रा का आनंद लें!",
   "Close by: worth a visit": "पास में: देखने लायक",
-  "✨ AR demo": "✨ AR डेमो", "See a ruined fort rebuilt in AR": "AR में खंडहर किले को फिर से बनते देखें",
+  "✨ AR demo": "✨ AR डेमो", "AR demo": "AR डेमो", "See a ruined fort rebuilt": "खंडहर किले को फिर से बनते देखें", "See a ruined fort rebuilt in AR": "AR में खंडहर किले को फिर से बनते देखें",
   "At heritage sites, point your phone at a ruin and watch it restored on the spot. Try it now with your camera: face the marker and the fort rebuilds.":
     "विरासत स्थलों पर, फ़ोन को किसी खंडहर की ओर करें और उसे वहीं फिर से बनते देखें। अभी अपने कैमरे से आज़माएँ: निशान की ओर मुड़ें और किला फिर से बन जाएगा।",
   "📷 Try it with your camera": "📷 अपने कैमरे से आज़माएँ", "See all places": "सभी जगहें देखें", "Close": "बंद करें",

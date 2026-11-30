@@ -520,11 +520,11 @@ const screens = {
     return `
       <div class="hero"><img src="${esc(site.site.map.image)}" alt="${esc(siteName())} from above">
         <div class="cap"><b>Welcome to ${esc(siteName())}</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
-      ${arDemoCard()}
       ${exploreSection()}
       <h3 style="margin-top:20px">${esc(w.inside_heading)}</h3>
       <div class="tiles">
         <a class="tile" href="#/map"><span class="ico">🗺</span><b>Map &amp; Guide</b><small>${esc(w.map_tile)}</small></a>
+        ${site.site.features?.ar_demo === true ? `<a class="tile" href="#/ardemo"><span class="ico">✨</span><b>AR demo</b><small>See a ruined fort rebuilt</small></a>` : ""}
         ${feature("ar") ? `<a class="tile" href="#/ar"><span class="ico">✨</span><b>AR / XR</b><small>See the fort restored</small></a>` : ""}
         <a class="tile" href="#/ticket"><span class="ico">🎟</span><b>My Ticket</b><small>${t ? "Ready to scan" : "Get your QR ticket"}</small></a>
         ${site.places.length ? `<a class="tile" href="#/places"><span class="ico">🍴</span><b>Nearby Places</b><small>Food, stay, transport</small></a>` : ""}
@@ -680,6 +680,10 @@ const screens = {
             <span>Updated</span><span class="${days > 30 ? "stale" : ""}">${esc(p.last_updated)}${days > 30 ? " · may be out of date" : ""}</span></div>
         </div>`;
       }).join("")}`;
+  },
+
+  ardemo() {
+    return arDemoCard() || screens.home();
   },
 
   ar() {
@@ -890,7 +894,7 @@ const AR_DEMO_VIDEO = "/static/shared/video/ar_restoration_jaipur.mp4";
 function arDemoCard() {
   if (site?.site?.features?.ar_demo !== true) return "";
   const live = `${IN_APP ? `${APP_AR}demo.html` : "/visitor/ar/demo.html"}?lang=${language()}`;
-  return `<h3 style="margin-top:18px">✨ AR demo</h3>
+  return `<h2>✨ AR demo</h2>
     <div class="ar-demo">
       <video data-keep src="${AR_DEMO_VIDEO}" autoplay muted loop playsinline preload="metadata"
         aria-label="AR demo: a ruined fort rebuilt in augmented reality"></video>
