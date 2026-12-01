@@ -186,5 +186,19 @@ function frame() {
 show();
 requestAnimationFrame(frame);
 </script>
+<div id="motionGate" style="position:fixed;inset:0;z-index:9;display:none;place-items:center;background:#000b;text-align:center;padding:24px">
+  <div><p style="font-size:16px">Allow motion so the view follows the phone as you turn.</p>
+  <button id="motionBtn" style="font:inherit;font-weight:800;font-size:17px;border:0;border-radius:14px;padding:14px 22px;background:#e0a458;color:#1b1300">Start</button></div></div>
+<script>
+// iPhone/iPad: Safari only shares the motion sensors after a tap and a yes
+if (typeof DeviceOrientationEvent !== "undefined" && typeof DeviceOrientationEvent.requestPermission === "function") {
+  const gate = document.getElementById("motionGate");
+  gate.style.display = "grid";
+  document.getElementById("motionBtn").onclick = async () => {
+    try { await DeviceOrientationEvent.requestPermission(); } catch (e) { /* stays on drag-to-look */ }
+    gate.style.display = "none";
+  };
+}
+</script>
 </body>
 </html>

@@ -147,6 +147,21 @@ public class MainActivity extends Activity {
                 }
                 return false;                                         // stay inside the app
             }
+            if ("intent".equals(scheme)) {                // e.g. Google's AR viewer (Scene Viewer) for "Place it in your room"
+                try {
+                    Intent it = Intent.parseUri(req.getUrl().toString(), Intent.URI_INTENT_SCHEME);
+                    it.addCategory(Intent.CATEGORY_BROWSABLE);
+                    it.setComponent(null);
+                    startActivity(it);
+                } catch (Exception e) {                       // not installed: go to the page's fallback, if it gave one
+                    try {
+                        String fb = Intent.parseUri(req.getUrl().toString(), Intent.URI_INTENT_SCHEME)
+                                .getStringExtra("browser_fallback_url");
+                        if (fb != null) view.loadUrl(fb);
+                    } catch (Exception ignored) { }
+                }
+                return true;
+            }
             try { startActivity(new Intent(Intent.ACTION_VIEW, req.getUrl())); } catch (Exception ignored) { }
             return true;
         }

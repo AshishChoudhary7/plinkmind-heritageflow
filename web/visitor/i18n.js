@@ -55,9 +55,11 @@ const UI = {
   "You're checked in. Enjoy your visit!": "आपका प्रवेश हो गया। यात्रा का आनंद लें!",
   "Close by: worth a visit": "पास में: देखने लायक",
   "✨ AR demo": "✨ AR डेमो", "AR demo": "AR डेमो", "See a ruined fort rebuilt": "खंडहर किले को फिर से बनते देखें", "See a ruined fort rebuilt in AR": "AR में खंडहर किले को फिर से बनते देखें",
-  "At heritage sites, point your phone at a ruin and watch it restored on the spot. Try it now with your camera: face the marker and the fort rebuilds.":
-    "विरासत स्थलों पर, फ़ोन को किसी खंडहर की ओर करें और उसे वहीं फिर से बनते देखें। अभी अपने कैमरे से आज़माएँ: निशान की ओर मुड़ें और किला फिर से बन जाएगा।",
-  "📷 Try it with your camera": "📷 अपने कैमरे से आज़माएँ", "See all places": "सभी जगहें देखें", "Close": "बंद करें",
+  "At heritage sites, point your phone at a ruin and watch it restored on the spot. Try it yourself: bring a 3D fort into your room, turn it, resize it and walk around it.":
+    "विरासत स्थलों पर, फ़ोन को किसी खंडहर की ओर करें और उसे वहीं फिर से बनते देखें। ख़ुद आज़माएँ: एक 3D किला अपने कमरे में लाएँ, उसे घुमाएँ, छोटा-बड़ा करें और उसके चारों ओर घूमें।",
+  "📷 Try it with your camera": "📷 अपने कैमरे से आज़माएँ",
+  "🧊 Try it yourself: bring a fort into your room": "🧊 ख़ुद आज़माएँ: एक किला अपने कमरे में लाएँ",
+  "📷 Watch a ruin restore on camera": "📷 कैमरे पर खंडहर को फिर से बनते देखें", "See all places": "सभी जगहें देखें", "Close": "बंद करें",
   // location test
   "Location test": "लोकेशन जाँच", "Walk around holding the phone. The": "फ़ोन हाथ में लेकर घूमें।",
   "blue dot": "नीला बिंदु", "is where the app places you (smoothed); the": "दिखाता है कि ऐप आपको कहाँ मानता है;",

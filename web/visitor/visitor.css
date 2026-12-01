@@ -299,3 +299,5 @@ a.btn { display: inline-block; text-decoration: none; font-weight: 650; border-r
   background: var(--navy); color: #fff; }
 a.btn.gold { background: var(--gold); color: var(--navy); }
 a.btn.ghost { background: transparent; color: var(--navy); border: 1.5px solid var(--line); }
+
+.ar-demo-body .btn { display: block; text-align: center; }

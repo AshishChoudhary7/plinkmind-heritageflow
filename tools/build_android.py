@@ -23,7 +23,7 @@ BUILD = ROOT / "android" / "build"
 DIST = ROOT / "android" / "dist"
 KEYSTORE = ROOT / "android" / "demo-signing.jks"
 KEY_PASS = "plinkmind-demo"          # demo signing key for sideloading only, not for a store release
-VERSION_CODE, VERSION_NAME = 6, "1.5"
+VERSION_CODE, VERSION_NAME = 7, "1.6"
 MIN_SDK, TARGET_SDK = 24, 35
 
 # files the built-in pages need, as "path inside the app" -> "path in this project"
@@ -35,6 +35,9 @@ WEB_FILES = {
     "visitor/ar/card.png": "web/visitor/ar/card.png",
     "visitor/ar/nav.html": "web/visitor/ar/nav.html",
     "visitor/ar/demo.html": "web/visitor/ar/demo.html",
+    "visitor/ar/castle.html": "web/visitor/ar/castle.html",
+    "visitor/ar/glb.js": "web/visitor/ar/glb.js",
+    "static/shared/models/castle_chinchilla.glb": "web/shared/models/castle_chinchilla.glb",
     "static/shared/video/ar_restoration_jaipur.mp4": "web/shared/video/ar_restoration_jaipur.mp4",
     "app/icon.svg": "web/visitor/icon.svg",
     "static/shared/vendor/three.module.js": "web/shared/vendor/three.module.js",

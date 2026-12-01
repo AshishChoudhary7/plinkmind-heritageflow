@@ -402,11 +402,11 @@ const ARROW = { start: "↑", straight: "↑", left: "←", right: "→", "left-
 const GROUND = { start: 0, straight: 0, left: -70, right: 70, "left-sharp": -110, "right-sharp": 110, back: 180 };
 
 // Inside the app, "AR guide" opens the live camera guide built into the app, with this route's steps
-function liveGuideUrl(r) {
+function liveGuideUrl(r, base = IN_APP ? APP_AR : "/visitor/ar/") {
   const last = r.steps[r.steps.length - 1];
-  return `${APP_AR}nav.html#${encodeURIComponent(JSON.stringify({
-    to: last.landmark?.title || last.text.replace(/^Arrive at (the )?|\.$/g, ""),
-    steps: r.steps.map((x) => ({ t: x.text, m: Math.round(x.metres || 0), k: x.kind || "straight" })) }))}`;
+  return `${base}nav.html#${encodeURIComponent(JSON.stringify({
+    to: tr(last.landmark?.title || "") || last.text.replace(/^Arrive at (the )?|\.$/g, ""),
+    steps: r.steps.map((x) => ({ t: tr(x.text), m: Math.round(x.metres || 0), k: x.kind || "straight" })) }))}`;
 }
 let lastRoute = null;
 
@@ -900,17 +900,22 @@ async function refreshTicket() {
 
 // ------------------------------------------------------------------ AR demo on Home (sites that switch it on)
 const AR_DEMO_VIDEO = "/static/shared/video/ar_restoration_jaipur.mp4";
+const MODEL_URL = "/static/shared/models/castle_chinchilla.glb";
 function arDemoCard() {
   if (site?.site?.features?.ar_demo !== true) return "";
-  const live = `${IN_APP ? `${APP_AR}demo.html` : "/visitor/ar/demo.html"}?lang=${language()}`;
+  const base = IN_APP ? APP_AR : "/visitor/ar/";
+  const live = `${base}demo.html?lang=${language()}`;
+  const model = encodeURIComponent(new URL(MODEL_URL, location.href).href);      // public address, for Google's AR viewer
+  const fort = `${base}castle.html?lang=${language()}&model=${model}`;
   return `<h2>✨ AR demo</h2>
     <div class="ar-demo">
       <video data-keep src="${AR_DEMO_VIDEO}" autoplay muted loop playsinline preload="metadata"
         aria-label="AR demo: a ruined fort rebuilt in augmented reality"></video>
       <div class="ar-demo-body"><b>See a ruined fort rebuilt in AR</b>
         <span class="small muted">At heritage sites, point your phone at a ruin and watch it restored on the spot.
-          Try it now with your camera: face the marker and the fort rebuilds.</span>
-        <a class="btn gold" href="${live}">📷 Try it with your camera</a></div></div>`;
+          Try it yourself: bring a 3D fort into your room, turn it, resize it and walk around it.</span>
+        <a class="btn gold" href="${fort}">🧊 Try it yourself: bring a fort into your room</a>
+        <a class="btn ghost" href="${live}">📷 Watch a ruin restore on camera</a></div></div>`;
 }
 
 // ------------------------------------------------------------------ arrival: the pass was just scanned in
@@ -1048,7 +1053,7 @@ document.addEventListener("click", async (e) => {
     if (top && y != null) window.scrollBy(0, top.getBoundingClientRect().top - y);
   }
   else if (el.id === "clearRoute") { dir.to = null; dir.step = 0; render(); }
-  else if (el.dataset.mode === "ar" && IN_APP && lastRoute) {
+  else if (el.dataset.mode === "ar" && lastRoute) {
     try { sessionStorage.setItem("dir", JSON.stringify({ ...dir, mode: "overview", step: 0 })); } catch { /* fine */ }
     location.href = liveGuideUrl(lastRoute);
   }
