@@ -63,7 +63,9 @@ const UI = {
   "blue dot": "नीला बिंदु", "is where the app places you (smoothed); the": "दिखाता है कि ऐप आपको कहाँ मानता है;",
   "orange dot and circle": "नारंगी बिंदु और घेरा", "are the raw GPS reading and how vague it is.": "असली GPS रीडिंग और उसकी अनिश्चितता हैं।",
   "Location sharing is off.": "लोकेशन साझा करना बंद है।", "Waiting for the first GPS reading…": "पहली GPS रीडिंग का इंतज़ार…",
-  "Using GPS.": "GPS इस्तेमाल हो रहा है।", "GPS puts you outside this map.": "GPS के अनुसार आप इस नक्शे से बाहर हैं।",
+  "Using GPS.": "GPS इस्तेमाल हो रहा है।",
+  "The phone's Location is switched off. Turn it on in the quick settings, then come back.":
+    "फ़ोन की लोकेशन बंद है। क्विक सेटिंग्स में इसे चालू करें, फिर वापस आएँ।", "GPS puts you outside this map.": "GPS के अनुसार आप इस नक्शे से बाहर हैं।",
   "This phone can't get a GPS reading right now.": "यह फ़ोन अभी GPS रीडिंग नहीं ले पा रहा।",
   "Location is blocked for this page. Allow it in the browser's site settings (the lock icon by the address).":
     "इस पेज के लिए लोकेशन बंद है। ब्राउज़र की साइट सेटिंग में इसे चालू करें (पते के पास ताले का निशान)।",

@@ -12,7 +12,13 @@ import android.view.WindowManager;
 import android.net.http.SslError;
 import android.webkit.PermissionRequest;
 import android.webkit.SslErrorHandler;
+import android.content.Context;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
+import android.os.Looper;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
@@ -39,11 +45,14 @@ public class MainActivity extends Activity {
     static final String START_PAGE = "https://" + APP_HOST + "/app/start.html";
     static final int CAMERA_REQUEST = 7;
     static final int LOCATION_REQUEST = 8;
+    static final int NATIVE_LOCATION_REQUEST = 9;
 
     private WebView web;
     private PermissionRequest pendingCamera;
     private String pendingGeoOrigin;
     private GeolocationPermissions.Callback pendingGeo;
+    private LocationManager locationManager;
+    private LocationListener locationListener;
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -61,6 +70,8 @@ public class MainActivity extends Activity {
         s.setDatabaseEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setGeolocationEnabled(true);
+        // the visitor page's GPS comes from the app (Android's own location service): WebView geolocation is unreliable
+        web.addJavascriptInterface(new NativeLocation(), "PlinkmindNative");
         s.setLoadWithOverviewMode(true);
         s.setUseWideViewPort(true);
         // lets the visitor app know it is inside the app, so it shows the live AR buttons
@@ -160,6 +171,84 @@ public class MainActivity extends Activity {
         }
     }
 
+    // ------------------------------------------------------------------ native GPS for the visitor page
+    // The page calls PlinkmindNative.start(); readings come back as window.plinkmindLocation(lat, lon, accuracy),
+    // problems as window.plinkmindLocationError(code): 1 = not allowed, 2 = no reading, 4 = phone location off.
+    private class NativeLocation {
+        @JavascriptInterface public boolean available() { return true; }
+        @JavascriptInterface public void start() { runOnUiThread(MainActivity.this::startNativeLocation); }
+        @JavascriptInterface public void stop() { runOnUiThread(MainActivity.this::stopNativeLocation); }
+    }
+
+    private boolean pageMayUseLocation() {
+        String url = web.getUrl();
+        if (url == null) return false;
+        String host = Uri.parse(url).getHost();
+        return host != null && (isLocalHost(host) || (url.startsWith("https://") && isOurOnlineHost(host)));
+    }
+
+    private boolean hasLocationPermission() {
+        return checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void startNativeLocation() {
+        if (!pageMayUseLocation()) { locationError(1); return; }
+        if (!hasLocationPermission()) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION}, NATIVE_LOCATION_REQUEST);
+            return;
+        }
+        stopNativeLocation();
+        locationManager = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+        if (locationManager == null) { locationError(2); return; }
+        boolean gpsOn = locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER);
+        boolean netOn = locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        if (!gpsOn && !netOn) { locationError(4); return; }
+        locationListener = new LocationListener() {
+            @Override public void onLocationChanged(Location l) { sendLocation(l); }
+            @Override public void onStatusChanged(String provider, int status, Bundle extras) { }
+            @Override public void onProviderEnabled(String provider) { }
+            @Override public void onProviderDisabled(String provider) {
+                if (locationManager != null && !locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                        && !locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) locationError(4);
+            }
+        };
+        try {
+            Location best = null;
+            for (String p : new String[]{LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER}) {
+                if (!locationManager.isProviderEnabled(p)) continue;
+                locationManager.requestLocationUpdates(p, 1000, 0, locationListener, Looper.getMainLooper());
+                Location last = locationManager.getLastKnownLocation(p);
+                if (last != null && System.currentTimeMillis() - last.getTime() < 120000
+                        && (best == null || last.getAccuracy() < best.getAccuracy())) best = last;
+            }
+            if (best != null) sendLocation(best);         // a recent fix straight away, while GPS warms up
+        } catch (SecurityException e) {
+            locationError(1);
+        }
+    }
+
+    private void stopNativeLocation() {
+        if (locationManager != null && locationListener != null) locationManager.removeUpdates(locationListener);
+        locationListener = null;
+    }
+
+    private void sendLocation(Location l) {
+        web.evaluateJavascript("window.plinkmindLocation&&window.plinkmindLocation(" + l.getLatitude() + ","
+                + l.getLongitude() + "," + (l.hasAccuracy() ? l.getAccuracy() : 50) + ")", null);
+    }
+
+    private void locationError(int code) {
+        web.evaluateJavascript("window.plinkmindLocationError&&window.plinkmindLocationError(" + code + ")", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        stopNativeLocation();
+        super.onDestroy();
+    }
+
     /** localhost, *.lan / *.local names and private IPv4 ranges (10.x, 172.16-31.x, 192.168.x) */
     // an online site the visitor opened over https (a real certificate); location still needs their OK twice
     static boolean isOurOnlineHost(String host) {
@@ -234,6 +323,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if (code == NATIVE_LOCATION_REQUEST) {
+            if (hasLocationPermission()) startNativeLocation(); else locationError(1);
+            return;
+        }
         if (code == LOCATION_REQUEST && pendingGeo != null) {
             boolean ok = false;
             for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;

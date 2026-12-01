@@ -103,3 +103,10 @@ def test_app_files_are_always_rechecked(client):
     for path in ("/visitor/", "/visitor/visitor.js", "/manager/manager.js", "/scanner/", "/setup/poster.html", "/"):
         assert client.get(path).headers.get("cache-control") == "no-cache", path
     assert client.get("/api/link-qr.svg?path=/visitor/").headers["cache-control"] == "no-store"   # untouched
+
+
+def test_pages_and_data_are_compressed_but_the_live_stream_is_not(client):
+    r = client.get("/visitor/visitor.js", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"
+    r = client.get("/api/site", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"

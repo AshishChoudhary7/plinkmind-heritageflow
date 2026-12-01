@@ -9,6 +9,7 @@ from contextlib import asynccontextmanager
 import segno
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -87,6 +88,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Plinkmind Audience Flow", lifespan=lifespan)
+# compress pages, scripts and data (the live crowd stream is left alone by this middleware)
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 APP_PAGES = ("/visitor", "/manager", "/scanner", "/setup", "/start")

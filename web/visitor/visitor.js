@@ -198,12 +198,20 @@ function startGps() {
   if (!gps.geo) return;
   gps.smooth = makeSmoother((x, y) => nearZone(x, y));
   gps.status = "waiting";
+  if (IN_APP && window.PlinkmindNative) {           // the Plinkmind app reads GPS itself and hands us each reading
+    window.plinkmindLocation = (lat, lon, accuracy) => onGpsFix({ coords: { latitude: lat, longitude: lon, accuracy } });
+    window.plinkmindLocationError = (code) => onGpsError({ code });
+    gps.watch = "native";
+    window.PlinkmindNative.start();
+    return;
+  }
   gps.watch = navigator.geolocation.watchPosition(onGpsFix, onGpsError,
     { enableHighAccuracy: true, maximumAge: 2000, timeout: 30000 });
 }
 
 function stopGps() {
-  if (gps.watch !== null) navigator.geolocation.clearWatch(gps.watch);
+  if (gps.watch === "native") window.PlinkmindNative?.stop();
+  else if (gps.watch !== null) navigator.geolocation.clearWatch(gps.watch);
   gps.watch = null; gps.status = "off"; gps.shown = null;
   gps.smooth?.reset();
 }
@@ -239,9 +247,9 @@ async function onGpsFix(pos) {
 }
 
 function onGpsError(err) {
-  gps.status = err.code === 1 ? "denied" : "unavailable";
+  gps.status = err.code === 1 ? "denied" : err.code === 4 ? "phoneoff" : "unavailable";
   if (err.code === 1) {
-    navigator.geolocation.clearWatch(gps.watch);
+    if (gps.watch === "native") window.PlinkmindNative?.stop(); else navigator.geolocation.clearWatch(gps.watch);
     gps.watch = null;
   }
   if (currentTab() === "gps") render();
@@ -251,6 +259,7 @@ const GPS_WORDS = {
   off: "Location sharing is off.", waiting: "Waiting for the first GPS reading…",
   ok: "Using GPS.", weak: `GPS is too vague right now (worse than ${MAX_ACCURACY_M} m), so it isn't used.`,
   outside: "GPS puts you outside this map.", unavailable: "This phone can't get a GPS reading right now.",
+  phoneoff: "The phone's Location is switched off. Turn it on in the quick settings, then come back.",
   denied: "Location is blocked for this page. Allow it in the browser's site settings (the lock icon by the address).",
 };
 
