@@ -42,7 +42,7 @@ export function places(site) {
     const inZone = Object.entries(site.paths.nodes).filter(([, n]) => pointInPolygon(n.x, n.y, z.polygon));
     const node = (inZone.length ? inZone : Object.entries(site.paths.nodes))
       .sort(([, a], [, b]) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0][0];
-    list.push({ key: "z:" + z.id, label: `Zone ${z.id} · ${z.name}`, node, group: "Zones" });
+    list.push({ key: "z:" + z.id, label: `${z.name} area`, node, group: "Zones" });
   });
   return list;
 }

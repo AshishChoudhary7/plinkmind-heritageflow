@@ -7,7 +7,7 @@ import { tr, translateTree, setLanguage, language, addTranslations } from "./i18
 const $ = (sel, el = document) => el.querySelector(sel);
 const view = $("#view");
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const LEVEL_WORD = { green: "Comfortable", amber: "Busy", red: "Crowded" };
+const LEVEL_WORD = { green: "Quiet", amber: "Busy", red: "Crowded" };
 const CATS = { food: "Food", shopping: "Shopping", stay: "Stay", transport: "Transport", facilities: "Facilities" };
 const ICONS = { food: "☕", shopping: "🛍", stay: "🛏", transport: "🚌", facilities: "🚻" };
 
@@ -23,7 +23,6 @@ const feature = (k) => site?.site?.features?.[k] !== false;
 const IN_APP = /PlinkmindApp/.test(navigator.userAgent);
 const APP_AR = "https://appassets.androidplatform.net/visitor/ar/";
 const siteName = () => site?.site?.name || "the site";
-const wifiName = () => site?.site?.wifi_name || "the site Wi-Fi";
 
 // ------------------------------------------------------------------ saved on the phone
 const store = {
@@ -50,9 +49,10 @@ try { Object.assign(dir, JSON.parse(sessionStorage.getItem("dir") || "{}")); ses
 
 function setOnline(v) {
   online = v;
-  const n = $("#net");
-  n.className = "net " + (v ? "on" : "off");
-  n.textContent = tr(v ? "Site Wi-Fi" : "Offline: saved info");
+  const n = $("#net");                      // only shown when the server can't be reached
+  n.hidden = v;
+  n.className = "net off";
+  n.textContent = tr("Saved info");
 }
 
 async function api(path, opts = {}) {
@@ -103,7 +103,7 @@ async function loadSite() {
     const imgs = [site.site.map.image, ...site.monuments.map((m) => m.image),
       feature("ar") ? "/static/shared/video/ar_reconstruction.mp4" : null].filter(Boolean);
     if (explore && feature("explore")) imgs.push(explore.odop.image, ...explore.gi_crafts.map((g) => g.image), ...explore.listings.map((l) => l.image));
-    imgs.forEach((src) => fetch(src).catch(() => {}));
+    imgs.filter(Boolean).forEach((src) => fetch(src).catch(() => {}));
   } catch { setOnline(false); }
   if (site && !feature("explore")) return;
   try { explore = await api("/api/explore"); store.set("explore", explore); } catch { /* keep saved copy */ }
@@ -145,9 +145,10 @@ function renderAdvice() {
   const box = $("#advice");
   const rec = crowd?.recommend;
   if (!rec?.zone) { box.hidden = true; return; }
-  const busy = rec.busy.length ? `Zone ${rec.busy.join(", ")} is crowded right now. ` : "";
-  box.innerHTML = `<span>🧭 ${esc(busy)}<b>Visit Zone ${esc(rec.zone)} (${esc(rec.name)}) first.</b></span>
-    <button class="gold" data-go-zone="${esc(rec.zone)}">Show me</button>`;
+  const name = (id) => (site ? zoneName(id) : id);
+  const busy = rec.busy.length ? `${rec.busy.map(name).join(", ")} is crowded right now. ` : "";
+  box.innerHTML = `<span>🧭 ${esc(busy)}<b>Try ${esc(rec.name || name(rec.zone))} first.</b></span>
+    <button class="gold" data-go-zone="${esc(rec.zone)}">Take me there</button>`;
   box.hidden = false;
   translateTree(box);
 }
@@ -338,7 +339,7 @@ function exploreSection() {
   if (guide.near && guide.origin) shops = [...shops].sort((a, b) => (km(a) ?? 1e9) - (km(b) ?? 1e9));
   const none = !showKind(o) && !crafts.length && !shops.length;
   return `
-    <h3 style="margin-top:18px" id="exploreTop">Explore ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
+    <h3 style="margin-top:22px" id="exploreTop">Around ${esc(explore.district)} <span class="small muted">· before &amp; after your visit</span></h3>
     ${craftFilter()}
     ${showKind(o) ? `<div class="odop">${o.image ? `<img class="odop-img" src="${esc(o.image)}" alt="${esc(o.product)}" title="${esc(o.credit)}">` : ""}
       <div class="odop-body"><div class="odop-tag">${esc(o.scheme)}</div>
@@ -498,71 +499,125 @@ function stopCamera() {
   camState = "off";
 }
 
-function crowdMap() {
-  const m = site.site.map;
-  const W = 1000, H = Math.round(1000 * m.height / m.width);
-  const COL = { green: "#3baa6a", amber: "#e8a93a", red: "#d9534f" };
-  const shapes = site.zones.map((z) => {
-    const c = crowd?.zones?.find((x) => x.id === z.id);
-    const lv = c?.level || "green";
-    const cx = (z.label ? z.label[0] : z.polygon.reduce((s, p) => s + p[0], 0) / z.polygon.length) * W;
-    const cy = (z.label ? z.label[1] : z.polygon.reduce((s, p) => s + p[1], 0) / z.polygon.length) * H;
-    return `<polygon points="${z.polygon.map(([x, y]) => `${x * W},${y * H}`).join(" ")}" fill="${COL[lv]}66" stroke="${COL[lv]}"
-        stroke-width="3" vector-effect="non-scaling-stroke"/>
-      <g transform="translate(${cx},${cy})"><rect x="-95" y="-26" width="190" height="52" rx="26" fill="#14213dd9"/>
-        <text text-anchor="middle" dy="9" fill="#fff" style="font-size:28px;font-weight:700">Zone ${z.id} · ${LEVEL_WORD[lv]}</text></g>`;
-  }).join("");
-  const subs = (crowd?.subzones || []).map((z) => {
-    const poly = site.subzones?.find((x) => x.id === z.id)?.polygon;
-    return poly ? `<polygon points="${poly.map(([x, y]) => `${x * W},${y * H}`).join(" ")}" fill="${COL[z.level]}55"
-      stroke="#fff" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>` : "";
-  }).join("");
-  return `<div class="map crowd-map"><img src="${esc(m.image)}" alt="Crowd map of ${esc(siteName())}">
-    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${shapes}${subs}</svg></div>`;
+// ------------------------------------------------------------------ pieces shared by several screens
+const PASS_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>`;
+
+// where the visitor is in their visit: no pass yet, pass not used, inside, left
+function visitState() {
+  const t = store.get("ticket");
+  if (!t) return "none";
+  const s = t.status || "valid";
+  return s === "valid" ? "pass" : s === "inside" ? "inside" : "left";
+}
+
+// every area and how busy it is, in one line (names, never zone letters)
+function crowdLine(cls = "crowd-line") {
+  if (!crowd?.zones?.length) return "";
+  return `<div class="${cls}">${crowd.zones.map((z) => `<span><b>${esc(zoneName(z.id))}</b>
+    <span class="lvl ${z.level}">${LEVEL_WORD[z.level]}</span></span>`).join("")}</div>`;
+}
+const holdNote = () => (crowd?.entry_on_hold
+  ? `<div class="card" style="border-color:var(--amber)"><b>Entry is paused for a few minutes</b> to keep everyone comfortable.</div>` : "");
+
+// the site's buildings (or monuments), each with a one-tap route
+function buildingList() {
+  return `<div class="list">${site.monuments.map((m) => {
+    const lv = levelOf(m.zone_id);
+    return `<div class="bld"><a href="#/monument/${m.id}"><img src="${esc(m.image)}" alt=""><span><b>${esc(m.title)}</b><br>
+        <span class="small muted">${esc(zoneName(m.zone_id))}</span>${lv ? `<span class="small"> · </span><span class="lvl ${lv}">${LEVEL_WORD[lv]}</span>` : ""}</span></a>
+      <button class="ghost go-btn" data-route="${m.id}">Take me there</button></div>`;
+  }).join("")}</div>`;
+}
+
+function crowdCard() {
+  if (!crowd?.zones?.length) return "";
+  return `<div class="sec"><h3>Crowd now</h3><a href="#/map">See on map</a></div>
+    ${holdNote()}
+    <div class="card">${crowdLine()}
+      <p class="small muted" style="margin:10px 0 0">Estimates from visitors who share their location. Updated ${esc((crowd.time || "").slice(11, 16))}.</p></div>`;
+}
+
+const hasExplore = () => !!((explore && feature("explore")) || site?.site?.features?.ar_demo === true || feature("ar") || site?.places?.length);
+
+// small picture cards on Home that lead to the Explore tab
+function extrasCards() {
+  const items = [];
+  if (site.site.features?.ar_demo === true) {
+    items.push(`<a class="extra" href="#/explore"><img src="${AR_DEMO_POSTER}" alt="">
+      <span><b>AR demo</b><small>See a ruined fort rebuilt</small></span></a>`);
+  }
+  if (feature("ar")) {
+    items.push(`<a class="extra" href="#/ar"><img src="${esc(monument("M05")?.image || site.site.map.image)}" alt="">
+      <span><b>AR / XR</b><small>See the fort restored</small></span></a>`);
+  }
+  if (explore && feature("explore")) {
+    items.push(`<a class="extra" href="#/explore/around"><img src="${esc(explore.odop?.image || "")}" alt="">
+      <span><b>Around ${esc(explore.district)}</b><small>Crafts, food and sights</small></span></a>`);
+  }
+  if (site.places.length) {
+    items.push(`<a class="extra" href="#/places"><img src="${esc(site.site.map.image)}" alt="">
+      <span><b>Nearby Places</b><small>Food, stay, transport</small></span></a>`);
+  }
+  if (!items.length) return "";
+  return `<div class="sec"><h3>Explore</h3><a href="#/explore">See all</a></div><div class="extras">${items.join("")}</div>`;
 }
 
 const screens = {
+  // Home puts first whatever the visitor needs at this point of their visit
   home() {
-    const t = store.get("ticket");
-    const hero = site.monuments[0];
     const w = words();
-    return `
-      <div class="hero"><img src="${esc(site.site.map.image)}" alt="${esc(siteName())} from above">
-        <div class="cap"><b>Welcome to ${esc(siteName())}</b><span class="small">Open ${esc(site.site.opening_hours)} · works without internet</span></div></div>
-      ${exploreSection()}
-      <h3 style="margin-top:20px">${esc(w.inside_heading)}</h3>
-      <div class="tiles">
-        <a class="tile" href="#/map"><span class="ico">🗺</span><b>Map &amp; Guide</b><small>${esc(w.map_tile)}</small></a>
-        ${site.site.features?.ar_demo === true ? `<a class="tile" href="#/ardemo"><span class="ico">✨</span><b>AR demo</b><small>See a ruined fort rebuilt</small></a>` : ""}
-        ${feature("ar") ? `<a class="tile" href="#/ar"><span class="ico">✨</span><b>AR / XR</b><small>See the fort restored</small></a>` : ""}
-        <a class="tile" href="#/ticket"><span class="ico">🎟</span><b>My Ticket</b><small>${t ? "Ready to scan" : "Get your QR ticket"}</small></a>
-        ${site.places.length ? `<a class="tile" href="#/places"><span class="ico">🍴</span><b>Nearby Places</b><small>Food, stay, transport</small></a>` : ""}
-        <a class="tile wide" href="#/crowd"><span class="ico">🚦</span><span><b>Crowd Info</b><br>
-          <small>${crowd ? crowd.zones.map((z) => `Zone ${z.id}: ${LEVEL_WORD[z.level]}`).join(" · ") : "Live crowd levels in each zone"}</small></span></a>
-      </div>
-      ${hero ? `<h3 style="margin-top:18px">Start your visit</h3>
-      <a class="row" href="#/monument/${hero.id}"><img src="${esc(hero.image)}" alt=""><div><b>${esc(hero.title)}</b><br>
-        <span class="small muted">${esc(hero.summary)}</span></div></a>` : ""}
-      <p class="powered">Powered by <b>Plinkmind Audience Flow</b></p>`;
+    const state = visitState();
+    const heroImg = site.monuments[0]?.image || site.site.map.image;
+    const hero = `<div class="hero"><img src="${esc(heroImg)}" alt="">
+        <div class="cap"><b>Welcome to ${esc(siteName())}</b><span class="small">Open ${esc(site.site.opening_hours)}</span></div></div>`;
+    const where = `<div class="sec"><h3>${state === "inside" ? "Where to?" : esc(w.inside_heading)}</h3><a href="#/map">Open map</a></div>${buildingList()}`;
+    if (state === "none") {
+      return `${hero}
+        <div class="now"><b class="big">Get your pass</b>
+          <p>One tap, no sign-up. You'll show it at the gate.</p>
+          <button class="gold" id="getTicket">Get my pass</button></div>
+        ${crowdCard()}${where}${extrasCards()}`;
+    }
+    if (state === "pass") {
+      return `${hero}
+        <div class="now"><b class="big">Your pass is ready</b>
+          <p>${esc(w.at_gate)}.</p>
+          <a class="btn gold" href="#/ticket">Show my pass</a></div>
+        ${crowdCard()}${where}${extrasCards()}`;
+    }
+    if (state === "inside") {
+      return `${where}${crowdCard()}
+        <div class="sec"><h3>My pass</h3></div>
+        <a class="card pass-mini" href="#/ticket"><span class="pi">${PASS_ICON}</span>
+          <span class="t"><b>Checked in</b><br><span class="small muted">Show it again at the gate when you leave.</span></span><span aria-hidden="true">›</span></a>
+        ${extrasCards()}`;
+    }
+    const around = explore && feature("explore");      // left the site
+    return `<div class="now"><b class="big">Thanks for visiting</b>
+        <p>${around ? `Have some time? Here are places worth a visit around ${esc(explore.district)}.` : `We hope you enjoyed ${esc(siteName())}.`}</p>
+        ${around ? `<a class="btn gold" href="#/explore/around">Around ${esc(explore.district)}</a>` : ""}</div>
+      ${extrasCards()}${where}`;
   },
 
   ticket() {
     const t = store.get("ticket");
     if (!t) {
-      return `<h2>My Ticket</h2>
-        <div class="card"><p>Get a QR ticket for today. It is saved on this phone, so it works at the gate even if the Wi-Fi drops.</p>
-        <button class="gold block" id="getTicket">Get my ticket</button>
+      return `<h2>My pass</h2>
+        <div class="card"><p>Your pass for today. It's saved on this phone, so it works at the gate even without signal.</p>
+        <button class="gold block" id="getTicket">Get my pass</button>
         <p class="small muted">Bought a ticket at the counter? Staff can link it to this phone.</p></div>`;
     }
     const status = t.status || "valid";
-    const word = { valid: "Not used yet", inside: words().inside, exited: "Visit finished" }[status] || status;
-    return `<h2>My Ticket</h2>
+    const word = { valid: "Ready for the gate", inside: "Checked in", exited: "Visit finished" }[status] || status;
+    const how = status === "valid" ? `${esc(words().at_gate)} with your screen brightness up.`
+      : status === "inside" ? "Show it again at the gate when you leave." : "Thanks for visiting.";
+    return `<h2>My pass</h2>
       <div class="ticket">
-        <div class="qr">${store.get("qrsvg") || `<img src="/api/tickets/${esc(t.id)}/qr.svg" alt="Ticket QR code">`}</div>
+        <div class="qr">${store.get("qrsvg") || `<img src="/api/tickets/${esc(t.id)}/qr.svg" alt="Pass QR code">`}</div>
         <p><span class="status ${status}">${esc(word)}</span></p>
-        <p class="tid"><span class="small muted">Ticket number</span><br><b>${esc(t.id)}</b> · ${esc(t.visit_date)}</p>
-        <p class="small muted">${esc(words().at_gate)} with your screen brightness up.<br>
-          If the scanner can't read it, staff can type the ticket number. Works without internet.</p>
+        <p class="tid"><span class="small muted">Pass number</span><br><b>${esc(t.id)}</b> · ${esc(t.visit_date)}</p>
+        <p class="small muted">${how}<br>If the scanner can't read it, staff can type the pass number.</p>
       </div>`;
   },
 
@@ -579,9 +634,10 @@ const screens = {
     if (r) dir.step = Math.min(dir.step, r.steps.length - 1);
     lastRoute = r;
     const opt = (p, sel) => `<option value="${esc(p.key)}" ${p.key === sel ? "selected" : ""}>${esc(p.label)}</option>`;
-    const grouped = (sel) => ["Gates", "Monuments", "Facilities", "Zones"].map((g) => {
+    const GROUP = { Gates: "Gates", Monuments: words().pois, Facilities: "Facilities", Zones: "Areas" };
+    const grouped = (sel) => ["Monuments", "Gates", "Facilities", "Zones"].map((g) => {
       const items = all.filter((p) => p.group === g);
-      return items.length ? `<optgroup label="${g === "Monuments" ? words().pois : g}">${items.map((p) => opt(p, sel)).join("")}</optgroup>` : "";
+      return items.length ? `<optgroup label="${esc(GROUP[g])}">${items.map((p) => opt(p, sel)).join("")}</optgroup>` : "";
     }).join("");
     const routeSvg = r ? routeLayer(r, W, H) : "";
     const zonePolys = site.zones.map((z) => {
@@ -609,35 +665,38 @@ const screens = {
     }).join("");
     const me = here ? `<g transform="translate(${here.x * W},${here.y * H})"><circle r="${accR.toFixed(0)}" fill="#2ba8b533" stroke="#2ba8b5" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
         <circle r="17" fill="#2ba8b5" stroke="#fff" stroke-width="3" vector-effect="non-scaling-stroke"/></g>` : "";
-    return `<h2>Map &amp; Guide</h2>
+    const crowded = r ? r.crowdedZones.map(zoneName).join(", ") : "";
+    return `<h2>Map</h2>
+      ${holdNote()}
       <div class="card dir-card">
-        <div class="dir-row"><label>From<select id="dirFrom">
+        <label class="dir-to">Where to?<select id="dirTo"><option value="">Choose a place…</option>${grouped(dir.to)}</select></label>
+        <label class="dir-from">Starting from<select id="dirFrom">
           ${here ? `<option value="here" ${dir.from === "here" ? "selected" : ""}>📍 My position</option>` : ""}
           ${grouped(dir.from)}</select></label>
-        <label>To<select id="dirTo"><option value="">Choose where to go…</option>${grouped(dir.to)}</select></label></div>
         <label class="avoid"><input type="checkbox" id="dirAvoid" ${dir.avoid ? "checked" : ""}> Avoid crowded areas</label>
-        ${r ? `<div class="seg"><button class="${dir.mode === "overview" ? "on" : ""}" data-mode="overview">🗺 Map overview</button>
-          <button class="${dir.mode === "ar" ? "on" : ""}" data-mode="ar">📱 AR guide</button></div>` : ""}
+        ${r ? `<div class="seg"><button class="${dir.mode === "overview" ? "on" : ""}" data-mode="overview">Route on map</button>
+          <button class="${dir.mode === "ar" ? "on" : ""}" data-mode="ar">Camera guide</button></div>` : ""}
       </div>
       ${r ? `<div class="route-sum"><b>${r.minutes} min walk</b> · about ${r.metres} m · ${r.steps.length} steps
-        ${r.crowdedZones.length ? `<br><span class="warn-txt">Passes crowded Zone ${r.crowdedZones.join(", ")}. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
+        ${crowded ? `<br><span class="warn-txt">Goes through ${esc(crowded)}, which is crowded. Tick “Avoid crowded areas” for a quieter way.</span>` : ""}
         <button class="link" id="clearRoute">Clear</button></div>` : ""}
       ${(crowd?.one_way || []).length ? `<div class="card oneway-note">↻ <b>One-way walking</b> is in place: ${crowd.one_way.map((o) =>
         `${esc(o.from_name)} → ${esc(o.to_name)}`).join("; ")}. Directions follow it.</div>` : ""}
+      ${crowdLine("crowd-strip")}
       <div class="map ${picking ? "picking" : ""}" id="theMap">
         <img src="${esc(m.image)}" alt="Map of ${esc(siteName())}">
         <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${zonePolys}${oneWaySvg}${facilities}${routeSvg}${mons}${me}</svg>
       </div>
+      <div class="legend"><span><i style="background:#14213d"></i>${esc(words().pois)}</span>
+        ${facilities ? `<span><i style="background:#2ba8b5"></i>Facilities</span>` : ""}
+        <span><i style="background:#3baa6a"></i>Quiet</span><span><i style="background:#e8a93a"></i>Busy</span>
+        <span><i style="background:#d9534f"></i>Crowded</span></div>
       ${r && dir.mode === "ar" ? arStep(r) : ""}
       ${r && dir.mode === "overview" ? `<ol class="steps">${r.steps.map((s, i) => `
         <li><span class="sn">${i + 1}</span><span>${esc(s.text)}${s.metres ? ` <span class="muted">· ${Math.round(s.metres)} m</span>` : ""}</span></li>`).join("")}</ol>` : ""}
       <div class="map-tools">
         <button class="${picking ? "gold" : "ghost"}" id="imHere">${picking ? "Tap where you are…" : "📍 I'm here"}</button>
-      </div>
-      <p class="small muted">Dark circles are ${esc(words().pois.toLowerCase())}${site.places.length ? ", blue circles are facilities" : ""}. Zone colours show how busy each area is.</p>
-      <div class="list">${site.monuments.map((mo, i) => `
-        <a class="row" href="#/monument/${mo.id}"><span class="num">${i + 1}</span><div><b>${esc(mo.title)}</b><br>
-          <span class="small muted">Zone ${mo.zone_id} · ${esc(zoneName(mo.zone_id))}</span></div></a>`).join("")}</div>`;
+      </div>`;
   },
 
   monument(id) {
@@ -649,28 +708,24 @@ const screens = {
     return `${note}
       <img class="mon-img" src="${esc(m.image)}" alt="${esc(m.title)}">
       <h2 style="margin-top:14px">${esc(m.title)}</h2>
-      <div class="chips"><span class="chip">Zone ${m.zone_id} · ${esc(zoneName(m.zone_id))}</span>
+      <div class="chips"><span class="chip">${esc(zoneName(m.zone_id))}</span>
         ${lv ? `<span class="chip lvl ${lv}">${LEVEL_WORD[lv]} now</span>` : ""}</div>
       <p class="muted">${esc(m.summary)}</p>
-      <div class="audio"><button class="gold" id="listen">▶ Listen</button>
-        <button class="ghost" data-route="${m.id}">Directions here</button></div>
+      <div class="audio"><button class="gold" data-route="${m.id}">Take me there</button>
+        <button class="ghost" id="listen">▶ Listen</button></div>
       <p class="story">${esc(m.story)}</p>`;
   },
 
-  crowd() {
-    if (!crowd) return `<h2>Crowd Info</h2><p class="muted">Waiting for crowd levels from the site…</p>`;
-    return `<h2>Crowd Info</h2>
-      ${crowd.entry_on_hold ? `<div class="card" style="border-color:var(--amber)"><b>Entry is paused for a few minutes</b> to keep everyone comfortable.</div>` : ""}
-      ${crowdMap()}
-      ${crowd.zones.map((z) => `
-        <div class="zone-row ${z.level}"><span class="z">${z.id}</span>
-          <div class="info"><b>${esc(z.name)}</b><br><span class="lvl ${z.level}">${LEVEL_WORD[z.level]}</span>
-            <span class="small muted"> · about ${z.pct}% full</span>
-            ${(crowd.subzones || []).filter((x) => x.parent === z.id).map((x) => `<br><span class="small">${esc(x.name)}:
-              <span class="lvl ${x.level}">${LEVEL_WORD[x.level]}</span></span>`).join("")}</div>
-          <button class="ghost" data-go-zone="${z.id}" style="padding:8px 12px">Go</button></div>`).join("")}
-      <p class="small muted">These are <b>estimates</b> from visitors who chose to share their location anonymously.
-        Updated ${esc((crowd.time || "").slice(11, 16))}.</p>`;
+  // the old Crowd tab now lives on the map (colours, one-line summary) and on Home
+  crowd() { return screens.map(); },
+
+  explore() {
+    const ar = feature("ar") ? `<div class="sec"><h3>AR / XR</h3></div>
+      <a class="card pass-mini" href="#/ar"><span class="pi">✨</span><span class="t"><b>See the fort as it once was</b><br>
+        <span class="small muted">Point your phone at a marked ruin</span></span><span aria-hidden="true">›</span></a>` : "";
+    const near = site.places.length ? `<a class="card pass-mini" href="#/places"><span class="pi">🍴</span><span class="t"><b>Nearby Places</b><br>
+        <span class="small muted">Food, stay, transport</span></span><span aria-hidden="true">›</span></a>` : "";
+    return `<h2>Explore</h2>${arDemoCard()}${ar}${near}${exploreSection()}`;
   },
 
   places(cat) {
@@ -691,9 +746,7 @@ const screens = {
       }).join("")}`;
   },
 
-  ardemo() {
-    return arDemoCard() || screens.home();
-  },
+  ardemo() { return screens.explore(); },
 
   ar() {
     if (!feature("ar")) return screens.home();
@@ -748,7 +801,7 @@ const screens = {
       <div class="card"><div class="switch"><span><b>Share my location anonymously</b><br>
         <span class="small muted">Helps everyone avoid crowds. Only a rough position on the ${esc(words().place.replace(/^the /, ""))} map is sent, never your name or number.</span></span>
         <input type="checkbox" id="locToggle" ${opt ? "checked" : ""} aria-label="Share my location anonymously"></div>
-        ${gpsPossible() ? `<a class="small" href="#/gps">📡 Location test: see how accurate GPS is here</a>` : ""}</div>
+</div>
       <div class="card"><b>What this app stores</b>
         <ul class="small"><li>A random ID made on this phone: <code>${esc(visitorId())}</code></li>
           <li>Your ticket for today</li><li>Your map position, only if sharing is on (deleted after 30 minutes)</li></ul>
@@ -760,14 +813,17 @@ const screens = {
   },
 
   welcome() {
+    const hi = language() === "hi";
     return `<div class="welcome"><img class="icon" src="icon.svg" alt="">
       <h2>Welcome to ${esc(siteName())}</h2>
-      <p>${esc(words().welcome_line)} Everything works on the site's own Wi-Fi, with no internet.</p>
-      <div class="note">🔒 We never ask your name. This phone gets a random ID.</div>
+      <div class="lang-pick" role="group" aria-label="Language"><button data-lang="en" lang="en" class="${hi ? "" : "on"}"
+        aria-pressed="${!hi}">English</button><button data-lang="hi" lang="hi" class="${hi ? "on" : ""}" aria-pressed="${hi}">हिंदी</button></div>
+      <p>${esc(words().welcome_line)}</p>
+      <div class="note">🔒 No sign-up. We never ask your name.</div>
       <div class="card" style="margin-top:14px;text-align:left"><div class="switch"><span><b>Share my location anonymously</b><br>
         <span class="small muted">Helps us guide visitors away from crowded areas. You can change this any time.</span></span>
         <input type="checkbox" id="welcomeLoc" checked aria-label="Share my location anonymously"></div></div>
-      <button class="gold block" id="startVisit">Start my visit</button>
+      <button class="gold block" id="startVisit">Get my pass</button>
       <p class="powered">Powered by <b>Plinkmind Audience Flow</b></p></div>`;
   },
 };
@@ -796,8 +852,9 @@ function applyLanguage() {
   translateTree($("#advice"));
 }
 document.addEventListener("click", (e) => {
-  if (!e.target.closest("#langBtn")) return;
-  setLanguage(language() === "hi" ? "en" : "hi");
+  const pick = e.target.closest("[data-lang]");
+  if (!e.target.closest("#langBtn") && !pick) return;
+  setLanguage(pick ? pick.dataset.lang : language() === "hi" ? "en" : "hi");
   store.set("lang", language());
   view._html = null;                                  // redraw the screen in the new language
   render();
@@ -815,13 +872,20 @@ function render() {
   nameThePage();
   if (!site) { paint(`<div class="card">Connect to the site Wi-Fi to load the guide.</div>`); return; }
   const em = emergencyCard();
-  if (!store.get("welcomed")) { paint(em + screens.welcome()); return; }
+  const welcomed = !!store.get("welcomed");
+  document.body.classList.toggle("welcoming", !welcomed);
+  if (!welcomed) { paint(em + screens.welcome()); return; }
   const [, tab = "", arg] = location.hash.split("/");
   const fn = screens[tab || "home"] || screens.home;
   paint(em + fn(arg));
   syncCamera();
   syncNavClip();
-  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === (tab || "home")));
+  const TAB_OF = { crowd: "map", monument: "map", ardemo: "explore", ar: "explore", places: "explore" };
+  const active = TAB_OF[tab] || tab || "home";
+  const ex = $('.tabs a[data-tab="explore"]');
+  if (ex) ex.hidden = !hasExplore();
+  document.querySelectorAll(".tabs a").forEach((a) => a.classList.toggle("on", a.dataset.tab === active));
+  $(".me-btn")?.classList.toggle("on", active === "me" || active === "gps");
 }
 
 // ------------------------------------------------------------------ emergency
@@ -869,7 +933,7 @@ async function getTicket() {
     store.set("ticket", t);
     await saveQr(t.id);
     render();
-  } catch { toast(`Couldn't reach the site server. Check you're on ${wifiName()}.`); }
+  } catch { toast("Couldn't reach the server. Check your connection and try again."); }
 }
 
 async function saveQr(id) {
@@ -892,7 +956,8 @@ async function refreshTicket() {
     const r = await api(`/api/tickets/${t.id}`);
     if (r.status !== t.status) {
       store.set("ticket", { ...t, status: r.status });
-      if (r.status === "inside" && t.status === "valid") { arrived(t.id); return; }   // just scanned in at the gate
+      if (r.status === "inside" && t.status === "valid") { arrived(); return; }       // just scanned in at the gate
+      if (r.status === "exited" && t.status !== "exited") { leftSite(t.id); return; } // just scanned out
       if (currentTab() === "ticket") render();
     }
   } catch { /* offline */ }
@@ -900,6 +965,7 @@ async function refreshTicket() {
 
 // ------------------------------------------------------------------ AR demo on Home (sites that switch it on)
 const AR_DEMO_VIDEO = "/static/shared/video/ar_restoration_jaipur.mp4";
+const AR_DEMO_POSTER = "/static/shared/video/ar_restoration_jaipur.jpg";
 const MODEL_URL = "/static/shared/models/castle_chinchilla.glb";
 function arDemoCard() {
   if (site?.site?.features?.ar_demo !== true) return "";
@@ -907,9 +973,9 @@ function arDemoCard() {
   const live = `${base}demo.html?lang=${language()}`;
   const model = encodeURIComponent(new URL(MODEL_URL, location.href).href);      // public address, for Google's AR viewer
   const fort = `${base}castle.html?lang=${language()}&model=${model}`;
-  return `<h2>✨ AR demo</h2>
+  return `<div class="sec" style="margin-top:4px"><h3>AR demo</h3></div>
     <div class="ar-demo">
-      <video data-keep src="${AR_DEMO_VIDEO}" autoplay muted loop playsinline preload="metadata"
+      <video data-keep src="${AR_DEMO_VIDEO}" poster="${AR_DEMO_POSTER}" autoplay muted loop playsinline preload="metadata"
         aria-label="AR demo: a ruined fort rebuilt in augmented reality"></video>
       <div class="ar-demo-body"><b>See a ruined fort rebuilt in AR</b>
         <span class="small muted">At heritage sites, point your phone at a ruin and watch it restored on the spot.
@@ -920,10 +986,16 @@ function arDemoCard() {
 
 // ------------------------------------------------------------------ arrival: the pass was just scanned in
 // Go to Home, say welcome, and for a moment suggest the nearest places from the district guide (once per ticket).
-function arrived(ticketId) {
+function arrived() {
   if (navigator.vibrate) navigator.vibrate(80);
   if (currentTab() === "home") render(); else location.hash = "#/home";
   toast("You're checked in. Enjoy your visit!");
+}
+
+// the pass was just scanned out: say thanks, and (once per pass) suggest places around the city
+function leftSite(ticketId) {
+  if (currentTab() === "home") render(); else location.hash = "#/home";
+  toast("Thanks for visiting!");
   if (store.get("nearbyShownFor") === ticketId) return;
   store.set("nearbyShownFor", ticketId);
   setTimeout(showNearby, 1200);
@@ -939,9 +1011,9 @@ function showNearby() {
   el.id = "nearbySheet";
   el.className = "nearby-sheet";
   el.setAttribute("role", "dialog");
-  el.setAttribute("aria-label", "Close by: worth a visit");
+  el.setAttribute("aria-label", `Around ${explore.district}: close by`);
   el.innerHTML = `<div class="grip" aria-hidden="true"></div>
-    <div class="nearby-head"><b>Close by: worth a visit</b><button class="nearby-x" aria-label="Close">✕</button></div>
+    <div class="nearby-head"><b>Around ${esc(explore.district)}: close by</b><button class="nearby-x" aria-label="Close">✕</button></div>
     ${near.map(({ l, km }) => `<a class="nearby-item" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.maps || l.name)}"
         target="_blank" rel="noopener"><span class="licon">${LISTING_ICON[l.category] || "📍"}</span>
         <span><b>${esc(l.name)}</b><br><span class="small muted">≈ ${km < 1 ? "under 1" : km.toFixed(km < 10 ? 1 : 0)} km</span>
@@ -957,8 +1029,8 @@ function showNearby() {
   el.querySelector(".nearby-all").onclick = () => {
     close();
     guide.near = true; guide.origin = origin;
-    if (currentTab() !== "home") location.hash = "#/home"; else render();
-    setTimeout(() => document.getElementById("exploreTop")?.scrollIntoView({ behavior: "smooth" }), 300);
+    if (location.hash !== "#/explore/around") location.hash = "#/explore/around";
+    else { render(); document.getElementById("exploreTop")?.scrollIntoView({ behavior: "smooth" }); }
   };
   // swipe down to put it away
   let y0 = null;
@@ -1025,13 +1097,14 @@ document.addEventListener("click", async (e) => {
     await registerVisitor();
     startGps();
     if (new URLSearchParams(location.search).get("plaque")) { handlePlaque(); render(); return; }
-    location.hash = "#/ticket";                 // the ticket comes first
+    location.hash = "#/ticket";                 // the pass comes first
     render();
+    if (!store.get("ticket")) getTicket();
   } else if (el.id === "getTicket") getTicket();
   else if (el.id === "deleteData") {
     if (!confirm("Delete your data? Your ticket stops being linked to this phone. This can't be undone.")) return;
     try { await api(`/api/visitors/${visitorId()}`, { method: "DELETE" }); }
-    catch (err) { if (err.status !== 404) { toast("Couldn't reach the site server. Try again on the site Wi-Fi."); return; } }
+    catch (err) { if (err.status !== 404) { toast("Couldn't reach the server. Check your connection and try again."); return; } }
     ["vid", "ticket", "qrsvg", "here", "locOptIn", "welcomed"].forEach((k) => store.del(k));
     toast("Your data has been deleted.");
     setTimeout(() => { location.hash = "#/ticket"; location.reload(); }, 1200);
@@ -1074,7 +1147,7 @@ document.addEventListener("click", async (e) => {
     dir.from = "here";
     const zone = await sendPosition(+x.toFixed(4), +y.toFixed(4));
     render();
-    toast(store.get("locOptIn", false) ? (zone ? `Got it: you're in Zone ${zone}.` : "Position saved.") :
+    toast(store.get("locOptIn", false) ? (zone ? `Got it: you're at ${zoneName(zone)}.` : "Position saved.") :
       "Position saved on your phone only (sharing is off).");
   }
 });
@@ -1102,7 +1175,7 @@ async function handlePlaque() {
   if (m && store.get("welcomed")) {
     const zone = await sendPosition(m.x, m.y);
     plaqueNote = { id: m.id, text: zone
-      ? `Scanned from the plaque. Your position in Zone ${zone} helps the site manage crowds.`
+      ? `Scanned from the plaque. Your position at ${zoneName(zone)} helps the site manage crowds.`
       : "Scanned from the plaque. (Location sharing is off, so your position stays on this phone.)" };
     render();
     setTimeout(() => { plaqueNote = null; }, 60000);
@@ -1114,14 +1187,12 @@ window.addEventListener("hashchange", async () => {
   if (tab === "ticket") refreshTicket();
   render();
   window.scrollTo(0, 0);
+  if (location.hash === "#/explore/around") document.getElementById("exploreTop")?.scrollIntoView();
 });
 
 // ------------------------------------------------------------------ start
 (async () => {
-  setOnline(false);
   applyLanguage();
-  // opening the app lands on the ticket; plaque links and other deep links keep their page
-  if (!location.hash && !new URLSearchParams(location.search).get("plaque")) history.replaceState(null, "", "#/ticket");
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
   render();
   await loadSite();

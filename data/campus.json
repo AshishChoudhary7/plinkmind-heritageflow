@@ -25,7 +25,7 @@
    "map_tile": "Find buildings and gates",
    "at_gate": "Show this at Gate 1 or Gate 2",
    "rush": "Event rush",
-   "welcome_line": "Your guide, ticket and map for the Data Centre, RIC and Bhamashah Techno Hub."
+   "welcome_line": "Your pass, map and guide for the Data Centre, RIC and Bhamashah Techno Hub."
   },
   "map": {
    "image": "/static/shared/map/campus_aerial.jpg",
@@ -92,7 +92,7 @@
     "Find buildings and gates": "इमारतें और गेट खोजें",
     "Gate 1 or Gate 2": "गेट 1 या गेट 2",
     "Show this at Gate 1 or Gate 2": "इसे गेट 1 या गेट 2 पर दिखाएँ",
-    "Your guide, ticket and map for the Data Centre, RIC and Bhamashah Techno Hub.": "डेटा सेंटर, RIC और भामाशाह टेक्नो हब के लिए आपकी गाइड, टिकट और नक्शा।",
+    "Your pass, map and guide for the Data Centre, RIC and Bhamashah Techno Hub.": "डेटा सेंटर, RIC और भामाशाह टेक्नो हब के लिए आपका पास, नक्शा और गाइड।",
     "Gate 1": "गेट 1",
     "Gate 2": "गेट 2",
     "Event rush": "कार्यक्रम की भीड़",

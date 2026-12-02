@@ -3,7 +3,7 @@
 //   background for next time (a new version of this file clears the old copies, so updates still arrive).
 // - Everything live (ticket status, crowd stream, positions, scans): always from the server; the saved copy is only
 //   a fallback when the server can't be reached.
-const CACHE = "audienceflow-v18";
+const CACHE = "audienceflow-v19";
 const SHELL = ["/visitor/", "/visitor/index.html", "/visitor/visitor.css", "/visitor/visitor.js", "/visitor/route.js",
   "/visitor/geo.js", "/visitor/i18n.js", "/visitor/icon.svg", "/visitor/manifest.webmanifest"];
 const SAVED_FIRST_API = ["/api/site", "/api/explore"];     // content that changes rarely
