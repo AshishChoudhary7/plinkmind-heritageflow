@@ -1,7 +1,7 @@
 {
  "district": "Jaipur",
  "state": "Rajasthan",
- "note": "Places from public sources, checked online on 2026-11-30 (addresses, usual hours). Not yet visited or confirmed with the owners, so none is marked Verified. Hours vary by season: check before going.",
+ "note": "Places from public sources, checked online in November and December 2026. Hours vary by season.",
  "odop": {
   "product": "Blue Pottery",
   "scheme": "One District One Product (ODOP)",
@@ -9,7 +9,8 @@
   "source": "Government ODOP product list (initial phase: Blue Pottery, Jaipur)",
   "image": "/static/shared/images/explore/odop_blue_pottery.jpg",
   "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
-  "kind": "pottery"
+  "kind": "pottery",
+  "short": "Jaipur's own pottery: made without clay, painted in cobalt blue."
  },
  "gi_crafts": [
   {
@@ -55,7 +56,9 @@
    "verified": false,
    "lat": 26.8668,
    "lon": 75.8262,
-   "must_visit": true
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "OpenStreetMap"
   },
   {
    "id": "J11",
@@ -70,15 +73,19 @@
    ],
    "summary": "The state arts centre designed by Charles Correa: galleries, theatre, a café, and craft fairs at its Shilpgram where artisans from across India sell directly.",
    "address": "2, JLN Marg, opposite Commerce College, Jhalana Doongri, Jaipur 302004",
-   "hours": "Usually open daily from 10 am (sources differ on closing time)",
+   "hours": "Usually open daily from 10 am",
    "price": "Entry free",
    "phone": "+91 141 270 6503",
    "maps": "Jawahar Kala Kendra Jaipur",
    "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/jawahar-kala-kendra",
    "verified": false,
-   "lat": 26.8925,
-   "lon": 75.8089,
-   "must_visit": true
+   "lat": 26.8762,
+   "lon": 75.8091,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/jawahar_kala_kendra.jpg",
+   "credit": "Photo: Chainwit., CC BY-SA 4.0, Wikimedia Commons"
   },
   {
    "id": "J12",
@@ -96,9 +103,13 @@
    "maps": "Birla Mandir Jaipur",
    "source": "https://www.incredibleindia.gov.in/en/rajasthan/jaipur/birla-temple",
    "verified": false,
-   "lat": 26.8922,
-   "lon": 75.8154,
-   "must_visit": false
+   "lat": 26.8921,
+   "lon": 75.8155,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/birla_mandir.jpg",
+   "credit": "Photo: Chainwit., CC BY-SA 4.0, Wikimedia Commons"
   },
   {
    "id": "J13",
@@ -116,9 +127,11 @@
    "maps": "Masala Chowk Ram Niwas Garden Jaipur",
    "source": "https://www.pinkcitypost.com/masala-chowk-in-jaipur-all-you-need-to-know-about-this-famous-food-destination/",
    "verified": false,
-   "lat": 26.9117,
-   "lon": 75.8197,
-   "must_visit": true
+   "lat": 26.9103,
+   "lon": 75.8206,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
   },
   {
    "id": "J01",
@@ -160,9 +173,11 @@
    "image": "/static/shared/images/explore/J02.jpg",
    "credit": "Photo: Ketayun Katz, CC BY-SA 4.0, via Wikimedia Commons",
    "verified": false,
-   "lat": 26.9869,
-   "lon": 75.8519,
-   "must_visit": true
+   "lat": 26.9927,
+   "lon": 75.8508,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "Wikipedia"
   },
   {
    "id": "J03",
@@ -183,9 +198,11 @@
    "image": "/static/shared/images/explore/J03.jpg",
    "credit": "Photo: Neek-Theri, CC BY-SA 4.0, via Wikimedia Commons",
    "verified": false,
-   "lat": 26.916,
-   "lon": 75.8146,
-   "must_visit": true
+   "lat": 26.9167,
+   "lon": 75.816,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "OpenStreetMap"
   },
   {
    "id": "J05",
@@ -241,9 +258,11 @@
    "image": "/static/shared/images/explore/J06.jpg",
    "credit": "Photo: Ramesh Lalwani, CC BY 2.0, via Wikimedia Commons",
    "verified": false,
-   "lat": 26.9208,
-   "lon": 75.8262,
-   "must_visit": false
+   "lat": 26.9159,
+   "lon": 75.8247,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
   },
   {
    "id": "J07",
@@ -261,9 +280,333 @@
    "image": "/static/shared/images/explore/J07.jpg",
    "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, via Wikimedia Commons",
    "verified": false,
-   "lat": 26.917,
-   "lon": 75.819,
-   "must_visit": false
+   "lat": 26.9168,
+   "lon": 75.8213,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J20",
+   "category": "sight",
+   "name": "Amber Fort",
+   "area": "Amer",
+   "craft": "Palace-fort",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Hilltop palace-fort of sandstone and marble, and Jaipur's best-known sight.",
+   "maps": "Amber Fort Jaipur",
+   "verified": false,
+   "lat": 26.9859,
+   "lon": 75.8507,
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/amber_fort.jpg",
+   "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "J21",
+   "category": "sight",
+   "name": "Hawa Mahal",
+   "area": "Old City",
+   "craft": "Palace of Winds",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "The pink honeycomb front of the Palace of Winds, on the old city's main street.",
+   "maps": "Hawa Mahal Jaipur",
+   "verified": false,
+   "lat": 26.9239,
+   "lon": 75.8267,
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/hawa_mahal.jpg",
+   "credit": "Photo: Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "J22",
+   "category": "sight",
+   "name": "City Palace",
+   "area": "Old City",
+   "craft": "Royal palace",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Courtyards, gates and royal collections in the middle of the old city.",
+   "maps": "City Palace Jaipur",
+   "verified": false,
+   "lat": 26.9257,
+   "lon": 75.8236,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/city_palace.jpg",
+   "credit": "Photo: Jakub Hałun, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "J23",
+   "category": "sight",
+   "name": "Jantar Mantar",
+   "area": "Old City",
+   "craft": "Observatory",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Giant stone instruments for reading the sky, finished in 1734. A World Heritage Site.",
+   "maps": "Jantar Mantar Jaipur",
+   "verified": false,
+   "lat": 26.9247,
+   "lon": 75.8244,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/jantar_mantar.jpg",
+   "credit": "Photo: Knowledge Seeker, Public domain, Wikimedia Commons"
+  },
+  {
+   "id": "J24",
+   "category": "sight",
+   "name": "Nahargarh Fort",
+   "area": "Nahargarh hill",
+   "craft": "Hill fort",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Fort on the ridge above the city; go for the sunset view.",
+   "maps": "Nahargarh Fort Jaipur",
+   "verified": false,
+   "lat": 26.9373,
+   "lon": 75.8155,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/nahargarh_fort.jpg",
+   "credit": "Photo: Sanyam Bahga, CC BY-SA 3.0, Wikimedia Commons"
+  },
+  {
+   "id": "J25",
+   "category": "sight",
+   "name": "Jal Mahal",
+   "area": "Man Sagar Lake",
+   "craft": "Lake palace",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "A palace that seems to float in Man Sagar Lake. Seen from the lakeside.",
+   "maps": "Jal Mahal Jaipur",
+   "verified": false,
+   "lat": 26.9537,
+   "lon": 75.8463,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/jal_mahal.jpg",
+   "credit": "Photo: A.Savin, FAL, Wikimedia Commons"
+  },
+  {
+   "id": "J26",
+   "category": "sight",
+   "name": "Albert Hall Museum",
+   "area": "Ram Niwas Garden",
+   "craft": "Museum",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Rajasthan's oldest museum, lit up after dark.",
+   "maps": "Albert Hall Museum Jaipur",
+   "verified": false,
+   "lat": 26.9118,
+   "lon": 75.8195,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "OpenStreetMap",
+   "image": "/static/shared/images/explore/places/albert_hall_museum.jpg",
+   "credit": "Photo: Ajit Kumar Majhi, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "J27",
+   "category": "sight",
+   "name": "Patrika Gate",
+   "area": "Jawahar Circle",
+   "craft": "Painted gateway",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Painted gateway at Jawahar Circle, each arch telling a piece of Rajasthan.",
+   "maps": "Patrika Gate Jaipur",
+   "verified": false,
+   "lat": 26.8415,
+   "lon": 75.8014,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J28",
+   "category": "sight",
+   "name": "Galtaji",
+   "area": "East of the city",
+   "craft": "Temples and tanks",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Temples and water tanks in a narrow valley east of the city.",
+   "maps": "Galtaji Jaipur",
+   "verified": false,
+   "lat": 26.9171,
+   "lon": 75.8582,
+   "must_visit": false,
+   "best": "morning",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J29",
+   "category": "sight",
+   "name": "Panna Meena ka Kund",
+   "area": "Amer",
+   "craft": "Stepwell",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Criss-cross stepwell a short walk from Amber Fort.",
+   "maps": "Panna Meena ka Kund Jaipur",
+   "verified": false,
+   "lat": 26.9912,
+   "lon": 75.8512,
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "OpenStreetMap",
+   "image": "/static/shared/images/explore/places/panna_meena_ka_kund.jpg",
+   "credit": "Photo: Chainwit., CC BY 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "J30",
+   "category": "sight",
+   "name": "Jagat Shiromani Temple",
+   "area": "Amer",
+   "craft": "Carved temple",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Carved temple in Amer, linked with Meera Bai.",
+   "maps": "Jagat Shiromani Temple Jaipur",
+   "verified": false,
+   "lat": 26.9913,
+   "lon": 75.8508,
+   "must_visit": false,
+   "best": "day",
+   "position_source": "Wikipedia"
+  },
+  {
+   "id": "J31",
+   "category": "sight",
+   "name": "Royal Gaitor",
+   "area": "Below Nahargarh",
+   "craft": "Royal memorials",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Marble memorials of Jaipur's rulers, quiet and finely carved.",
+   "maps": "Royal Gaitor Jaipur",
+   "verified": false,
+   "lat": 26.9429,
+   "lon": 75.8247,
+   "must_visit": false,
+   "best": "day",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J32",
+   "category": "sight",
+   "name": "Govind Dev Ji Temple",
+   "area": "Old City",
+   "craft": "Krishna temple",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "The city's most loved Krishna temple.",
+   "maps": "Govind Dev Ji Temple Jaipur",
+   "verified": false,
+   "lat": 26.9288,
+   "lon": 75.824,
+   "must_visit": false,
+   "best": "morning",
+   "position_source": "Wikipedia"
+  },
+  {
+   "id": "J33",
+   "category": "nature",
+   "name": "Kanak Vrindavan",
+   "area": "Amer road",
+   "craft": "Garden",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Garden in the valley below Nahargarh.",
+   "maps": "Kanak Vrindavan Jaipur",
+   "verified": false,
+   "lat": 26.9635,
+   "lon": 75.8485,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J34",
+   "category": "sight",
+   "name": "Moti Dungri Temple",
+   "area": "JLN Marg, Tilak Nagar",
+   "craft": "Ganesh temple",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Popular Ganesh temple next to Birla Mandir.",
+   "maps": "Moti Dungri Temple Jaipur",
+   "verified": false,
+   "lat": 26.8932,
+   "lon": 75.817,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "J35",
+   "category": "sight",
+   "name": "Amrapali Museum",
+   "area": "Near MI Road",
+   "craft": "Jewellery museum",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Indian jewellery and decorative objects.",
+   "maps": "Amrapali Museum Jaipur",
+   "verified": false,
+   "lat": 26.9152,
+   "lon": 75.8014,
+   "must_visit": false,
+   "best": "day",
+   "position_source": "Wikipedia"
+  },
+  {
+   "id": "J36",
+   "category": "sight",
+   "name": "Raj Mandir Cinema",
+   "area": "Near MI Road",
+   "craft": "Historic cinema",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "A 1976 picture palace that is a sight in itself.",
+   "maps": "Raj Mandir Cinema Jaipur",
+   "verified": false,
+   "lat": 26.9155,
+   "lon": 75.8102,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "Wikipedia"
   }
  ],
  "sources": [
@@ -274,7 +617,7 @@
  ],
  "image_note": "Placeholder photos from Wikimedia Commons (free licences, credited per item). Shop photos show the craft, not necessarily that exact shop.",
  "checked": "2026-11-30",
- "positions_note": "lat/lon are approximate (about 0.5 km), used only to sort places by distance.",
+ "positions_note": "Attraction positions: Wikipedia and OpenStreetMap (© OpenStreetMap contributors, ODbL). Workshops without a position_source are good to about 0.5 km.",
  "translations": {
   "hi": {
    "Jaipur": "जयपुर",
@@ -295,7 +638,7 @@
    "JLN Marg, Jhalana Doongri": "जेएलएन मार्ग, झालाना डूंगरी",
    "Arts centre and craft fairs": "कला केंद्र और शिल्प मेले",
    "The state arts centre designed by Charles Correa: galleries, theatre, a café, and craft fairs at its Shilpgram where artisans from across India sell directly.": "चार्ल्स कोरिया का डिज़ाइन किया राज्य कला केंद्र: गैलरी, रंगमंच, कैफ़े, और इसके शिल्पग्राम में शिल्प मेले, जहाँ देश भर के कारीगर सीधे बेचते हैं।",
-   "Usually open daily from 10 am (sources differ on closing time)": "आम तौर पर रोज़ सुबह 10 बजे से खुला (बंद होने के समय पर स्रोत अलग-अलग हैं)",
+   "Usually open daily from 10 am": "आम तौर पर रोज़ सुबह 10 बजे से खुला",
    "Entry free": "प्रवेश निःशुल्क",
    "Entry about ₹10": "प्रवेश लगभग ₹10",
    "JLN Marg, Tilak Nagar": "जेएलएन मार्ग, तिलक नगर",
@@ -327,7 +670,80 @@
    "About 10 am-9 pm; many shops close on Tuesday": "लगभग सुबह 10 से रात 9 बजे तक; कई दुकानें मंगलवार को बंद",
    "Textiles and juttis": "कपड़े और जूतियाँ",
    "Busy market for printed fabric, juttis (embroidered leather shoes) and souvenirs. Bargaining is normal.": "छपे कपड़े, जूतियाँ (कढ़ाई वाले चमड़े के जूते) और स्मृति-चिह्नों का व्यस्त बाज़ार। मोलभाव आम बात है।",
-   "About 11 am-10 pm; many shops close on Tuesday": "लगभग सुबह 11 से रात 10 बजे तक; कई दुकानें मंगलवार को बंद"
+   "About 11 am-10 pm; many shops close on Tuesday": "लगभग सुबह 11 से रात 10 बजे तक; कई दुकानें मंगलवार को बंद",
+   "Amber Fort": "आमेर किला",
+   "Amer": "आमेर",
+   "Palace-fort": "महल और किला",
+   "Hilltop palace-fort of sandstone and marble, and Jaipur's best-known sight.": "बलुआ पत्थर और संगमरमर का पहाड़ी महल-किला, जयपुर की सबसे मशहूर जगह।",
+   "Hawa Mahal": "हवा महल",
+   "Old City": "पुराना शहर",
+   "Palace of Winds": "हवाओं का महल",
+   "The pink honeycomb front of the Palace of Winds, on the old city's main street.": "हवाओं के महल का गुलाबी, जालीदार सामने का हिस्सा, पुराने शहर की मुख्य सड़क पर।",
+   "City Palace": "सिटी पैलेस",
+   "Royal palace": "राजमहल",
+   "Courtyards, gates and royal collections in the middle of the old city.": "पुराने शहर के बीच में आँगन, दरवाज़े और शाही संग्रह।",
+   "Jantar Mantar": "जंतर मंतर",
+   "Observatory": "वेधशाला",
+   "Giant stone instruments for reading the sky, finished in 1734. A World Heritage Site.": "आसमान पढ़ने के विशाल पत्थर के यंत्र, 1734 में पूरे हुए। विश्व धरोहर स्थल।",
+   "Nahargarh Fort": "नाहरगढ़ किला",
+   "Nahargarh hill": "नाहरगढ़ पहाड़ी",
+   "Hill fort": "पहाड़ी किला",
+   "Fort on the ridge above the city; go for the sunset view.": "शहर के ऊपर पहाड़ी पर बना किला; सूर्यास्त देखने जाएँ।",
+   "Jal Mahal": "जल महल",
+   "Man Sagar Lake": "मान सागर झील",
+   "Lake palace": "झील का महल",
+   "A palace that seems to float in Man Sagar Lake. Seen from the lakeside.": "मान सागर झील में तैरता सा महल। इसे किनारे से देखा जाता है।",
+   "Albert Hall Museum": "अल्बर्ट हॉल संग्रहालय",
+   "Ram Niwas Garden": "राम निवास बाग़",
+   "Museum": "संग्रहालय",
+   "Rajasthan's oldest museum, lit up after dark.": "राजस्थान का सबसे पुराना संग्रहालय, अँधेरा होने पर रोशनी से जगमगाता है।",
+   "Patrika Gate": "पत्रिका गेट",
+   "Jawahar Circle": "जवाहर सर्किल",
+   "Painted gateway": "चित्रित द्वार",
+   "Painted gateway at Jawahar Circle, each arch telling a piece of Rajasthan.": "जवाहर सर्किल का रंगीन द्वार, जिसकी हर मेहराब राजस्थान की एक झलक दिखाती है।",
+   "Galtaji": "गलताजी",
+   "East of the city": "शहर के पूर्व में",
+   "Temples and tanks": "मंदिर और कुंड",
+   "Temples and water tanks in a narrow valley east of the city.": "शहर के पूर्व में एक सँकरी घाटी में मंदिर और पानी के कुंड।",
+   "Panna Meena ka Kund": "पन्ना मीणा का कुंड",
+   "Stepwell": "बावड़ी",
+   "Criss-cross stepwell a short walk from Amber Fort.": "आमेर किले से थोड़ी पैदल दूरी पर आड़ी-तिरछी सीढ़ियों वाली बावड़ी।",
+   "Jagat Shiromani Temple": "जगत शिरोमणि मंदिर",
+   "Carved temple": "नक्काशीदार मंदिर",
+   "Carved temple in Amer, linked with Meera Bai.": "आमेर का नक्काशीदार मंदिर, जो मीरा बाई से जुड़ा है।",
+   "Royal Gaitor": "गैटोर की छतरियाँ",
+   "Below Nahargarh": "नाहरगढ़ के नीचे",
+   "Royal memorials": "शाही छतरियाँ",
+   "Marble memorials of Jaipur's rulers, quiet and finely carved.": "जयपुर के शासकों की संगमरमर की छतरियाँ, शांत और बारीक नक्काशी वाली।",
+   "Govind Dev Ji Temple": "गोविंद देव जी मंदिर",
+   "Krishna temple": "कृष्ण मंदिर",
+   "The city's most loved Krishna temple.": "शहर का सबसे प्रिय कृष्ण मंदिर।",
+   "Kanak Vrindavan": "कनक वृंदावन",
+   "Amer road": "आमेर रोड",
+   "Garden": "बाग़",
+   "Garden in the valley below Nahargarh.": "नाहरगढ़ के नीचे घाटी में बाग़।",
+   "Moti Dungri Temple": "मोती डूंगरी मंदिर",
+   "Ganesh temple": "गणेश मंदिर",
+   "Popular Ganesh temple next to Birla Mandir.": "बिड़ला मंदिर के पास मशहूर गणेश मंदिर।",
+   "Amrapali Museum": "आम्रपाली संग्रहालय",
+   "Near MI Road": "एमआई रोड के पास",
+   "Jewellery museum": "आभूषण संग्रहालय",
+   "Indian jewellery and decorative objects.": "भारतीय आभूषण और सजावटी वस्तुएँ।",
+   "Raj Mandir Cinema": "राज मंदिर सिनेमा",
+   "Historic cinema": "ऐतिहासिक सिनेमाघर",
+   "A 1976 picture palace that is a sight in itself.": "1976 का भव्य सिनेमाघर, जो अपने आप में देखने लायक है।",
+   "Jhalana Leopard Safari": "झालाना लेपर्ड सफ़ारी",
+   "Jawahar Kala Kendra (JKK)": "जवाहर कला केंद्र",
+   "Birla Mandir (Lakshmi Narayan Temple)": "बिड़ला मंदिर",
+   "Masala Chowk": "मसाला चौक",
+   "Anokhi Museum of Hand Printing": "अनोखी हैंड प्रिंटिंग संग्रहालय",
+   "Rajasthali (state handicrafts emporium)": "राजस्थली (राज्य हस्तशिल्प एम्पोरियम)",
+   "Johari Bazaar": "जौहरी बाज़ार",
+   "Bapu Bazaar": "बापू बाज़ार",
+   "Kripal Kumbh": "कृपाल कुंभ",
+   "Sanganer block-print workshops": "सांगानेर ब्लॉक-प्रिंट कार्यशालाएँ",
+   "Bagru printing village": "बगरू छपाई गाँव",
+   "Jaipur's own pottery: made without clay, painted in cobalt blue.": "जयपुर की अपनी पॉटरी: बिना मिट्टी के बनी, कोबाल्ट नीले रंग से चित्रित।"
   }
  }
 }

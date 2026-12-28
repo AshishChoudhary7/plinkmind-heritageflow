@@ -1,16 +1,18 @@
-r"""Run every site in data/sites.json side by side (one server copy per site, each on its own port).
+r"""Run every site in data/sites.json from one address: https://<this computer>:8080/ lists them, and each site is under its
+own name (/campus/visitor/, /campus/manager/, /jaigarh/visitor/ ...).
 
-    .venv\Scripts\python tools\run_all_sites.py --http --lan --sim
+    .venv\Scripts\python tools\run_all_sites.py              # https, for phones on the Wi-Fi
+    .venv\Scripts\python tools\run_all_sites.py --demo       # with the crowd simulator offered in the control rooms
+    .venv\Scripts\python tools\run_all_sites.py --http       # plain http on this computer only (add --lan for phones)
 
-Ctrl+C (or closing the window) stops them all.
+HF_SITES=campus,office runs only those. Ctrl+C (or closing the window) stops everything.
 """
 import argparse
-import json
 import os
-import subprocess
 import sys
-import time
 from pathlib import Path
+
+import uvicorn
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "server"))
@@ -19,57 +21,41 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--http", action="store_true")
-    ap.add_argument("--lan", action="store_true")
-    ap.add_argument("--sim", action="store_true")
+    ap.add_argument("--http", action="store_true", help="plain http (no certificate)")
+    ap.add_argument("--lan", action="store_true", help="with --http: let phones on the Wi-Fi connect")
+    ap.add_argument("--sim", action="store_true", help="start the crowd simulator immediately")
+    ap.add_argument("--demo", action="store_true", help="offer the demo controls in the control rooms")
+    ap.add_argument("--port", type=int, default=8080)
     args = ap.parse_args()
-    sites = json.loads((ROOT / "data" / "sites.json").read_text(encoding="utf-8"))["sites"]
-    only = [x.strip() for x in os.environ.get("HF_SITES", "").split(",") if x.strip()]
-    if only:                                   # e.g. the online server runs just one site
-        sites = [s for s in sites if s["id"] in only]
-        if not sites:
-            sys.exit(f"HF_SITES={','.join(only)} matches no site in data/sites.json")
+    os.environ["HF_ALL_SITES"] = "1"
+    if args.sim:
+        os.environ["HF_SIM_AUTOSTART"] = "1"
+    if args.demo:
+        os.environ["HF_DEMO"] = "1"
+    from app import config  # noqa: E402  (after env is set)
 
-    # make the shared ticket-signing key now, so the copies don't race to create it
-    from app import config, tickets
-    tickets.Signer(config.KEY_PATH)
-
-    procs = []
-    for s in sites:
-        cmd = [sys.executable, str(ROOT / "tools" / "run_server.py"), "--port", str(s["port"]),
-               "--site", s["site_file"], "--db", s["db"], "--quiet"]
-        cmd += [f for f, on in (("--http", args.http), ("--lan", args.lan), ("--sim", args.sim)) if on]
-        procs.append((s, subprocess.Popen(cmd, cwd=ROOT)))
-
-    scheme = "http" if args.http else "https"
+    sites = config.listed_sites()
+    if not sites:
+        sys.exit("No sites to run: check data/sites.json and HF_SITES.")
+    options = {}
+    if not args.http:
+        cert, key = config.CERT_DIR / "server.crt", config.CERT_DIR / "server.key"
+        if not cert.exists():
+            sys.exit("No certificate yet. Run:  .venv\\Scripts\\python tools\\make_certs.py")
+        options = {"ssl_certfile": str(cert), "ssl_keyfile": str(key)}
+    everyone = args.lan or not args.http
     hosts = ["localhost"]
-    if args.lan or not args.http:
+    if everyone:
         from make_certs import local_ips
         hosts += [ip for ip in local_ips() if ip != "127.0.0.1"]
-    print("\n  Sites running on this laptop:")
-    for s, _ in procs:
-        print(f"   - {s['name']:<16} port {s['port']}")
-    print("\n  Start page (pick a site):")
+    print("\n  Sites on this computer: " + ", ".join(s["id"] for s in sites))
+    print("\n  Open (all sites are on this one page):")
     for h in hosts:
-        print(f"     {scheme}://{h}:{sites[0]['port']}/")
-    print("\n  Press Ctrl+C or close this window to stop all sites.\n")
-    try:
-        while all(p.poll() is None for _, p in procs):
-            time.sleep(0.5)
-        for s, p in procs:
-            if p.poll() is not None:
-                print(f"\n  {s['name']} stopped (port {s['port']} may already be in use). Stopping the others.")
-    except KeyboardInterrupt:
-        pass
-    finally:
-        for _, p in procs:
-            if p.poll() is None:
-                p.terminate()
-        for _, p in procs:
-            try:
-                p.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                p.kill()
+        print(f"     {'http' if args.http else 'https'}://{h}:{args.port}/")
+    print("\n  Press Ctrl+C or close this window to stop.\n", flush=True)
+    # live pages keep a connection open; without a limit Ctrl+C would wait for them forever
+    uvicorn.run("app.main:app", host="0.0.0.0" if everyone else "127.0.0.1", port=args.port, app_dir=str(ROOT / "server"),
+                log_level="warning", timeout_graceful_shutdown=2, **options)
 
 
 if __name__ == "__main__":

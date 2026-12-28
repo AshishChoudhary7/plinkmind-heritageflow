@@ -49,6 +49,14 @@ if errorlevel 1 (
   )
 )
 
+rem      The camera guide's picture matching. Without it everything else still works.
+.venv\Scripts\python.exe -c "import cv2" >nul 2>&1
+if errorlevel 1 (
+  echo   Installing the camera guide's picture matching ^(needs internet this once^)...
+  .venv\Scripts\python.exe -m pip install --disable-pip-version-check -q numpy opencv-python-headless
+  if errorlevel 1 echo   That didn't work, so the camera guide will be limited. Everything else runs as usual.
+)
+
 rem ---- 3. Certificate for this computer's current addresses (https, so phone cameras and GPS work)
 .venv\Scripts\python.exe tools\make_certs.py >nul
 if errorlevel 1 (
@@ -57,11 +65,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo   Starting. The browser opens the start page in a few seconds.
+echo   Starting. The browser opens the Sites page in a few seconds.
 echo.
 echo   - The browser warns that the certificate isn't trusted. That's expected:
-echo     click "Advanced", then "Proceed" ^(once for each site address^).
-echo   - Phones: join the same Wi-Fi, then open a site's Phone setup and QR page.
+echo     click "Advanced", then "Proceed" ^(once; it covers every site^).
+echo   - Phones: join the same Wi-Fi, then open a site's Phones and QR page.
 echo   - If Windows asks about the firewall, allow "Private networks" so phones can connect.
 echo.
 start "" /b cmd /c "ping -n 6 127.0.0.1 >nul & start https://localhost:8080/"

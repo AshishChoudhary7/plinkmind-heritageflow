@@ -5,15 +5,16 @@ import json
 import logging
 import re
 from contextlib import asynccontextmanager
+from contextvars import ContextVar
 
 import segno
-from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, crowd, db, report, scans
+from . import config, crowd, db, devices, look_api, look_watch, report, scans
 from . import tickets as tk
 from .events import Broker
 from .simulator import Simulator
@@ -22,69 +23,104 @@ log = logging.getLogger("heritageflow")
 SNAPSHOT_EVERY = 2      # seconds between dashboard updates
 
 
-async def _monitor_loop(app: FastAPI):
+class Site:
+    """One site while the server runs: its database, content, live-update hubs and simulator."""
+
+    def __init__(self, conn, content: dict, signer):
+        self.db, self.site, self.signer = conn, content, signer
+        self.id = content["site"]["id"]
+        self.broker = Broker()          # manager screens
+        self.vbroker = Broker()         # visitor phones
+        self.sim = Simulator(conn, signer, content)
+
+
+# The site the current request (or background loop) is about; set from the address by SiteFromAddress.
+_current: ContextVar[Site | None] = ContextVar("site", default=None)
+
+
+def here() -> Site:
+    s = _current.get() or app.state.only
+    if s is None:                       # several sites run here and the address doesn't say which one
+        raise HTTPException(404, "choose a site: addresses start with the site's id, e.g. /campus/api/site")
+    return s
+
+
+async def _monitor_loop(site: Site):
     """Every 2 s: work out zone levels, open/close alerts, push a snapshot to open dashboards."""
+    _current.set(site)
     n = 0
     while True:
         try:
             now = db.local_now()
             snap = _snapshot(now, update=True)
-            app.state.broker.publish("snapshot", snap)
+            site.broker.publish("snapshot", snap)
             for a in snap["new_alerts"]:
-                app.state.broker.publish("alert", a)
-            if app.state.vbroker.listeners:
-                app.state.vbroker.publish("crowd", crowd.visitor_crowd(app.state.db, app.state.site, now))
+                site.broker.publish("alert", a)
+            if site.vbroker.listeners:
+                site.vbroker.publish("crowd", crowd.visitor_crowd(site.db, site.site, now))
             n += 1
             if n % 30 == 0:                      # about once a minute
-                with app.state.db:
-                    crowd.prune_pings(app.state.db, now)
-                    report.record(app.state.db, snap)          # counts per zone for the daily report
+                with site.db:
+                    crowd.prune_pings(site.db, now)
+                    report.record(site.db, snap)          # counts per zone for the daily report
                 if n % 1800 == 0:                    # about once an hour
-                    with app.state.db:
-                        report.prune(app.state.db, now)
+                    with site.db:
+                        report.prune(site.db, now)
+                        devices.prune(site.db, now)
         except Exception:                         # keep the control room alive whatever happens
-            log.exception("monitor loop")
+            log.exception("monitor loop (%s)", site.id)
         await asyncio.sleep(SNAPSHOT_EVERY)
 
 
 def _snapshot(now, update: bool = False) -> dict:
-    snap = crowd.dashboard(app.state.db, app.state.site, now, app.state.sim.status(), update=update)
-    snap["phones"] = app.state.sim.phone_markers()
+    s = here()
+    snap = crowd.dashboard(s.db, s.site, now, s.sim.status(), update=update)
+    snap["phones"] = s.sim.phone_markers()
+    snap["demo"] = config.DEMO                      # whether the control room offers the demo controls
     return snap
 
 
-async def _sim_loop(app: FastAPI):
+async def _sim_loop(site: Site):
     while True:
         try:
             now = db.local_now()
-            app.state.sim.tick(now, 1.0)
-            app.state.sim.tick_phones(now, 1.0)        # real phones walk even when the crowd simulation is paused
+            site.sim.tick(now, 1.0)
+            site.sim.tick_phones(now, 1.0)        # real phones walk even when the crowd simulation is paused
         except Exception:
-            log.exception("simulator")
+            log.exception("simulator (%s)", site.id)
         await asyncio.sleep(1.0)
+
+
+def _open_site(site_file, db_path, signer) -> Site:
+    conn = db.connect(db_path)
+    db.init_schema(conn)
+    db.load_site(conn, site_file)
+    db.clear_simulated(conn)
+    return Site(conn, db.site_bundle(conn), signer)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    conn = db.connect()
-    db.init_schema(conn)
-    db.load_site(conn)
-    db.clear_simulated(conn)
-    app.state.db = conn
-    app.state.site = db.site_bundle(conn)
-    app.state.signer = tk.Signer(config.KEY_PATH)
-    app.state.broker = Broker()          # manager screens
-    app.state.vbroker = Broker()         # visitor phones
-    app.state.sim = Simulator(conn, app.state.signer, app.state.site)
+    signer = tk.Signer(config.KEY_PATH)
+    if config.ALL_SITES:                # every site in data/sites.json, each under its own path: /campus/, /jaigarh/...
+        opened = [_open_site(config.DATA_DIR / s["site_file"], str(config.DATA_DIR / s["db"]), signer)
+                  for s in config.listed_sites()]
+        app.state.only = None
+    else:                               # one site; its pages are at /visitor/, /manager/... (and also under its id)
+        opened = [_open_site(config.SITE_FILE, config.DB_PATH, signer)]
+        app.state.only = opened[0]
+    app.state.sites = {s.id: s for s in opened}
     tasks = []
     if config.BACKGROUND:
-        if config.SIM_AUTOSTART:
-            app.state.sim.start(db.local_now())
-        tasks = [asyncio.create_task(_monitor_loop(app)), asyncio.create_task(_sim_loop(app))]
+        for s in opened:
+            if config.SIM_AUTOSTART:
+                s.sim.start(db.local_now())
+            tasks += [asyncio.create_task(_monitor_loop(s)), asyncio.create_task(_sim_loop(s)), asyncio.create_task(asyncio.to_thread(look_routes.prepare, s.id))]
     yield
     for t in tasks:
         t.cancel()
-    conn.close()
+    for s in opened:
+        s.db.close()
 
 
 app = FastAPI(title="Plinkmind Audience Flow", lifespan=lifespan)
@@ -99,28 +135,59 @@ APP_PAGES = ("/visitor", "/manager", "/scanner", "/setup", "/start")
 async def fresh_app_code(request: Request, call_next):
     """The apps' own pages, scripts and styles: browsers must check for a newer version every time (a quick
     "not modified" reply when nothing changed). Without this, phones kept running an old app after an update."""
+    path = request.scope["path"].removeprefix(request.scope.get("root_path", ""))    # before a page folder changes it
     response = await call_next(request)
-    path = request.url.path
     if (path == "/" or path.startswith(APP_PAGES)) and "cache-control" not in response.headers:
         response.headers["Cache-Control"] = "no-cache"
     return response
-# The start page (served by any site) reads each site's public content; allow those read-only requests.
-from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+
+
+class SiteFromAddress:
+    """/campus/visitor/ is the visitor app of the site "campus". The first part of the address picks the site, and the
+    rest is handled as if the site ran alone. root_path is the standard way to say "this app lives under a prefix"."""
+
+    def __init__(self, asgi):
+        self.asgi = asgi
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.asgi(scope, receive, send)
+        first, _, rest = scope["path"].removeprefix("/").partition("/")
+        site = app.state.sites.get(first)
+        if site:
+            if not rest:                                       # /campus: its visitor app
+                return await RedirectResponse(f"/{first}/visitor/")(scope, receive, send)
+            scope = dict(scope, root_path=f"/{first}")
+        elif app.state.only is None and scope["path"].startswith(APP_PAGES):
+            # an old address without a site: choose one. Files get a "not found", which also makes a phone drop the
+            # copy of the app it saved when each site had its own port.
+            page = "." not in scope["path"].rsplit("/", 1)[-1]
+            return await (RedirectResponse("/") if page else Response(status_code=404))(scope, receive, send)
+        token = _current.set(site)
+        try:
+            await self.asgi(scope, receive, send)
+        finally:
+            _current.reset(token)
+
+
+app.add_middleware(SiteFromAddress)             # added last, so it runs first
 
 
 def _conn():
-    return app.state.db
+    return here().db
 
 
 def _site_id() -> str:
-    return app.state.site["site"]["id"]
+    return here().id
 
 
 # ---------------------------------------------------------------- site
 @app.get("/api/health")
 async def health():
-    row = _conn().execute("SELECT id, content_version FROM site").fetchone()
+    s = _current.get() or app.state.only
+    if s is None:
+        return {"status": "ok", "sites": list(app.state.sites), "time": db.now()}
+    row = s.db.execute("SELECT id, content_version FROM site").fetchone()
     return {"status": "ok", "site": row["id"], "content_version": row["content_version"], "time": db.now()}
 
 
@@ -132,23 +199,22 @@ async def site():
 
 @app.get("/api/sites")
 async def sites():
-    """All sites this laptop runs (one server copy per site, each on its own port), for the start page."""
-    path = config.DATA_DIR / "sites.json"
-    listed = json.loads(path.read_text(encoding="utf-8"))["sites"] if path.exists() else []
-    if config.SITES:
-        listed = [s for s in listed if s["id"] in config.SITES]
-    def url(s):        # online: each site has its own web address; on a laptop the page uses the port
-        return f"https://{s['subdomain']}.{config.PUBLIC_DOMAIN}" if config.PUBLIC_DOMAIN and s.get("subdomain") else None
-    return {"current": _site_id(), "sites": [{k: s[k] for k in ("id", "name", "tagline", "port")} | {"url": url(s)}
-                                             for s in listed]}
+    """Every site this server runs, for the Sites page. "path" goes in front of /visitor/, /manager/, /scanner/, /setup/."""
+    taglines = {s["id"]: s["tagline"] for s in config.listed_sites()}
+    current = _current.get() or app.state.only
+    return {"current": current.id if current else None,
+            "sites": [{"id": s.id, "name": s.site["site"]["name"], "tagline": taglines.get(s.id, ""),
+                       "path": "" if s is app.state.only else f"/{s.id}", "image": s.site["site"]["map"]["image"],
+                       "hours": s.site["site"].get("opening_hours")} for s in app.state.sites.values()]}
 
 
 @app.get("/visitor/manifest.webmanifest")
-async def visitor_manifest():
+async def visitor_manifest(request: Request):
     """'Add to home screen' details, named after this site."""
-    name = app.state.site["site"]["name"]
-    return JSONResponse({"name": f"{name} · Audience Flow", "short_name": name, "start_url": "/visitor/",
-                         "scope": "/visitor/", "display": "standalone", "background_color": "#faf6ef",
+    start = request.scope.get("root_path", "") + "/visitor/"
+    name = here().site["site"]["name"]
+    return JSONResponse({"name": f"{name} · Audience Flow", "short_name": name, "id": start, "start_url": start,
+                         "scope": start, "display": "standalone", "background_color": "#faf6ef",
                          "theme_color": "#14213d",
                          "icons": [{"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]},
                         media_type="application/manifest+json")
@@ -158,7 +224,7 @@ async def visitor_manifest():
 async def explore():
     """'Before you arrive' guide for the site's district: ODOP product, GI crafts, artisan shops (demo data).
     The site file names its district ("district": "chittorgarh"); sites without one use Jaipur."""
-    district = re.sub(r"[^a-z]", "", str(app.state.site["site"].get("district", "jaipur")).lower()) or "jaipur"
+    district = re.sub(r"[^a-z]", "", str(here().site["site"].get("district", "jaipur")).lower()) or "jaipur"
     f = config.DATA_DIR / f"explore_{district}.json"
     if not f.exists():
         f = config.DATA_DIR / "explore_jaipur.json"
@@ -194,18 +260,25 @@ async def create_ticket(body: TicketIn):
         raise HTTPException(404, "unknown visitor: register first")
     now = db.local_now()
     with conn:
-        t = tk.issue_ticket(conn, app.state.signer, _site_id(), body.visitor_id, now.date().isoformat(),
+        t = tk.issue_ticket(conn, here().signer, _site_id(), body.visitor_id, now.date().isoformat(),
                             db.iso(now), body.ticket_type)
     return t
 
 
 @app.get("/api/tickets/{ticket_id}")
 async def get_ticket(ticket_id: str):
-    row = _conn().execute("SELECT id, visit_date, ticket_type, status, qr_payload AS qr, issued_at FROM tickets"
+    row = _conn().execute("SELECT id, visit_date, ticket_type, status, qr_payload AS qr, issued_at, code FROM tickets"
                           " WHERE id = ?", (ticket_id,)).fetchone()
     if not row:
         raise HTTPException(404, "unknown ticket")
-    return dict(row)
+    row = dict(row)
+    if not row["code"]:                        # a pass from before gate codes existed
+        row["code"] = tk.new_code(_conn(), row["visit_date"])
+        with _conn() as conn:
+            conn.execute("UPDATE tickets SET code = ? WHERE id = ?", (row["code"], ticket_id))
+    gate = _conn().execute("SELECT gate_id FROM scans WHERE ticket_id = ? AND direction = 'entry' AND result = 'accepted'"
+                           " ORDER BY id DESC LIMIT 1", (ticket_id,)).fetchone()
+    return row | {"entry_gate": gate["gate_id"] if gate else None}      # where the visitor stands just after the scan
 
 
 def _qr_svg(text: str, dark: str = "#14213d", error: str = "m", cache: bool = True) -> Response:
@@ -232,7 +305,7 @@ async def ticket_qr(ticket_id: str):
 async def visitor_ticket(visitor_id: str):
     """Today's ticket for this phone (lets the app recover its ticket after a refresh)."""
     row = _conn().execute(
-        "SELECT id, visit_date, ticket_type, status, qr_payload AS qr, issued_at FROM tickets"
+        "SELECT id, visit_date, ticket_type, status, qr_payload AS qr, issued_at, code FROM tickets"
         " WHERE visitor_id = ? AND visit_date = ? ORDER BY issued_at DESC LIMIT 1",
         (visitor_id, db.local_now().date().isoformat())).fetchone()
     if not row:
@@ -266,7 +339,7 @@ async def delete_visitor(visitor_id: str):
         if not n:
             raise HTTPException(404, "unknown visitor")
         conn.execute("INSERT INTO deletion_log (deleted_at, rows_removed) VALUES (?, ?)", (db.now(), 1 + pings))
-    app.state.sim.remove_phone(visitor_id)
+    here().sim.remove_phone(visitor_id)
     return {"deleted": True}
 
 
@@ -281,7 +354,7 @@ class PingIn(BaseModel):
 async def ping(body: PingIn):
     try:
         with _conn() as conn:
-            zone = crowd.add_ping(conn, app.state.site, body.visitor_id, body.x, body.y, body.method, db.now())
+            zone = crowd.add_ping(conn, here().site, body.visitor_id, body.x, body.y, body.method, db.now())
     except LookupError as e:
         raise HTTPException(404, str(e))
     except PermissionError as e:
@@ -309,12 +382,12 @@ def _lan_ip() -> str | None:
 
 
 def _public_base(request: Request) -> str:
-    """Address phones should use. A page opened as 'localhost' on the laptop must not put 'localhost' in QR codes."""
+    """Address phones should use, up to and including the site's own path. A page opened as 'localhost' on the laptop must not put 'localhost' in QR codes."""
     host = request.url.hostname or ""
     port = request.url.port
     if host in ("localhost", "127.0.0.1", "::1") and (ip := _lan_ip()):
         host = ip
-    return f"{request.url.scheme}://{host}{':' + str(port) if port else ''}"
+    return f"{request.url.scheme}://{host}{':' + str(port) if port else ''}{request.scope.get('root_path', '')}"
 
 
 def _plaque_url(request: Request, monument_id: str) -> str:
@@ -354,7 +427,8 @@ async def server_addresses(request: Request):
         pass
     ips = sorted(ip for ip in ips if not ip.startswith(("127.", "169.254.")))
     port = request.url.port
-    return {"addresses": [f"{request.url.scheme}://{ip}{':' + str(port) if port else ''}" for ip in ips],
+    return {"addresses": [f"{request.url.scheme}://{ip}{':' + str(port) if port else ''}{request.scope.get('root_path', '')}"
+                          for ip in ips],
             "qr_base": _public_base(request)}
 
 
@@ -371,7 +445,7 @@ async def setup_ca():
 @app.get("/api/public-key")
 async def public_key():
     """Scanners download this once, then check tickets offline."""
-    return {"alg": "Ed25519", "key": app.state.signer.public_key_b64, "site": _site_id(),
+    return {"alg": "Ed25519", "key": here().signer.public_key_b64, "site": _site_id(),
             "date": db.local_now().date().isoformat()}
 
 
@@ -388,9 +462,7 @@ class ScanBatchIn(BaseModel):
 
 
 def _publish(event, data):
-    broker = getattr(app.state, "broker", None)
-    if broker:
-        broker.publish(event, data)
+    here().broker.publish(event, data)
 
 
 EMERGENCY_STOP = "Emergency: entry is stopped. Don't let anyone in; let people out."
@@ -398,6 +470,10 @@ EMERGENCY_STOP = "Emergency: entry is stopped. Don't let anyone in; let people o
 
 @app.post("/api/scans")
 async def scan(body: ScanIn):
+    return _scan(body)
+
+
+def _scan(body: ScanIn) -> dict:
     conn = _conn()
     now = db.now()
     if body.direction == "entry" and (em := crowd.emergency(conn)):
@@ -408,7 +484,7 @@ async def scan(body: ScanIn):
                 "direction": "entry", "scanner_id": body.scanner_id, "scanned_at": body.scanned_at or now}
     try:
         with conn:
-            r = scans.process_scan(conn, app.state.signer.public_key, _site_id(), body.scanner_id, body.direction,
+            r = scans.process_scan(conn, here().signer.public_key, _site_id(), body.scanner_id, body.direction,
                                    body.qr, body.scanned_at or now, now)
             scans.heartbeat(conn, body.scanner_id, now)
     except scans.ScanError as e:
@@ -426,15 +502,15 @@ def _after_scan(r: dict) -> None:
     if not row or row["source"] != "real" or not row["visitor_id"]:
         return
     if r["direction"] == "entry":
-        app.state.sim.add_phone(row["visitor_id"])
+        here().sim.add_phone(row["visitor_id"])
     else:
-        app.state.sim.remove_phone(row["visitor_id"])
+        here().sim.remove_phone(row["visitor_id"])
 
 
 @app.get("/api/visitors/{visitor_id}/position")
 async def visitor_position(visitor_id: str):
     """Where this phone is on the fort map (simulated walk in the demo)."""
-    pos = app.state.sim.phone_position(visitor_id)
+    pos = here().sim.phone_position(visitor_id)
     if not pos:
         raise HTTPException(404, "not walking inside the fort")
     return pos | {"simulated": True}
@@ -443,11 +519,15 @@ async def visitor_position(visitor_id: str):
 @app.post("/api/scans/batch")
 async def scan_batch(body: ScanBatchIn):
     """Upload scans a scanner saved while the network was down."""
+    return _scan_batch(body)
+
+
+def _scan_batch(body: ScanBatchIn) -> dict:
     conn = _conn()
     now = db.now()
     try:
         with conn:
-            results = scans.process_batch(conn, app.state.signer.public_key, _site_id(),
+            results = scans.process_batch(conn, here().signer.public_key, _site_id(),
                                           [s.model_dump() | {"scanned_at": s.scanned_at or now} for s in body.scans], now)
             for sid in {s.scanner_id for s in body.scans}:
                 scans.heartbeat(conn, sid, now)
@@ -476,6 +556,104 @@ async def occupancy():
     now = db.local_now()
     today = now.date().isoformat()
     return scans.occupancy(conn, today) | {"scanners": scans.scanner_status(conn, now, today), "time": db.iso(now)}
+
+
+# ---------------------------------------------------------------- on-site hardware (docs/HARDWARE.md)
+async def _device(authorization: str | None = Header(default=None)):
+    """Every device request carries the key made by tools/devices.py."""
+    d = devices.authenticate(_conn(), authorization)
+    if d is None:
+        raise HTTPException(401, "unknown device or wrong key", headers={"WWW-Authenticate": "Bearer"})
+    return d
+
+
+async def _gate_device(d=Depends(_device)):
+    if d["kind"] != "gate":
+        raise HTTPException(403, "this device is not a gate")
+    return d
+
+
+class ReadingIn(BaseModel):
+    message_id: str = Field(min_length=1, max_length=64, description="unique per device; reuse it when re-sending")
+    at: str | None = Field(default=None, max_length=40, description="when it was measured (ISO); default: now")
+    count: int | None = Field(default=None, ge=0, le=100_000)
+    people_in: int | None = Field(default=None, alias="in", ge=0, le=10_000)
+    people_out: int | None = Field(default=None, alias="out", ge=0, le=10_000)
+
+
+class ReadingsIn(BaseModel):
+    readings: list[ReadingIn] = Field(min_length=1, max_length=500)
+
+
+def _device_state() -> dict:
+    """What devices need to know: gates stop entry on hold or emergency; signs and speakers show the message."""
+    em = crowd.emergency(_conn())
+    return {"time": db.now(), "emergency": em,
+            "entry_on_hold": em is not None or any(a["kind"] == "hold_entry" for a in crowd.active_actions(_conn()))}
+
+
+@app.post("/api/device/readings")
+async def device_readings(body: ReadingsIn, d=Depends(_device)):
+    """Counts from a sensor: one or many (after a network gap). Safe to send again."""
+    try:
+        with _conn() as conn:
+            results = devices.add_readings(conn, d, [r.model_dump(by_alias=True) for r in body.readings], db.local_now())
+    except devices.DeviceError as e:
+        raise HTTPException(403, str(e))
+    return {"results": results} | _device_state()
+
+
+@app.post("/api/device/heartbeat")
+async def device_heartbeat(d=Depends(_device)):
+    """'I'm alive', at least every 30 s when there is nothing else to send."""
+    with _conn() as conn:
+        devices.heartbeat(conn, d["id"], db.now())
+        if d["kind"] == "gate":
+            scans.heartbeat(conn, d["scanner_id"], db.now())
+    return {"ok": True} | _device_state()
+
+
+class DeviceScanIn(BaseModel):
+    direction: str = Field(pattern="^(entry|exit)$")
+    qr: str = Field(max_length=2000)
+
+
+class SavedScanIn(DeviceScanIn):
+    scanned_at: str = Field(max_length=40)
+
+
+class SavedScansIn(BaseModel):
+    scans: list[SavedScanIn] = Field(min_length=1, max_length=500)
+
+
+@app.post("/api/device/scan")
+async def device_scan(body: DeviceScanIn, d=Depends(_gate_device)):
+    """A ticket at a turnstile or fixed reader. Open the barrier only when "open" is true."""
+    with _conn() as conn:
+        devices.heartbeat(conn, d["id"], db.now())
+        scans.heartbeat(conn, d["scanner_id"], db.now())
+    state = _device_state()
+    if body.direction == "entry" and state["entry_on_hold"] and not state["emergency"]:
+        # the ticket isn't touched, so it still works when staff release the hold
+        return {"open": False, "result": "held", "reason": None, "message": "Entry is on hold. Please wait."} | state
+    r = _scan(ScanIn(scanner_id=d["scanner_id"], direction=body.direction, qr=body.qr))
+    # in an emergency nobody is kept in by a ticket problem
+    opens = r["result"] == "accepted" or (body.direction == "exit" and state["emergency"] is not None)
+    return {"open": opens, "result": r["result"], "reason": r["reason"], "message": r["message"]} | state
+
+
+@app.post("/api/device/scans/batch")
+async def device_scans_batch(body: SavedScansIn, d=Depends(_gate_device)):
+    """Scans a gate device decided by itself while the network was down (it checks tickets with /api/public-key)."""
+    now = db.local_now()
+    try:
+        saved = [ScanIn(scanner_id=d["scanner_id"], direction=s.direction, qr=s.qr,
+                        scanned_at=db.iso(devices.site_time(s.scanned_at, now))) for s in body.scans]
+    except devices.DeviceError as e:
+        raise HTTPException(400, str(e).replace("at ", "scanned_at ", 1))
+    with _conn() as conn:
+        devices.heartbeat(conn, d["id"], db.iso(now))
+    return _scan_batch(ScanBatchIn(scans=saved))
 
 
 # ---------------------------------------------------------------- manager: live picture, alerts, actions
@@ -508,18 +686,18 @@ def _sse(request: Request, broker: Broker, first_event: str, first_data) -> Stre
 async def stream_manager(request: Request):
     """Server-Sent Events: 'snapshot' every 2 s, plus 'scan' and 'alert' as they happen."""
     first = _snapshot(db.local_now())
-    return _sse(request, app.state.broker, "snapshot", first)
+    return _sse(request, here().broker, "snapshot", first)
 
 
 @app.get("/api/stream/visitor")
 async def stream_visitor(request: Request):
     """Server-Sent Events for phones: 'crowd' (levels + advice) every 2 s."""
-    return _sse(request, app.state.vbroker, "crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
+    return _sse(request, here().vbroker, "crowd", crowd.visitor_crowd(_conn(), here().site, db.local_now()))
 
 
 @app.get("/api/crowd")
 async def crowd_for_visitors():
-    return crowd.visitor_crowd(_conn(), app.state.site, db.local_now())
+    return crowd.visitor_crowd(_conn(), here().site, db.local_now())
 
 
 @app.post("/api/alerts/{alert_id}/ack")
@@ -542,10 +720,10 @@ async def actions_active():
 
 @app.post("/api/actions")
 async def action_start(body: ActionIn):
-    if body.kind == "recommend_zone" and body.payload.get("zone") not in {z["id"] for z in app.state.site["zones"]}:
+    if body.kind == "recommend_zone" and body.payload.get("zone") not in {z["id"] for z in here().site["zones"]}:
         raise HTTPException(400, "recommend_zone needs a valid zone")
     if body.kind == "one_way":
-        edges = {tuple(e) for e in (app.state.site.get("paths") or {}).get("edges", [])}
+        edges = {tuple(e) for e in (here().site.get("paths") or {}).get("edges", [])}
         a, b = body.payload.get("from"), body.payload.get("to")
         if (a, b) not in edges and (b, a) not in edges:
             raise HTTPException(400, "one_way needs two neighbouring walkway points (from, to)")
@@ -554,8 +732,8 @@ async def action_start(body: ActionIn):
             a = crowd.start_action(conn, body.kind, body.payload, db.now())
     except ValueError as e:
         raise HTTPException(400, str(e))
-    app.state.broker.publish("action", a)
-    app.state.vbroker.publish("crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
+    here().broker.publish("action", a)
+    here().vbroker.publish("crowd", crowd.visitor_crowd(_conn(), here().site, db.local_now()))
     return a
 
 
@@ -564,18 +742,29 @@ async def action_end(action_id: int):
     with _conn() as conn:
         if not crowd.end_action(conn, action_id, db.now()):
             raise HTTPException(404, "no such active action")
-    app.state.broker.publish("action_end", {"id": action_id})
-    app.state.vbroker.publish("crowd", crowd.visitor_crowd(_conn(), app.state.site, db.local_now()))
+    here().broker.publish("action_end", {"id": action_id})
+    here().vbroker.publish("crowd", crowd.visitor_crowd(_conn(), here().site, db.local_now()))
     return {"ok": True}
 
 
 # ---------------------------------------------------------------- demo control (presenter only)
+async def _demo_only():
+    """On a real site these don't exist: anyone on the Wi-Fi could fake a crowd or wipe the day."""
+    if not config.DEMO:
+        raise HTTPException(404, "demo controls are off (start with HF_DEMO=1)")
+
+
 class ScenarioIn(BaseModel):
     name: str = Field(pattern="^(normal|festival_rush|gate_offline)$")
 
 
 class SimIn(BaseModel):
     action: str = Field(pattern="^(start|stop)$")
+
+
+app.include_router(look_watch.router(here, look_api.jpeg))   # watching a phone test, from this computer only
+look_routes = look_api.router(here)
+app.include_router(look_routes)          # finding a phone from its camera: /api/look/...
 
 
 # ---------------------------------------------------------------- daily report
@@ -589,7 +778,7 @@ def _report_date(date: str | None) -> str:
 @app.get("/api/report")
 async def daily_report(date: str | None = None, sim: bool = False):
     """One day at the site: gate totals, hourly entries/exits, people per zone over the day."""
-    return report.daily(_conn(), app.state.site, _report_date(date), include_sim=sim)
+    return report.daily(_conn(), here().site, _report_date(date), include_sim=sim)
 
 
 def _csv(text: str, name: str) -> Response:
@@ -600,7 +789,7 @@ def _csv(text: str, name: str) -> Response:
 @app.get("/api/report/minutes.csv")
 async def report_minutes_csv(date: str | None = None, sim: bool = False):
     d = _report_date(date)
-    return _csv(report.minutes_csv(_conn(), app.state.site, d, sim), f"{_site_id()}_{d}_people_per_minute.csv")
+    return _csv(report.minutes_csv(_conn(), here().site, d, sim), f"{_site_id()}_{d}_people_per_minute.csv")
 
 
 @app.get("/api/report/scans.csv")
@@ -609,21 +798,21 @@ async def report_scans_csv(date: str | None = None, sim: bool = False):
     return _csv(report.scans_csv(_conn(), d, sim), f"{_site_id()}_{d}_gate_scans.csv")
 
 
-@app.get("/api/demo/status")
+@app.get("/api/demo/status", dependencies=[Depends(_demo_only)])
 async def demo_status():
-    return app.state.sim.status()
+    return here().sim.status()
 
 
-@app.post("/api/demo/sim")
+@app.post("/api/demo/sim", dependencies=[Depends(_demo_only)])
 async def demo_sim(body: SimIn):
-    sim = app.state.sim
+    sim = here().sim
     sim.start(db.local_now()) if body.action == "start" else sim.stop()
     return sim.status()
 
 
-@app.post("/api/demo/scenario")
+@app.post("/api/demo/scenario", dependencies=[Depends(_demo_only)])
 async def demo_scenario(body: ScenarioIn):
-    sim = app.state.sim
+    sim = here().sim
     sim.set_scenario(body.name)
     if not sim.running:
         sim.start(db.local_now())
@@ -633,17 +822,17 @@ async def demo_scenario(body: ScenarioIn):
     return sim.status()
 
 
-@app.post("/api/demo/reset")
+@app.post("/api/demo/reset", dependencies=[Depends(_demo_only)])
 async def demo_reset():
     """Back to an empty fort: stops the simulator and wipes visitors, tickets, scans, alerts and actions."""
-    app.state.sim.reset()
+    here().sim.reset()
     db.reset_operational(_conn())
-    return app.state.sim.status()
+    return here().sim.status()
 
 
 @app.get("/")
 async def root():
-    """Start page: pick a site (each site has its own visitor app, gate scanner and control room)."""
+    """Sites page: every site in one list (each has its own visitor app, gate scanner and control room)."""
     return FileResponse(config.WEB_DIR / "start" / "index.html")
 
 

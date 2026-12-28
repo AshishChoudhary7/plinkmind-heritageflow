@@ -21,6 +21,10 @@
    "height": 1383,
    "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
    "placeholder": false
+  },
+  "position": {
+   "lat": 26.9847,
+   "lon": 75.8454
   }
  },
  "zones": [

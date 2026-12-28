@@ -1,15 +1,10 @@
 {
- "note": "The sites this laptop runs side by side. Online (HF_PUBLIC_DOMAIN set) each is at https://<subdomain>.<domain>/. Each runs as its own copy of the server, on its own port, with its own database. Visitors only see the site whose QR code they scanned.",
+ "note": "The sites this server runs, in the order they are listed. Each is at /<id>/ on the same address and has its own database. The name shown comes from the site file.",
  "sites": [
-  {"id": "demofort", "subdomain": "fort", "name": "Heritage Fort", "tagline": "Heritage site: monuments, gates and a guided visit",
-   "port": 8080, "site_file": "demo_fort.json", "db": "heritageflow.db"},
-  {"id": "campus", "subdomain": "ric", "name": "Campus Live", "tagline": "Data Centre, RIC and Bhamashah Techno Hub, Jhalana, Jaipur",
-   "port": 8081, "site_file": "campus.json", "db": "campus.db"},
-  {"id": "jaigarh", "subdomain": "jaigarh", "name": "Jaigarh Fort", "tagline": "Hilltop fort above Amer, Jaipur: palaces, parade ground and Aram Bagh",
-   "port": 8082, "site_file": "jaigarh.json", "db": "jaigarh.db"},
-  {"id": "chittorgarh", "subdomain": "chittorgarh", "name": "Chittorgarh Fort", "tagline": "Capital of Mewar, Chittorgarh: palace ruins and garden courts",
-   "port": 8083, "site_file": "chittorgarh.json", "db": "chittorgarh.db"},
-  {"id": "office", "subdomain": "office", "name": "Office Floor", "tagline": "Prototype on our office floor: main hall and six sections",
-   "port": 8084, "site_file": "office.json", "db": "office.db"}
+  {"id": "jaigarh", "tagline": "Hilltop fort above Amer, Jaipur: palaces, parade ground and Aram Bagh", "site_file": "jaigarh.json", "db": "jaigarh.db"},
+  {"id": "chittorgarh", "tagline": "Capital of Mewar, Chittorgarh: palace ruins and garden courts", "site_file": "chittorgarh.json", "db": "chittorgarh.db"},
+  {"id": "campus", "tagline": "Data Centre, RIC and Bhamashah Techno Hub, Jhalana, Jaipur", "site_file": "campus.json", "db": "campus.db"},
+  {"id": "office", "tagline": "Prototype on our office floor: main hall and six sections", "site_file": "office.json", "db": "office.db"},
+  {"id": "demofort", "tagline": "Heritage site: monuments, gates and a guided visit", "site_file": "demo_fort.json", "db": "heritageflow.db"}
  ]
 }

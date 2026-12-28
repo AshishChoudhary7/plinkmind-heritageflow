@@ -71,7 +71,8 @@ CREATE TABLE IF NOT EXISTS tickets (
     qr_payload    TEXT NOT NULL,                -- signed string shown as the QR code
     status        TEXT NOT NULL DEFAULT 'valid' CHECK (status IN ('valid','inside','exited','revoked')),
     source        TEXT NOT NULL DEFAULT 'real' CHECK (source IN ('real','sim')),
-    issued_at     TEXT NOT NULL
+    issued_at     TEXT NOT NULL,
+    code          TEXT                          -- short number staff can type at the gate; only good on visit_date
 );
 
 CREATE TABLE IF NOT EXISTS scans (
@@ -136,6 +137,40 @@ CREATE TABLE IF NOT EXISTS audit_log (
     actor         TEXT NOT NULL,                -- 'manager', 'scanner:SC1', 'system', 'demo'
     action        TEXT NOT NULL,
     detail_json   TEXT
+);
+
+CREATE TABLE IF NOT EXISTS devices (            -- on-site hardware (see docs/HARDWARE.md); set up with tools/devices.py
+    id            TEXT PRIMARY KEY,
+    kind          TEXT NOT NULL CHECK (kind IN ('occupancy','flow','gate')),
+    label         TEXT NOT NULL,
+    area          TEXT,                         -- zone or sub-zone it counts (occupancy, flow)
+    other_area    TEXT,                         -- flow between two areas: the area on the other side of the door
+    scanner_id    TEXT,                         -- the scanner a gate device acts as
+    key_hash      TEXT NOT NULL,                -- SHA-256 of its secret key; the key itself is never stored
+    enabled       INTEGER NOT NULL DEFAULT 1,
+    created_at    TEXT NOT NULL,
+    last_seen_at  TEXT,
+    last_count    INTEGER,                      -- newest reading of an occupancy device
+    last_count_at TEXT
+);
+
+CREATE TABLE IF NOT EXISTS device_readings (    -- counts only: no images, faces or phone identifiers
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    device_id     TEXT NOT NULL REFERENCES devices(id),
+    message_id    TEXT NOT NULL,                -- chosen by the device, so a re-sent message is counted once
+    at            TEXT NOT NULL,                -- when it was measured
+    received_at   TEXT NOT NULL,
+    count         INTEGER,
+    people_in     INTEGER,
+    people_out    INTEGER,
+    UNIQUE (device_id, message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_readings_at ON device_readings(at);
+
+CREATE TABLE IF NOT EXISTS area_flow (          -- running in-minus-out from door counters, restarted every day
+    area          TEXT PRIMARY KEY,
+    date          TEXT NOT NULL,
+    net           INTEGER NOT NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_scans_time   ON scans(received_at);

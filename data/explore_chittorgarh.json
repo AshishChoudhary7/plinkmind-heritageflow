@@ -1,7 +1,7 @@
 {
  "district": "Chittorgarh",
  "state": "Rajasthan",
- "note": "District content for the Chittorgarh demo site. Craft facts come from public sources; listings are craft villages, not individual businesses, and have NOT been verified on the ground yet.",
+ "note": "Craft facts come from public sources; craft listings are villages, not single businesses.",
  "odop": {
   "product": "Bassi wooden craft (Kavad)",
   "kind": "wood",
@@ -9,7 +9,8 @@
   "summary": "Painted wooden Kavad shrines, toys and figures made by carpenter families in Bassi village, about 25 km from Chittorgarh. A Kavad is a portable shrine whose doors open panel by panel as a storyteller recites the tale painted inside. A GI application for 'Chittorgarh Bassi Kawad Craft' has been filed.",
   "source": "IP India GI application no. 1597 (Chittorgarh Bassi Kawad Craft); Chittorgarh district industrial profile (wooden toys cluster)",
   "image": "/static/shared/images/explore/chittorgarh/kavad.jpg",
-  "credit": "Photo: Hiart, CC0, via Wikimedia Commons"
+  "credit": "Photo: Hiart, CC0, via Wikimedia Commons",
+  "short": "Painted wooden shrines and toys that tell a story as they open."
  },
  "gi_crafts": [
   {
@@ -50,7 +51,8 @@
    "summary": "Family workshops where Kavads, toys and painted figures are carved and painted by hand.",
    "verified": false,
    "image": "/static/shared/images/explore/chittorgarh/kavad.jpg",
-   "credit": "Photo: Hiart, CC0, via Wikimedia Commons"
+   "credit": "Photo: Hiart, CC0, via Wikimedia Commons",
+   "maps": "Bassi, Chittorgarh, Rajasthan"
   },
   {
    "id": "C02",
@@ -64,7 +66,218 @@
    "summary": "Chhipa printing families working with wooden blocks, mud resist and natural dyes.",
    "verified": false,
    "image": "/static/shared/images/explore/chittorgarh/dabu.jpg",
-   "credit": "Photo: Aayushimundada, CC BY-SA 4.0, via Wikimedia Commons"
+   "credit": "Photo: Aayushimundada, CC BY-SA 4.0, via Wikimedia Commons",
+   "maps": "Akola, Chittorgarh, Rajasthan"
+  },
+  {
+   "id": "C20",
+   "category": "sight",
+   "name": "Vijaya Stambha",
+   "area": "Inside the fort",
+   "craft": "Tower of Victory",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Nine-storey Tower of Victory, built by Rana Kumbha in 1448.",
+   "maps": "Vijaya Stambha Chittorgarh",
+   "verified": false,
+   "lat": 24.8878,
+   "lon": 74.6451,
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "OpenStreetMap",
+   "image": "/static/shared/images/explore/places/vijaya_stambha.jpg",
+   "credit": "Photo: Schwiki, CC BY-SA 3.0, Wikimedia Commons"
+  },
+  {
+   "id": "C21",
+   "category": "sight",
+   "name": "Rana Kumbha's Palace",
+   "area": "Inside the fort",
+   "craft": "Ruined palace",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "The great ruined palace near the fort's main gate.",
+   "maps": "Rana Kumbha's Palace Chittorgarh",
+   "verified": false,
+   "lat": 24.8918,
+   "lon": 74.6436,
+   "must_visit": true,
+   "best": "morning",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "C22",
+   "category": "sight",
+   "name": "Padmini's Palace",
+   "area": "Inside the fort",
+   "craft": "Lotus-pool palace",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Pavilion in a lotus pool, tied to the story of Rani Padmini.",
+   "maps": "Padmini's Palace Chittorgarh",
+   "verified": false,
+   "lat": 24.8792,
+   "lon": 74.6454,
+   "must_visit": true,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "C23",
+   "category": "sight",
+   "name": "Kirti Stambha",
+   "area": "Inside the fort",
+   "craft": "Jain tower",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Older carved Jain tower on the fort's east side.",
+   "maps": "Kirti Stambha Chittorgarh",
+   "verified": false,
+   "lat": 24.8922,
+   "lon": 74.65,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/kirti_stambha.jpg",
+   "credit": "Photo: Jon Connell from Cambridge, UK, CC BY 2.0, Wikimedia Commons"
+  },
+  {
+   "id": "C24",
+   "category": "sight",
+   "name": "Fateh Prakash Palace Museum",
+   "area": "Inside the fort",
+   "craft": "Museum",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Fort museum of sculpture, arms and paintings.",
+   "maps": "Fateh Prakash Palace Museum Chittorgarh",
+   "verified": false,
+   "lat": 24.892,
+   "lon": 74.6469,
+   "must_visit": true,
+   "best": "day",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "C25",
+   "category": "sight",
+   "name": "Kalika Mata Temple",
+   "area": "Inside the fort",
+   "craft": "Temple",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Began as a Sun temple in the 8th century.",
+   "maps": "Kalika Mata Temple Chittorgarh",
+   "verified": false,
+   "lat": 24.8812,
+   "lon": 74.6442,
+   "must_visit": false,
+   "best": "morning",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/kalika_mata_temple.jpg",
+   "credit": "Photo: ArnoldBetten, Public domain, Wikimedia Commons"
+  },
+  {
+   "id": "C26",
+   "category": "sight",
+   "name": "Ratan Singh's Palace",
+   "area": "Inside the fort",
+   "craft": "Lakeside palace",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Lakeside palace at the quiet north end of the fort.",
+   "maps": "Ratan Singh's Palace Chittorgarh",
+   "verified": false,
+   "lat": 24.8994,
+   "lon": 74.6443,
+   "must_visit": false,
+   "best": "evening",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "C27",
+   "category": "sight",
+   "name": "Suraj Pol",
+   "area": "Inside the fort",
+   "craft": "Sun Gate",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "The Sun Gate, with a view over the plain.",
+   "maps": "Suraj Pol Chittorgarh",
+   "verified": false,
+   "lat": 24.8888,
+   "lon": 74.6505,
+   "must_visit": false,
+   "best": "morning",
+   "position_source": "OpenStreetMap"
+  },
+  {
+   "id": "C28",
+   "category": "sight",
+   "name": "Nagari",
+   "area": "North-east of Chittorgarh",
+   "craft": "Ancient town",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Site of ancient Madhyamika, one of Rajasthan's oldest towns.",
+   "maps": "Nagari Chittorgarh",
+   "verified": false,
+   "lat": 24.9757,
+   "lon": 74.6825,
+   "must_visit": false,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/nagari.jpg",
+   "credit": "Photo: Aabid parwej, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "C29",
+   "category": "nature",
+   "name": "Bassi Wildlife Sanctuary",
+   "area": "Near Bassi",
+   "craft": "Forest and lakes",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Forest and lakes near the woodcraft village of Bassi.",
+   "maps": "Bassi Wildlife Sanctuary Chittorgarh",
+   "verified": false,
+   "lat": 25.025,
+   "lon": 74.8583,
+   "must_visit": false,
+   "best": "morning",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/bassi_wildlife_sanctuary.jpg",
+   "credit": "Photo: Wikiwizardinho, CC BY-SA 4.0, Wikimedia Commons"
+  },
+  {
+   "id": "C30",
+   "category": "nature",
+   "name": "Menal",
+   "area": "Towards Bundi",
+   "craft": "Temples and waterfall",
+   "kinds": [
+    "sights"
+   ],
+   "summary": "Old temples beside a gorge and waterfall.",
+   "maps": "Menal Chittorgarh",
+   "verified": false,
+   "lat": 25.0944,
+   "lon": 75.1722,
+   "must_visit": false,
+   "best": "day",
+   "position_source": "Wikipedia",
+   "image": "/static/shared/images/explore/places/menal.jpg",
+   "credit": "Photo: Shyamsunder joshi, CC BY-SA 4.0, Wikimedia Commons"
   }
  ],
  "sources": [
@@ -73,5 +286,59 @@
   "https://rajras.in/ras/pre/rajasthan/art-culture/handicrafts/",
   "https://www.aiacaonline.org/craftkatha-pop-up/dabu-print"
  ],
- "image_note": "Photos from Wikimedia Commons (free licences, credited per item). They show the craft, not that exact workshop."
+ "image_note": "Photos from Wikimedia Commons (free licences, credited per item). They show the craft, not that exact workshop.",
+ "translations": {
+  "hi": {
+   "Vijaya Stambha": "विजय स्तंभ",
+   "Inside the fort": "किले के अंदर",
+   "Tower of Victory": "विजय स्तंभ",
+   "Nine-storey Tower of Victory, built by Rana Kumbha in 1448.": "नौ मंज़िला विजय स्तंभ, जिसे राणा कुंभा ने 1448 में बनवाया।",
+   "Rana Kumbha's Palace": "राणा कुंभा का महल",
+   "Ruined palace": "महल के खंडहर",
+   "The great ruined palace near the fort's main gate.": "किले के मुख्य द्वार के पास महल के विशाल खंडहर।",
+   "Padmini's Palace": "पद्मिनी महल",
+   "Lotus-pool palace": "कमल-कुंड का महल",
+   "Pavilion in a lotus pool, tied to the story of Rani Padmini.": "कमल के कुंड में बना महल, रानी पद्मिनी की कहानी से जुड़ा।",
+   "Kirti Stambha": "कीर्ति स्तंभ",
+   "Jain tower": "जैन स्तंभ",
+   "Older carved Jain tower on the fort's east side.": "किले के पूर्वी ओर पुराना नक्काशीदार जैन स्तंभ।",
+   "Fateh Prakash Palace Museum": "फ़तेह प्रकाश महल संग्रहालय",
+   "Museum": "संग्रहालय",
+   "Fort museum of sculpture, arms and paintings.": "मूर्तियों, हथियारों और चित्रों का किले का संग्रहालय।",
+   "Kalika Mata Temple": "कालिका माता मंदिर",
+   "Temple": "मंदिर",
+   "Began as a Sun temple in the 8th century.": "8वीं सदी में सूर्य मंदिर के रूप में शुरू हुआ।",
+   "Ratan Singh's Palace": "रतन सिंह का महल",
+   "Lakeside palace": "झील किनारे का महल",
+   "Lakeside palace at the quiet north end of the fort.": "किले के शांत उत्तरी छोर पर झील किनारे का महल।",
+   "Suraj Pol": "सूरज पोल",
+   "Sun Gate": "सूर्य द्वार",
+   "The Sun Gate, with a view over the plain.": "सूर्य द्वार, जहाँ से मैदान का नज़ारा दिखता है।",
+   "Nagari": "नगरी",
+   "North-east of Chittorgarh": "चित्तौड़गढ़ के उत्तर-पूर्व में",
+   "Ancient town": "प्राचीन नगर",
+   "Site of ancient Madhyamika, one of Rajasthan's oldest towns.": "प्राचीन मध्यमिका का स्थान, राजस्थान के सबसे पुराने नगरों में से एक।",
+   "Bassi Wildlife Sanctuary": "बस्सी वन्यजीव अभयारण्य",
+   "Near Bassi": "बस्सी के पास",
+   "Forest and lakes": "जंगल और झीलें",
+   "Forest and lakes near the woodcraft village of Bassi.": "काष्ठ-शिल्प के गाँव बस्सी के पास जंगल और झीलें।",
+   "Menal": "मेनाल",
+   "Towards Bundi": "बूंदी की ओर",
+   "Temples and waterfall": "मंदिर और झरना",
+   "Old temples beside a gorge and waterfall.": "घाटी और झरने के किनारे पुराने मंदिर।",
+   "Chittorgarh": "चित्तौड़गढ़",
+   "Bassi wooden craft (Kavad)": "बस्सी काष्ठ शिल्प (कावड़)",
+   "Bassi Kavad": "बस्सी कावड़",
+   "Akola Dabu print": "आकोला दाबू छपाई",
+   "Akola Jajam print": "आकोला जाजम छपाई",
+   "Bassi woodcraft workshops": "बस्सी काष्ठ-शिल्प कार्यशालाएँ",
+   "Akola printing village": "आकोला छपाई गाँव",
+   "Painted wooden shrines and toys that tell a story as they open.": "रंगे हुए लकड़ी के मंदिर और खिलौने, जो खुलते-खुलते कहानी सुनाते हैं।",
+   "Signature craft of Chittorgarh district": "चित्तौड़गढ़ ज़िले की पहचान वाला शिल्प",
+   "Kavad and wooden toys": "कावड़ और लकड़ी के खिलौने",
+   "Dabu and Jajam print": "दाबू और जाजम छपाई",
+   "Folding painted wooden shrines that tell a story as each door opens.": "मुड़ने वाले रंगीन लकड़ी के मंदिर, जिनका हर दरवाज़ा खुलते ही कहानी आगे बढ़ती है।"
+  }
+ },
+ "positions_note": "Attraction positions: Wikipedia and OpenStreetMap (© OpenStreetMap contributors, ODbL)."
 }

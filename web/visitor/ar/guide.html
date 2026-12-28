@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Camera guide · Audience Flow</title>
+<script type="importmap">{"imports": {"three": "/static/shared/vendor/three.module.js"}}</script>
+<style>
+  :root { --ink: #14213d; --ink-2: #46546e; --gold: #f0ab43; --blue: #1463d6; --green: #24f58a; --high: max(12px, env(safe-area-inset-top)); --low: max(14px, env(safe-area-inset-bottom)); --out: cubic-bezier(.2, .8, .2, 1);
+    font: 400 16px/1.45 -apple-system, "SF Pro Text", Roboto, "Noto Sans", "Noto Sans Devanagari", "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; } html, body { margin: 0; height: 100%; background: #0b1428; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  button, select { font: inherit; color: inherit; } button { border: 0; cursor: pointer; touch-action: manipulation; } :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+  #cam, #view { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; } #ui { position: fixed; inset: 0; pointer-events: none; } #ui > * { pointer-events: auto; }
+  .card { background: #fff; border-radius: 24px; box-shadow: 0 1px 2px rgb(10 20 45 / .2), 0 10px 30px rgb(10 20 45 / .3); }
+  #top { position: absolute; top: var(--high); left: 12px; right: 12px; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 18px; }
+  #top .tx { flex: 1; min-width: 0; } #far { display: block; font-size: 28px; font-weight: 750; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } #top small { display: block; font-size: 15px; color: var(--ink-2); }
+  #top.unsure { background: #fff6e3; } #top.unsure #far { color: #7a5200; }
+  .round { width: 46px; height: 46px; border-radius: 50%; background: #e6ebf4; display: grid; place-items: center; flex: none; } .round svg, .hint svg { width: 22px; height: 22px; }
+  .hint { position: absolute; top: 44%; display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-radius: 26px; background: #fff; font-weight: 650; box-shadow: 0 8px 28px rgb(10 20 45 / .3); } #left { left: 12px; } #right { right: 12px; }
+  #sheet { position: absolute; left: 12px; right: 12px; bottom: var(--low); max-width: 520px; margin: 0 auto; padding: 20px; display: grid; gap: 12px; } h1 { margin: 0; font-size: 23px; line-height: 1.2; letter-spacing: -.01em; } p { margin: 0; color: var(--ink-2); }
+  .gold { min-height: 54px; border-radius: 27px; background: var(--gold); font-weight: 650; font-size: 17px; } .soft { min-height: 48px; border-radius: 24px; background: #e6ebf4; font-weight: 650; } .plain { min-height: 44px; background: none; color: var(--blue); font-weight: 600; } button:active { transform: scale(.98); }
+  #turning { display: flex; align-items: center; gap: 18px; } #ring { width: 74px; height: 74px; flex: none; } #ring circle { fill: none; stroke-width: 7; } #ring .bg { stroke: #e6ebf4; } #ring .on { stroke: var(--blue); stroke-linecap: round; transition: stroke-dashoffset .3s var(--out); transform: rotate(-90deg); transform-origin: 50% 50%; }
+  #ring .phone { animation: sway 2.4s ease-in-out infinite; transform-origin: 50% 50%; } @keyframes sway { 0%, 100% { transform: translateX(-9px) rotate(-7deg); } 50% { transform: translateX(9px) rotate(7deg); } }
+  select { width: 100%; min-height: 50px; padding: 0 14px; border: 0; border-radius: 18px; font-weight: 600; appearance: none; -webkit-appearance: none; padding-right: 44px;
+    background: #e6ebf4 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%2314213d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center; }
+  #practice { position: absolute; left: 12px; right: 12px; bottom: var(--low); max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } #practice small { grid-column: 1 / -1; text-align: center; color: #fff; text-shadow: 0 1px 4px #000; } #practice .soft { background: #fff; box-shadow: 0 4px 16px rgb(10 20 45 / .3); }
+  #toast { position: absolute; left: 50%; transform: translateX(-50%); top: calc(var(--high) + 108px); padding: 11px 20px; border-radius: 24px; background: #0d5a35; color: #fff; font-weight: 650; white-space: nowrap; transition: opacity .3s; }
+  @media (prefers-reduced-motion: reduce) { #ring .phone { animation: none; } }
+</style>
+</head>
+<body>
+<video id="cam" autoplay muted playsinline hidden></video>
+<canvas id="view"></canvas>
+<div id="ui">
+  <div id="top" class="card" hidden><span class="tx" role="status"><b id="far"></b><small id="next"></small></span>
+    <button id="again" class="round" aria-label="Look around again"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.700L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button id="close" class="round" aria-label="Close the camera guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div id="left" class="hint" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg><span></span></div>
+  <div id="right" class="hint" hidden><span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
+  <div id="toast" role="status" style="opacity:0"></div>
+  <div id="practice" hidden><small id="note"></small><button id="walk" class="soft"></button><button id="auto" class="soft"></button></div>
+  <section id="sheet" class="card" aria-live="polite"><h1>Getting ready</h1><p>This takes a moment.</p></section>
+</div>
+<script type="module" src="guide.js"></script>
+</body>
+</html>

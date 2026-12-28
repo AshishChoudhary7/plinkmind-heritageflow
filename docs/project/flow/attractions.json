@@ -1,0 +1,590 @@
+{
+ "note": "Attractions near each site, gathered 26 Dec 2026 from Wikipedia and OpenStreetMap (© OpenStreetMap contributors, ODbL). km = straight line from each site. Working list; the app reads app/data/explore_*.json.",
+ "sites": {
+  "campus": {
+   "name": "Campus Live",
+   "lat": 26.8666,
+   "lon": 75.8189
+  },
+  "office": {
+   "name": "Office Floor",
+   "lat": 26.868,
+   "lon": 75.8182
+  },
+  "jaigarh": {
+   "name": "Jaigarh Fort",
+   "lat": 26.9847,
+   "lon": 75.8454
+  },
+  "chittorgarh": {
+   "name": "Chittorgarh Fort",
+   "lat": 24.89,
+   "lon": 74.6446
+  }
+ },
+ "attractions": {
+  "jaipur": [
+   {
+    "name": "Amber Fort",
+    "category": "sight",
+    "strong": true,
+    "best": "morning",
+    "summary": "Hilltop palace-fort of sandstone and marble, and Jaipur's best-known sight.",
+    "lat": 26.9859,
+    "lon": 75.8507,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 13.6,
+     "office": 13.5,
+     "jaigarh": 0.5
+    },
+    "photo": "img/amber_fort.jpg",
+    "photo_credit": "Jakub Hałun, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Hawa Mahal",
+    "category": "sight",
+    "strong": true,
+    "best": "morning",
+    "summary": "The pink honeycomb front of the Palace of Winds, on the old city's main street.",
+    "lat": 26.9239,
+    "lon": 75.8267,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 6.4,
+     "office": 6.3,
+     "jaigarh": 7.0
+    },
+    "photo": "img/hawa_mahal.jpg",
+    "photo_credit": "Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "City Palace",
+    "category": "sight",
+    "strong": true,
+    "best": "day",
+    "summary": "Courtyards, gates and royal collections in the middle of the old city.",
+    "lat": 26.9257,
+    "lon": 75.8236,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 6.6,
+     "office": 6.4,
+     "jaigarh": 6.9
+    },
+    "photo": "img/city_palace.jpg",
+    "photo_credit": "Jakub Hałun, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Jantar Mantar",
+    "category": "sight",
+    "strong": true,
+    "best": "day",
+    "summary": "Giant stone instruments for reading the sky, finished in 1734. A World Heritage Site.",
+    "lat": 26.9247,
+    "lon": 75.8244,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 6.5,
+     "office": 6.3,
+     "jaigarh": 7.0
+    },
+    "photo": "img/jantar_mantar.jpg",
+    "photo_credit": "Knowledge Seeker, Public domain, Wikimedia Commons"
+   },
+   {
+    "name": "Nahargarh Fort",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "Fort on the ridge above the city; go for the sunset view.",
+    "lat": 26.9373,
+    "lon": 75.8155,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 7.9,
+     "office": 7.7,
+     "jaigarh": 6.1
+    },
+    "photo": "img/nahargarh_fort.jpg",
+    "photo_credit": "Sanyam Bahga, CC BY-SA 3.0, Wikimedia Commons"
+   },
+   {
+    "name": "Jal Mahal",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "A palace that seems to float in Man Sagar Lake. Seen from the lakeside.",
+    "lat": 26.9537,
+    "lon": 75.8463,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 10.1,
+     "office": 9.9,
+     "jaigarh": 3.4
+    },
+    "photo": "img/jal_mahal.jpg",
+    "photo_credit": "A.Savin, FAL, Wikimedia Commons"
+   },
+   {
+    "name": "Albert Hall Museum",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "Rajasthan's oldest museum, lit up after dark.",
+    "lat": 26.9118,
+    "lon": 75.8195,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 5.0,
+     "office": 4.9,
+     "jaigarh": 8.5
+    },
+    "photo": "img/albert_hall_museum.jpg",
+    "photo_credit": "Ajit Kumar Majhi, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Jhalana Leopard Safari",
+    "category": "nature",
+    "strong": true,
+    "best": "morning",
+    "summary": "Leopards in a forest reserve inside the city. Book ahead.",
+    "lat": 26.8668,
+    "lon": 75.8262,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 0.7,
+     "office": 0.8,
+     "jaigarh": 13.2
+    }
+   },
+   {
+    "name": "Jawahar Kala Kendra",
+    "category": "sight",
+    "strong": true,
+    "best": "day",
+    "summary": "Arts centre by Charles Correa, with galleries, theatre and craft fairs.",
+    "lat": 26.8762,
+    "lon": 75.8091,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 1.4,
+     "office": 1.3,
+     "jaigarh": 12.6
+    },
+    "photo": "img/jawahar_kala_kendra.jpg",
+    "photo_credit": "Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Birla Mandir",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "White-marble temple below Moti Dungri hill.",
+    "lat": 26.8921,
+    "lon": 75.8155,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 2.9,
+     "office": 2.7,
+     "jaigarh": 10.7
+    },
+    "photo": "img/birla_mandir.jpg",
+    "photo_credit": "Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Patrika Gate",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "Painted gateway at Jawahar Circle, each arch telling a piece of Rajasthan.",
+    "lat": 26.8415,
+    "lon": 75.8014,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 3.3,
+     "office": 3.4,
+     "jaigarh": 16.5
+    }
+   },
+   {
+    "name": "Galtaji",
+    "category": "sight",
+    "strong": false,
+    "best": "morning",
+    "summary": "Temples and water tanks in a narrow valley east of the city.",
+    "lat": 26.9171,
+    "lon": 75.8582,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 6.8,
+     "office": 6.7,
+     "jaigarh": 7.6
+    },
+    "photo_credit": "Sharvarism, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Panna Meena ka Kund",
+    "category": "sight",
+    "strong": true,
+    "best": "morning",
+    "summary": "Criss-cross stepwell a short walk from Amber Fort.",
+    "lat": 26.9912,
+    "lon": 75.8512,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 14.2,
+     "office": 14.1,
+     "jaigarh": 0.9
+    },
+    "photo": "img/panna_meena_ka_kund.jpg",
+    "photo_credit": "Chainwit., CC BY 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Jagat Shiromani Temple",
+    "category": "sight",
+    "strong": false,
+    "best": "day",
+    "summary": "Carved temple in Amer, linked with Meera Bai.",
+    "lat": 26.9913,
+    "lon": 75.8508,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 14.2,
+     "office": 14.1,
+     "jaigarh": 0.9
+    },
+    "photo_credit": "Chetan, CC BY-SA 3.0, Wikimedia Commons"
+   },
+   {
+    "name": "Royal Gaitor",
+    "category": "sight",
+    "strong": false,
+    "best": "day",
+    "summary": "Marble memorials of Jaipur's rulers, quiet and finely carved.",
+    "lat": 26.9429,
+    "lon": 75.8247,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 8.5,
+     "office": 8.4,
+     "jaigarh": 5.1
+    }
+   },
+   {
+    "name": "Govind Dev Ji Temple",
+    "category": "sight",
+    "strong": false,
+    "best": "morning",
+    "summary": "The city's most loved Krishna temple.",
+    "lat": 26.9288,
+    "lon": 75.824,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 6.9,
+     "office": 6.8,
+     "jaigarh": 6.6
+    },
+    "photo_credit": "Sameergoyal (talk), CC BY-SA 3.0, Wikimedia Commons"
+   },
+   {
+    "name": "Kanak Vrindavan",
+    "category": "nature",
+    "strong": false,
+    "best": "evening",
+    "summary": "Garden in the valley below Nahargarh.",
+    "lat": 26.9635,
+    "lon": 75.8485,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 11.2,
+     "office": 11.0,
+     "jaigarh": 2.4
+    },
+    "photo_credit": "ArishG, CC BY-SA 3.0, Wikimedia Commons"
+   },
+   {
+    "name": "Moti Dungri Temple",
+    "category": "sight",
+    "strong": false,
+    "best": "evening",
+    "summary": "Popular Ganesh temple next to Birla Mandir.",
+    "lat": 26.8932,
+    "lon": 75.817,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 3.0,
+     "office": 2.8,
+     "jaigarh": 10.6
+    },
+    "photo_credit": "Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Amrapali Museum",
+    "category": "sight",
+    "strong": false,
+    "best": "day",
+    "summary": "Indian jewellery and decorative objects.",
+    "lat": 26.9152,
+    "lon": 75.8014,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 5.7,
+     "office": 5.5,
+     "jaigarh": 8.9
+    },
+    "photo_credit": "Neek-Theri, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Anokhi Museum of Hand Printing",
+    "category": "craft",
+    "strong": true,
+    "best": "day",
+    "summary": "Block printing explained and shown, in a restored mansion in Amer.",
+    "lat": 26.9927,
+    "lon": 75.8508,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 14.4,
+     "office": 14.2,
+     "jaigarh": 1.0
+    },
+    "photo": "img/anokhi_museum_of_hand_printing.jpg",
+    "photo_credit": "Ketayun, Katz, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Rajasthali Emporium",
+    "category": "craft",
+    "strong": true,
+    "best": "day",
+    "summary": "Government handicraft shop: blue pottery, prints and more.",
+    "lat": 26.9167,
+    "lon": 75.816,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 5.6,
+     "office": 5.4,
+     "jaigarh": 8.1
+    }
+   },
+   {
+    "name": "Johari Bazaar",
+    "category": "craft",
+    "strong": false,
+    "best": "evening",
+    "summary": "Old-city street for jewellery, sarees and sweets.",
+    "lat": 26.9159,
+    "lon": 75.8247,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 5.5,
+     "office": 5.4,
+     "jaigarh": 7.9
+    }
+   },
+   {
+    "name": "Bapu Bazaar",
+    "category": "craft",
+    "strong": false,
+    "best": "evening",
+    "summary": "Block-print textiles, mojari shoes and small crafts.",
+    "lat": 26.9168,
+    "lon": 75.8213,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 5.6,
+     "office": 5.4,
+     "jaigarh": 7.9
+    }
+   },
+   {
+    "name": "Masala Chowk",
+    "category": "food",
+    "strong": true,
+    "best": "evening",
+    "summary": "Jaipur's famous street-food stalls in one open court.",
+    "lat": 26.9103,
+    "lon": 75.8206,
+    "source": "OpenStreetMap",
+    "km": {
+     "campus": 4.9,
+     "office": 4.7,
+     "jaigarh": 8.6
+    }
+   },
+   {
+    "name": "Raj Mandir Cinema",
+    "category": "sight",
+    "strong": false,
+    "best": "evening",
+    "summary": "A 1976 picture palace that is a sight in itself.",
+    "lat": 26.9155,
+    "lon": 75.8102,
+    "source": "Wikipedia",
+    "km": {
+     "campus": 5.5,
+     "office": 5.3,
+     "jaigarh": 8.5
+    },
+    "photo_credit": "Chainwit., CC BY-SA 4.0, Wikimedia Commons"
+   }
+  ],
+  "chittorgarh": [
+   {
+    "name": "Vijaya Stambha",
+    "category": "sight",
+    "strong": true,
+    "best": "morning",
+    "summary": "Nine-storey Tower of Victory, built by Rana Kumbha in 1448.",
+    "lat": 24.8878,
+    "lon": 74.6451,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 0.2
+    },
+    "photo": "img/vijaya_stambha.jpg",
+    "photo_credit": "Schwiki, CC BY-SA 3.0, Wikimedia Commons"
+   },
+   {
+    "name": "Rana Kumbha's Palace",
+    "category": "sight",
+    "strong": true,
+    "best": "morning",
+    "summary": "The great ruined palace near the fort's main gate.",
+    "lat": 24.8918,
+    "lon": 74.6436,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 0.2
+    }
+   },
+   {
+    "name": "Padmini's Palace",
+    "category": "sight",
+    "strong": true,
+    "best": "evening",
+    "summary": "Pavilion in a lotus pool, tied to the story of Rani Padmini.",
+    "lat": 24.8792,
+    "lon": 74.6454,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 1.2
+    }
+   },
+   {
+    "name": "Kirti Stambha",
+    "category": "sight",
+    "strong": true,
+    "best": "day",
+    "summary": "Older carved Jain tower on the fort's east side.",
+    "lat": 24.8922,
+    "lon": 74.65,
+    "source": "Wikipedia",
+    "km": {
+     "chittorgarh": 0.6
+    },
+    "photo": "img/kirti_stambha.jpg",
+    "photo_credit": "Jon Connell from Cambridge, UK, CC BY 2.0, Wikimedia Commons"
+   },
+   {
+    "name": "Fateh Prakash Palace Museum",
+    "category": "sight",
+    "strong": true,
+    "best": "day",
+    "summary": "Fort museum of sculpture, arms and paintings.",
+    "lat": 24.892,
+    "lon": 74.6469,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 0.3
+    }
+   },
+   {
+    "name": "Kalika Mata Temple",
+    "category": "sight",
+    "strong": false,
+    "best": "morning",
+    "summary": "Began as a Sun temple in the 8th century.",
+    "lat": 24.8812,
+    "lon": 74.6442,
+    "source": "Wikipedia",
+    "km": {
+     "chittorgarh": 1.0
+    },
+    "photo": "img/kalika_mata_temple.jpg",
+    "photo_credit": "ArnoldBetten, Public domain, Wikimedia Commons"
+   },
+   {
+    "name": "Ratan Singh's Palace",
+    "category": "sight",
+    "strong": false,
+    "best": "evening",
+    "summary": "Lakeside palace at the quiet north end of the fort.",
+    "lat": 24.8994,
+    "lon": 74.6443,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 1.0
+    }
+   },
+   {
+    "name": "Suraj Pol",
+    "category": "sight",
+    "strong": false,
+    "best": "morning",
+    "summary": "The Sun Gate, with a view over the plain.",
+    "lat": 24.8888,
+    "lon": 74.6505,
+    "source": "OpenStreetMap",
+    "km": {
+     "chittorgarh": 0.6
+    }
+   },
+   {
+    "name": "Nagari",
+    "category": "sight",
+    "strong": false,
+    "best": "day",
+    "summary": "Site of ancient Madhyamika, one of Rajasthan's oldest towns.",
+    "lat": 24.9757,
+    "lon": 74.6825,
+    "source": "Wikipedia",
+    "km": {
+     "chittorgarh": 10.3
+    },
+    "photo": "img/nagari.jpg",
+    "photo_credit": "Aabid parwej, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Bassi Wildlife Sanctuary",
+    "category": "nature",
+    "strong": false,
+    "best": "morning",
+    "summary": "Forest and lakes near the woodcraft village of Bassi.",
+    "lat": 25.025,
+    "lon": 74.8583,
+    "source": "Wikipedia",
+    "km": {
+     "chittorgarh": 26.3
+    },
+    "photo": "img/bassi_wildlife_sanctuary.jpg",
+    "photo_credit": "Wikiwizardinho, CC BY-SA 4.0, Wikimedia Commons"
+   },
+   {
+    "name": "Menal",
+    "category": "nature",
+    "strong": false,
+    "best": "day",
+    "summary": "Old temples beside a gorge and waterfall.",
+    "lat": 25.0944,
+    "lon": 75.1722,
+    "source": "Wikipedia",
+    "km": {
+     "chittorgarh": 57.8
+    },
+    "photo": "img/menal.jpg",
+    "photo_credit": "Shyamsunder joshi, CC BY-SA 4.0, Wikimedia Commons"
+   }
+  ]
+ }
+}

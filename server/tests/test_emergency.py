@@ -24,7 +24,7 @@ def test_emergency_stops_entry_and_lets_people_out(client):
     assert a["payload"]["message"] == "Fire drill: leave by the main door"
 
     # visitors' phones hear about it on the crowd feed; entry counts as on hold
-    vc = crowd.visitor_crowd(client.app.state.db, client.app.state.site, db.local_now())
+    vc = crowd.visitor_crowd(client.app.state.only.db, client.app.state.only.site, db.local_now())
     assert vc["emergency"]["message"] == "Fire drill: leave by the main door" and vc["entry_on_hold"] is True
     # gate phones hear about it on their heartbeat
     assert client.post("/api/scanners/SC1/heartbeat").json()["emergency"]["id"] == a["id"]
@@ -32,10 +32,10 @@ def test_emergency_stops_entry_and_lets_people_out(client):
     # a new arrival is turned away, and it isn't recorded as a bad ticket
     client.post("/api/visitors", json={"id": "v_em_late_01"})
     late = client.post("/api/tickets", json={"visitor_id": "v_em_late_01"}).json()
-    before = client.app.state.db.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
+    before = client.app.state.only.db.execute("SELECT COUNT(*) FROM scans").fetchone()[0]
     r = client.post("/api/scans", json={"scanner_id": "SC1", "direction": "entry", "qr": late["qr"]}).json()
     assert r["result"] == "rejected" and r["emergency"] and "Emergency" in r["message"]
-    assert client.app.state.db.execute("SELECT COUNT(*) FROM scans").fetchone()[0] == before
+    assert client.app.state.only.db.execute("SELECT COUNT(*) FROM scans").fetchone()[0] == before
     # people already inside can still leave
     exit_scanner = next(s["id"] for s in client.get("/api/site").json()["scanners"]
                         if s["gate_id"] == client.get("/api/site").json()["gates"][0]["id"])

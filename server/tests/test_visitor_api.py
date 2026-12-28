@@ -28,7 +28,7 @@ def test_location_pings_need_opt_in(client):
     assert client.post("/api/pings", json={"visitor_id": "v_unknown_00", "x": 0.5, "y": 0.5}).status_code == 404
     # switching sharing off also deletes where they have been
     client.patch(f"/api/visitors/{VID}", json={"location_opt_in": False})
-    conn = client.app.state.db
+    conn = client.app.state.only.db
     assert conn.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (VID,)).fetchone()[0] == 0
 
 
@@ -68,7 +68,7 @@ def test_delete_my_data(client):
     client.post("/api/visitors", json={"id": vid, "location_opt_in": True})
     t = client.post("/api/tickets", json={"visitor_id": vid}).json()
     client.post("/api/pings", json={"visitor_id": vid, "x": 0.6, "y": 0.55})
-    conn = client.app.state.db
+    conn = client.app.state.only.db
     before = conn.execute("SELECT COUNT(*) FROM deletion_log").fetchone()[0]
     assert client.delete(f"/api/visitors/{vid}").json() == {"deleted": True}
     assert conn.execute("SELECT COUNT(*) FROM visitors WHERE id = ?", (vid,)).fetchone()[0] == 0

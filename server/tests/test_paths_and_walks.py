@@ -64,7 +64,7 @@ def test_real_phone_starts_walking_after_entry_and_stops_after_exit(client, phon
     vid = "v_phone_walk_01"
     assert client.get(f"/api/visitors/{vid}/position").status_code == 404
     t = scan_in(client, vid)
-    sim = client.app.state.sim
+    sim = client.app.state.only.sim
     from datetime import datetime, timedelta
     now = datetime.fromisoformat("2026-11-22T10:00:00+05:30")
     for i in range(20):
@@ -72,7 +72,7 @@ def test_real_phone_starts_walking_after_entry_and_stops_after_exit(client, phon
     pos = client.get(f"/api/visitors/{vid}/position").json()
     assert pos["simulated"] is True and 0 <= pos["x"] <= 1
     assert client.get("/api/dashboard").json()["phones"][0]["id"] == vid[-4:]
-    pings = client.app.state.db.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0]
+    pings = client.app.state.only.db.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0]
     assert pings >= 3
     client.post("/api/scans", json={"scanner_id": "SC3", "direction": "exit", "qr": t["qr"]})
     assert client.get(f"/api/visitors/{vid}/position").status_code == 404
@@ -83,14 +83,14 @@ def test_phone_without_location_sharing_is_not_shown_or_tracked(client, phone_wa
     client.post("/api/demo/reset")
     vid = "v_phone_private1"
     scan_in(client, vid, opt_in=False)
-    sim = client.app.state.sim
+    sim = client.app.state.only.sim
     from datetime import datetime, timedelta
     now = datetime.fromisoformat("2026-11-22T10:00:00+05:30")
     for i in range(10):
         sim.tick_phones(now + timedelta(seconds=i))
     assert client.get(f"/api/visitors/{vid}/position").status_code == 200      # the visitor still sees themself
     assert client.get("/api/dashboard").json()["phones"] == []                  # the control room doesn't
-    assert client.app.state.db.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0] == 0
+    assert client.app.state.only.db.execute("SELECT COUNT(*) FROM pings WHERE visitor_id = ?", (vid,)).fetchone()[0] == 0
     client.post("/api/demo/reset")
 
 
@@ -99,4 +99,4 @@ def test_live_copy_does_not_invent_walks_for_real_phones(client):
     vid = "v_phone_nowalk_1"
     scan_in(client, vid)
     assert client.get(f"/api/visitors/{vid}/position").status_code == 404
-    assert vid not in client.app.state.sim.phones
+    assert vid not in client.app.state.only.sim.phones

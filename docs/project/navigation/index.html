@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indoor AR navigation: what works for us</title>
+<style>
+  :root { --ink: #14213d; --ink-2: #46546e; --ground: #eef1f6; --card: #fff; --line: #d9dfe9; --gold: #f0ab43; --blue: #1463d6; --green: #1c7a45; --red: #b3261e; --amber: #8a5600;
+    font: 400 17px/1.6 -apple-system, "Segoe UI", Roboto, "Noto Sans", system-ui, sans-serif; color: var(--ink); }
+  * { box-sizing: border-box; } body { margin: 0; background: var(--ground); }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 40px; line-height: 1.12; letter-spacing: -.02em; margin: 0 0 14px; text-wrap: balance; } h2 { font-size: 27px; line-height: 1.2; letter-spacing: -.01em; margin: 58px 0 10px; } h3 { font-size: 19px; margin: 26px 0 4px; }
+  p, ul, ol { max-width: 70ch; } p { margin: 0 0 14px; } li { margin-bottom: 7px; } a { color: var(--blue); }
+  .answer { background: var(--ink); color: #fff; border-radius: 26px; padding: 26px 28px; margin: 26px 0; } .answer p { font-size: 19px; margin: 0 0 10px; } .answer p:last-child { margin: 0; color: #d3dbea; font-size: 17px; }
+  .wrap { overflow-x: auto; background: var(--card); border-radius: 22px; margin: 18px 0; } table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.45; } th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); } tr:last-child td { border-bottom: 0; } th { font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+  .y { color: var(--green); font-weight: 650; } .n { color: var(--red); font-weight: 650; } .m { color: var(--amber); font-weight: 650; } tr.pick td { background: #fdf3e0; }
+  figure { margin: 22px 0; } figure svg { display: block; width: 100%; height: auto; border-radius: 22px; } figcaption { color: var(--ink-2); font-size: 15px; margin-top: 10px; max-width: 70ch; }
+  .key { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 15px; margin-top: 10px; } .key i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 7px; vertical-align: -2px; }
+  small { color: var(--ink-2); font-size: 15px; }
+  @media (max-width: 600px) { h1 { font-size: 31px; } main { padding-top: 30px; } .answer { padding: 20px; } }
+</style>
+</head>
+<body><main>
+<h1>Indoor AR navigation: what works for us</h1>
+<p>This compares the methods in Shivam Vaishnav's report on 14 videos against what our product has to do, using the real size of the Bhamashah Techno Hub (BTH) floor. That report makes no recommendation; this one does. Nothing here has been tried on a real phone yet.</p>
+
+<p><b>Decided on 26 December:</b> camera matching ("Look") first, without posters. The recommendation below was the more cautious route.</p>
+
+<div class="answer">
+  <p><b>For the BTH floor: the entrance scan, a few wall posters the camera reads by itself, and tracking between them.</b></p>
+  <p>The visitor raises the phone and follows the arrow. There is nothing to stop and scan. It needs no app, no internet and no paid service, and is meant to work on iPhone and Android. Camera matching without posters ("Look") is built next on the same floor, because forts may not allow posters on the walls.</p>
+</div>
+
+<h2>What our product needs</h2>
+<ol>
+  <li><b>In the browser, on iPhone and Android.</b> You decided on a web app only.</li>
+  <li><b>No stopping to scan at every corner.</b></li>
+  <li><b>Works on site without internet.</b></li>
+  <li><b>No supplier that can switch it off.</b> Four of the products in the videos no longer exist.</li>
+  <li><b>The same engine at every site,</b> with only the site's own map and settings different.</li>
+</ol>
+
+<h2>The methods against those needs</h2>
+<p>The first need removes most of them. A web page isn't allowed to use most of the phone's radios.</p>
+<div class="wrap"><table>
+<tr><th>Method</th><th>iPhone browser</th><th>Android browser</th><th>No stopping to scan</th><th>Without internet</th><th>Verdict for us</th></tr>
+<tr class="pick"><td><b>Wall posters read automatically</b><br><small>a hands-free version of videos 11 and 12</small></td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes, read in passing</td><td class="y">Yes</td><td><b>First, at BTH.</b> Gives position and direction. Works on plain white walls</td></tr>
+<tr class="pick"><td><b>Camera matching on our own server ("Look")</b><br><small>videos 1, 2, 6, 14</small></td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes, on site Wi-Fi</td><td><b>Second, then the forts.</b> Nothing on the walls, but more work and less certain</td></tr>
+<tr class="pick"><td><b>Tracking from a known start</b><br><small>videos 8, 10, 11, 12</small></td><td class="m">Turns and steps only</td><td class="y">Full, in Chrome on supported phones</td><td class="y">Yes</td><td class="y">Yes</td><td><b>Use between fixes.</b> Never alone, because errors grow with distance</td></tr>
+<tr><td>Ordinary QR codes and a flat map<br><small>video 3</small></td><td class="y">Yes</td><td class="y">Yes</td><td class="n">No</td><td class="y">Yes</td><td>Already in the app as place signs. Keep as a backup</td></tr>
+<tr><td>Vuforia Area Targets<br><small>videos 2, 6</small></td><td class="n">No, app only</td><td class="n">No, app only</td><td class="y">Yes</td><td class="m">Depends on product</td><td>Only if we build a native app</td></tr>
+<tr><td>Unity AR Foundation<br><small>videos 8, 12</small></td><td class="n">No, app only</td><td class="n">No, app only</td><td class="m">Rescan when lost</td><td class="y">Yes</td><td>Only with a native app. Its ideas carry over</td></tr>
+<tr><td>MultiSet</td><td class="n">No, app only</td><td class="y">Yes</td><td class="y">Yes</td><td class="m">Enterprise plan, price by quote</td><td>Leaves out iPhones. Useful for comparing accuracy in the 30-day trial</td></tr>
+<tr><td>Bluetooth beacons</td><td class="n">No</td><td class="n">Experimental only</td><td class="y">Yes</td><td class="y">Yes</td><td>Only with a native app</td></tr>
+<tr><td>UWB, Wi-Fi ranging</td><td class="n">No</td><td class="n">No</td><td class="y">Yes</td><td class="y">Yes</td><td>Only with a native app and new hardware</td></tr>
+<tr><td>GPS<br><small>video 9</small></td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td class="y">Yes</td><td>Outdoors at Campus Live and the forts. Too vague inside a 43 m floor</td></tr>
+</table></div>
+<p>Two places where we differ from the report. It says camera matching needs an AR-capable phone; if the matching runs on our own server, any phone with a camera can use it. It also treats codes as something people stop to scan, but a large poster can be read while they walk.</p>
+
+<h2>What the BTH floor tells us</h2>
+<figure>
+<svg viewBox="0 0 1840 1090" role="img" aria-label="BTH floor with a route from the entrance to the Green Section and eight poster positions">
+  <image href="../../app/web/shared/map/office_floor.jpg" width="1840" height="1090"/><rect width="1840" height="1090" fill="#0b1530" opacity=".45"/>
+  <polyline points="930,840 1270,690 1280,450 1530,430 1530,487 1570,730" fill="none" stroke="#fff" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/><polyline points="930,840 1270,690 1280,450 1530,430 1530,487 1570,730" fill="none" stroke="#1463d6" stroke-width="15" stroke-linejoin="round" stroke-linecap="round"/>
+  <g fill="#f0ab43" stroke="#14213d" stroke-width="4"><rect x="848" y="800" width="42" height="42" rx="8"/><rect x="424" y="650" width="42" height="42" rx="8"/><rect x="530" y="470" width="42" height="42" rx="8"/><rect x="654" y="470" width="42" height="42" rx="8"/><rect x="1129" y="470" width="42" height="42" rx="8"/><rect x="1509" y="515" width="42" height="42" rx="8" transform="translate(60 -30)"/><rect x="1430" y="240" width="42" height="42" rx="8"/><rect x="1300" y="640" width="42" height="42" rx="8"/></g>
+  <circle cx="930" cy="840" r="20" fill="#1463d6" stroke="#fff" stroke-width="8"/>
+  <g fill="#fff" font-size="40" font-weight="700" font-family="Segoe UI, sans-serif" text-anchor="middle" stroke="#0b1530" stroke-width="8" paint-order="stroke"><text x="930" y="925">Entrance</text><text x="1570" y="800">Green Section</text><text x="250" y="625">Tinkering Zone</text><text x="530" y="300">Pink Room</text><text x="770" y="345">Yellow Hall 1</text><text x="1060" y="345">Yellow Hall 2</text><text x="800" y="620">Main Hall</text></g>
+</svg>
+<div class="key"><span><i style="background:#1463d6"></i>Longest walk from the entrance: 27 m</span><span><i style="background:#f0ab43"></i>Suggested posters, one by each decision</span></div>
+<figcaption>Drawn over the photo of the building model that the app uses now. The app's "Office Floor" is taken to be this BTH floor, because the model carries the building's name and the GPS points land there.</figcaption>
+</figure>
+<ul>
+  <li><b>It is small.</b> The map is about 43 by 25 m. Rooms are 17 to 27 m from the entrance, and no walk between two rooms is longer than 40 m. Tracking has little distance in which to go wrong.</li>
+  <li><b>Direction matters more than position.</b> If the phone's direction is wrong by 10 degrees, the arrow is almost 5 m off at the end of the longest walk. The nearest two doors are only 3.4 m apart, so that would point at the wrong room. At 3 degrees it is 1.4 m off, which is fine. The entrance scan gives the position but not the direction; a poster gives both.</li>
+  <li><b>It is hard for camera matching.</b> The model shows pale walls and two halves that mirror each other. Plain and look-alike places are the known weak spots. Knowing the visitor came in at the entrance helps tell the halves apart.</li>
+  <li><b>Posters can be read from the middle of the hall.</b> A 25 cm mark covers about 35 pixels at 8 m in a normal phone video. That should be enough, but it is a calculation, to be checked on site.</li>
+</ul>
+
+<h2>How it will work for the visitor</h2>
+<ol>
+  <li>The pass is scanned at the entrance. The app now places the visitor there by itself; this was added today.</li>
+  <li>They pick a place and tap "Camera guide". The poster by the entrance is in view and sets the direction.</li>
+  <li>One arrow on the floor shows the next stretch, with the distance and the room name at the end.</li>
+  <li>As they pass a poster, the position corrects quietly. If they take a wrong turn, the route is worked out again.</li>
+  <li>If the app is unsure, the arrow goes away and the map with a photo of the next door shows instead. It must never point the wrong way with confidence.</li>
+</ol>
+
+<h3>What we take from the videos</h3>
+<div class="wrap"><table>
+<tr><th>Video</th><th>Idea we use</th></tr>
+<tr><td>1. A* navigation</td><td>Show only the next arrow, so none appear through walls. Tell people when they have been found, which that app didn't</td></tr>
+<tr><td>2 and 6. Hospital</td><td>Reroute automatically and show the distance left. People followed the line even into walls, so the path must run through the middle of doorways</td></tr>
+<tr><td>5. Location framework</td><td>Every method gives the same answer: position, direction, floor and how sure it is. Methods can then be swapped per site without a rewrite</td></tr>
+<tr><td>8 and 12. AR Foundation</td><td>Build invisible walls from the floor plan, so real walls hide the arrow. Measure first: wrong room sizes caused its drift</td></tr>
+<tr><td>11. Office tour</td><td>Start at a sign in reception and guide a guest to a room. This is the demo to give at BTH</td></tr>
+<tr><td>13. Floor plans</td><td>Route to doors, not room centres</td></tr>
+</table></div>
+<p>Not used: video 3 (stopping at codes), 4 (no route is calculated), 7 (student slides, covered better by 12), 9 (GPS indoors), and 10 and 14 (products that have ended).</p>
+
+<h2>iPhone and Android won't be equal</h2>
+<p>Chrome on supported Android phones follows every step, so the arrow can stay fixed to the floor. Safari on iPhone doesn't offer that. There, the app reads turning and steps, and the posters correct it. The arrow will point the right way but won't look as firmly attached to the ground. Matching Android fully would need a native app, which is where Unity would come in.</p>
+
+<h2>All sites use the same engine</h2>
+<div class="wrap"><table>
+<tr><th>Site</th><th>Position comes from</th><th>Only this site needs</th></tr>
+<tr class="pick"><td><b>BTH floor</b></td><td>Entrance scan, posters, tracking. Then "Look"</td><td>Measured floor plan, 8 posters, a filmed walk</td></tr>
+<tr><td>Campus Live</td><td>Gate scan, GPS outside, "Look" at entrances. Posters inside if wanted</td><td>New GPS points, a filmed walk</td></tr>
+<tr><td>Jaigarh, Chittorgarh</td><td>Gate scan, GPS in courtyards, "Look" indoors</td><td>Survey, filmed walks at different hours, permission before anything is fixed up</td></tr>
+<tr><td>Heritage Fort</td><td>Pretend positions, for showing the screens</td><td>Nothing: it is made up</td></tr>
+</table></div>
+<p>Dark rooms defeat every camera method. In those places the map, spoken directions and staff signs lead.</p>
+
+<h2>Order of work, and when to stop</h2>
+<ol>
+  <li><b>Engine and camera guide.</b> One common position format, poster reading, tracking, automatic steps, rerouting and invisible walls. Tested here with recorded and simulated walks.</li>
+  <li><b>BTH trial with posters.</b> 20 marked spots, one Android phone and one iPhone. Go on if 18 of 20 are within 1 m and 5 degrees. Then three people who don't know the floor each follow a route with no wrong turn.</li>
+  <li><b>"Look" on the same floor.</b> The posters tell us the true position, so its accuracy can be measured. Go on if 18 of 20 pass in under 2 seconds.</li>
+  <li><b>Campus Live, then a fort.</b></li>
+</ol>
+
+<h3>Risks</h3>
+<ul>
+  <li><b>Server power.</b> This laptop has no graphics card for matching. "Look" may be too slow on it, or serve only a few visitors at once. Posters are read on the phone, so they don't have this problem.</li>
+  <li><b>Licences.</b> The tools I'd use for "Look" allow commercial use: hloc and LightGlue (Apache 2.0), with DISK or ALIKED for picking out details. The common SuperPoint model is restricted and must be avoided. AlvaAR, which tracks in the browser, is GPL and would need a decision before use.</li>
+  <li><b>Privacy.</b> With "Look", camera pictures go to the site server. They have to be deleted at once and the privacy text changed first. Posters don't send any pictures.</li>
+  <li><b>Attention while walking.</b> The guide should buzz at turns and ask people to look up near steps.</li>
+</ul>
+
+<h2>What I need from you for BTH</h2>
+<ol>
+  <li>A floor plan with measurements, or a tape measure along the main hall and the door positions. The 43 m width isn't confirmed.</li>
+  <li>Whether about eight A3 posters can go up, even just for the demo.</li>
+  <li>A slow video walk of the floor with the lights as usual. This is for "Look".</li>
+  <li>The real names of the rooms, if they aren't Pink Room, Yellow Hall and so on.</li>
+</ol>
+
+<h2>Sources</h2>
+<p><small>"Indoor navigation technology report", Shivam Vaishnav, 26 December 2026. Checked for this comparison on the same day:
+<a href="https://bugs.webkit.org/show_bug.cgi?id=309550">WebKit on browser AR for iPhone</a>,
+<a href="https://caniuse.com/web-bluetooth">Web Bluetooth support</a>,
+<a href="https://caniuse.com/mdn-api_bluetoothlescan">beacon scanning support</a>,
+<a href="https://docs.multiset.ai/webxr-sdk/webxr-sdk.md">MultiSet web SDK</a> and <a href="https://www.multiset.ai/pricing1">pricing</a>,
+<a href="https://github.com/cvg/Hierarchical-Localization">hloc</a>,
+<a href="https://github.com/cvg/LightGlue">LightGlue</a>,
+<a href="https://github.com/Shiaoming/ALIKED">ALIKED</a>,
+<a href="https://github.com/conix-center/apriltag-js-standalone">AprilTag for browsers</a> (BSD, gives position and direction),
+<a href="https://github.com/alanross/AlvaAR">AlvaAR</a>,
+<a href="https://arxiv.org/pdf/2109.14757">tracking stability study</a>.
+The MultiSet and WebKit points come from search summaries, because the MultiSet page asked for a login. That web pages can't use UWB or Wi-Fi ranging is from general knowledge; the searches found no page that states it. Floor distances were calculated from the app's own BTH map.</small></p>
+</main></body></html>

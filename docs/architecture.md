@@ -1,6 +1,6 @@
 # Plinkmind Audience Flow: Design (Step 1, for review)
 
-*Plinkmind · 22 Nov 2026 · Matches the decisions in `../demo_plan_draft.md`*
+*Plinkmind · 22 Nov 2026 · The original demo design; for hardware see [HARDWARE.md](HARDWARE.md)*
 
 Please review this before Step 2 starts. Anything changed here is cheap to change now and expensive later.
 

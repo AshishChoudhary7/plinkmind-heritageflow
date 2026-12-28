@@ -1,10 +1,10 @@
-"""Crowd picture: zone estimates from anonymous location pings, crowd levels, alerts and staff actions."""
+"""Crowd picture: zone estimates from on-site sensors and anonymous location pings, crowd levels, alerts, actions."""
 import json
 import random
 import sqlite3
 from datetime import datetime, timedelta
 
-from . import scans
+from . import devices, scans
 
 PING_WINDOW_SECONDS = 120          # a visitor counts in the zone of their latest ping in this window
 PING_RETENTION_MINUTES = 30        # older location pings are deleted (privacy: keep the minimum)
@@ -78,7 +78,11 @@ def level(pct: float, amber_from: float, red_from: float) -> str:
 def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[dict]:
     """Visitors per zone = people whose latest location ping (last 2 minutes) is in that zone. Counted by location:
     a gate scan isn't needed (people slip past, or walk in without the phone being scanned), but anyone already
-    scanned OUT today no longer counts. Gate scans drive the entered / left / inside-now totals separately."""
+    scanned OUT today no longer counts. Gate scans drive the entered / left / inside-now totals separately.
+
+    Where sensors cover the zone (devices.py), their count is used, because most people don't share a location. The
+    higher of the two wins: a sensor that misses people must not make a zone look emptier than the phones in it.
+    For the same reason a zone is never below the total of its sub-zones."""
     cutoff = (now - timedelta(seconds=PING_WINDOW_SECONDS)).isoformat(timespec="seconds")
     counts = {r["zone_id"]: r["n"] for r in conn.execute("""
         SELECT zone_id, COUNT(*) n FROM (
@@ -88,17 +92,26 @@ def zone_estimates(conn: sqlite3.Connection, now: datetime, site: dict) -> list[
             GROUP BY p.visitor_id)
         GROUP BY zone_id""", (cutoff,))}
     lv = site["site"]["crowd_levels"]
+    sensed = devices.area_counts(conn, now)
+    parts: dict[str, list] = {}                    # zone -> its sub-zones, only when one of them has a sensor
+    if any(s["id"] in sensed for s in site.get("subzones") or []):
+        for s in subzone_estimates(site, heat_points(conn, now), sensed):
+            parts.setdefault(s["parent"], []).append(s)
     out = []
     for z in site["zones"]:
-        n = counts.get(z["id"], 0)
+        phones, sensor, inner = counts.get(z["id"], 0), sensed.get(z["id"]), parts.get(z["id"], [])
+        n = max(phones, sensor["count"] if sensor else 0, sum(s["count"] for s in inner))
         pct = round(100 * n / z["capacity"], 1)
         out.append({"id": z["id"], "name": z["name"], "capacity": z["capacity"], "count": n, "pct": pct,
-                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"])})
+                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"]), "phones": phones,
+                    "source": "sensors" if sensor or any(s["source"] == "sensors" for s in inner) else "phones",
+                    "degraded": bool(sensor and sensor["degraded"]) or any(s["degraded"] for s in inner)})
     return out
 
 
-def subzone_estimates(site: dict, heat: list[list]) -> list[dict]:
-    """People in each sub-zone (e.g. a building inside a zone), from the same latest positions as the map dots."""
+def subzone_estimates(site: dict, heat: list[list], sensed: dict | None = None) -> list[dict]:
+    """People in each sub-zone (e.g. a building inside a zone), from the same latest positions as the map dots, or
+    from its sensors (sensed = devices.area_counts()) if they count more."""
     subs = site.get("subzones") or []
     if not subs:
         return []
@@ -111,10 +124,13 @@ def subzone_estimates(site: dict, heat: list[list]) -> list[dict]:
                 break
     out = []
     for s in subs:
-        pct = round(100 * counts[s["id"]] / s["capacity"], 1)
+        sensor = (sensed or {}).get(s["id"])
+        n = max(counts[s["id"]], sensor["count"] if sensor else 0)
+        pct = round(100 * n / s["capacity"], 1)
         out.append({"id": s["id"], "parent": s["parent"], "name": s["name"], "capacity": s["capacity"],
-                    "count": counts[s["id"]], "pct": pct,
-                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"])})
+                    "count": n, "pct": pct,
+                    "level": level(pct, lv["amber_from_pct"], lv["red_from_pct"]),
+                    "source": "sensors" if sensor else "phones", "degraded": bool(sensor and sensor["degraded"])})
     return out
 
 
@@ -175,8 +191,8 @@ HYSTERESIS = 3     # % points a zone must drop below a line before its alert cle
 
 
 def update_alerts(conn, zones: list[dict], scanners: list[dict], at: str,
-                  amber_from: float = 60, red_from: float = 80) -> list[dict]:
-    """Open an alert when a zone turns amber/red or a scanner goes offline; resolve it when it clears."""
+                  amber_from: float = 60, red_from: float = 80, device_list: list[dict] = ()) -> list[dict]:
+    """Open an alert when a zone turns amber/red or a scanner or device goes offline; resolve it when it clears."""
     new = []
     for z in zones:
         cur = _open_alert(conn, "zone_", z["id"])
@@ -204,6 +220,19 @@ def update_alerts(conn, zones: list[dict], scanners: list[dict], at: str,
             new.append({"id": c.lastrowid, "kind": "gate_offline", "message": msg, "ref": s["id"], "created_at": at})
         elif s["status"] != "offline" and cur:
             conn.execute("UPDATE alerts SET resolved_at = ? WHERE id = ?", (at, cur["id"]))
+    offline = {d["id"]: d for d in device_list if d["status"] == "offline"}
+    open_now = {r["ref"]: r["id"] for r in conn.execute(
+        "SELECT id, ref FROM alerts WHERE kind = 'device_offline' AND resolved_at IS NULL")}
+    for did, d in offline.items():
+        if did not in open_now:
+            msg = f"Device {d['label']} has stopped reporting" + (
+                "" if d["kind"] == "gate" else ": counts for its area may be out of date")
+            c = conn.execute("INSERT INTO alerts (kind, message, created_at, ref) VALUES ('device_offline',?,?,?)",
+                             (msg, at, did))
+            new.append({"id": c.lastrowid, "kind": "device_offline", "message": msg, "ref": did, "created_at": at})
+    for ref, alert_id in open_now.items():             # back again, or switched off by staff
+        if ref not in offline:
+            conn.execute("UPDATE alerts SET resolved_at = ? WHERE id = ?", (at, alert_id))
     return new
 
 
@@ -236,7 +265,8 @@ def one_ways(site: dict, actions: list[dict]) -> list[dict]:
 def visitor_crowd(conn, site: dict, now: datetime) -> dict:
     """Crowd info for the visitor app: levels and advice only. No counts of people, no positions."""
     zones = zone_estimates(conn, now, site)
-    subs = subzone_estimates(site, heat_points(conn, now)) if site.get("subzones") else []
+    subs = (subzone_estimates(site, heat_points(conn, now), devices.area_counts(conn, now))
+            if site.get("subzones") else [])
     actions = active_actions(conn)
     rec = next((a["payload"].get("zone") for a in actions if a["kind"] == "recommend_zone"), None)
     names = {z["id"]: z["name"] for z in site["zones"]}
@@ -276,21 +306,24 @@ def dashboard(conn, site: dict, now: datetime, sim_status: dict | None = None, u
     at = now.isoformat(timespec="seconds")
     zones = zone_estimates(conn, now, site)
     scanner_list = scans.scanner_status(conn, now, today)
+    device_list = devices.status(conn, now)
     new_alerts = []
     if update:
         lv = site["site"]["crowd_levels"]
         with conn:
-            new_alerts = update_alerts(conn, zones, scanner_list, at, lv["amber_from_pct"], lv["red_from_pct"])
+            new_alerts = update_alerts(conn, zones, scanner_list, at, lv["amber_from_pct"], lv["red_from_pct"],
+                                       device_list)
     heat = heat_points(conn, now)
     return {
         "time": at,
         "occupancy": scans.occupancy(conn, today),
         "gate_counting": site["site"].get("gate_counting", True),
-        "tracked_now": sum(z["count"] for z in zones),     # people located in a zone right now
+        "tracked_now": sum(z["count"] for z in zones),     # people counted in a zone right now
         "zones": zones,
-        "subzones": subzone_estimates(site, heat),
+        "subzones": subzone_estimates(site, heat, devices.area_counts(conn, now)),
         "site_capacity": site["site"]["site_capacity"],
         "scanners": scanner_list,
+        "devices": device_list,
         "alerts": alert_list(conn),
         "new_alerts": new_alerts,
         "recent_scans": scans.recent_scans(conn),

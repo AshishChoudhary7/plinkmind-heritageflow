@@ -23,7 +23,7 @@ def now() -> str:
 
 
 OPERATIONAL_TABLES = ("pings", "scans", "tickets", "visitors", "alerts", "staff_actions", "deletion_log",
-                      "zone_history")
+                      "zone_history", "device_readings", "area_flow")
 
 
 def connect(path: str | None = None) -> sqlite3.Connection:
@@ -42,6 +42,8 @@ def init_schema(conn: sqlite3.Connection) -> None:
     for col in ("ref", "resolved_at"):
         if col not in cols:
             conn.execute(f"ALTER TABLE alerts ADD COLUMN {col} TEXT")
+    if "code" not in {r["name"] for r in conn.execute("PRAGMA table_info(tickets)")}:
+        conn.execute("ALTER TABLE tickets ADD COLUMN code TEXT")
     # staff actions gained the "emergency" kind: rebuild the table (keeping its rows) if it still has the old rule
     sql = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'staff_actions'").fetchone()[0]
     if "'emergency'" not in sql:
@@ -79,6 +81,7 @@ def reset_operational(conn: sqlite3.Connection) -> None:
         for table in OPERATIONAL_TABLES:
             conn.execute(f"DELETE FROM {table}")
         conn.execute("UPDATE scanners SET last_seen_at = NULL")
+        conn.execute("UPDATE devices SET last_count = NULL, last_count_at = NULL")     # devices stay registered
         conn.execute("INSERT INTO audit_log (at, actor, action) VALUES (?, 'demo', 'reset')", (now(),))
 
 

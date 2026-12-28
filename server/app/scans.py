@@ -7,6 +7,7 @@ from . import tickets as tk
 
 SCANNER_ONLINE_SECONDS = 20
 TICKET_NUMBER = re.compile(r"^T[0-9A-F]{10}$")
+GATE_CODE = re.compile(r"^(\d{4}|\d{6})$")
 
 MESSAGES = {
     tk.INVALID_QR: "Invalid QR: this is not a Heritage Fort ticket",
@@ -43,6 +44,9 @@ def process_scan(conn: sqlite3.Connection, public_key, site_id: str, scanner_id:
     typed = (qr or "").strip().upper()
     if TICKET_NUMBER.match(typed):                 # staff typed the short ticket number printed under the QR
         row = conn.execute("SELECT qr_payload FROM tickets WHERE id = ?", (typed,)).fetchone()
+        qr = row["qr_payload"] if row else typed
+    elif GATE_CODE.match(typed):                   # or the 4-digit gate code, which only works on its own day
+        row = conn.execute("SELECT qr_payload FROM tickets WHERE code = ? AND visit_date = ?", (typed, scanned_at[:10])).fetchone()
         qr = row["qr_payload"] if row else typed
     data, reason = tk.read_qr(qr, public_key, site_id)
     ticket_id = data["t"] if data else None

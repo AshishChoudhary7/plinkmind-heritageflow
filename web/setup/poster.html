@@ -110,22 +110,22 @@
 
 <script>
   const $ = (id) => document.getElementById(id);
-  const q = (path) => `/api/link-qr.svg?path=${encodeURIComponent(path)}&v=3`;
+  const q = (path) => `../api/link-qr.svg?path=${encodeURIComponent(path)}&v=3`;
   $("qrVisitor").src = q("/visitor/#/ticket");
   $("qrScanner").src = q("/scanner/");
   $("qrManager").src = q("/manager/");
-  fetch("/api/site").then((r) => r.json()).then((s) => {
+  fetch("../api/site").then((r) => r.json()).then((s) => {
     $("siteName").textContent = $("siteName2").textContent = s.site.name;
     document.title = `${s.site.name} - posters`;
   });
-  fetch("/api/sites").then((r) => r.json()).then((d) => {
+  fetch("../api/sites").then((r) => r.json()).then((d) => {
     const me = d.sites.find((x) => x.id === d.current);
     if (me?.tagline) $("siteWhere").textContent = me.tagline;
-    const base = me?.url || location.origin;
+    const base = location.origin + (me?.path || "");
     $("urlVisitor").textContent = base.replace(/^https?:\/\//, "") + "/visitor/";
     $("urlScanner").textContent = base.replace(/^https?:\/\//, "") + "/scanner/";
     $("urlManager").textContent = base.replace(/^https?:\/\//, "") + "/manager/";
-    if (["localhost", "127.0.0.1"].includes(location.hostname) && !me?.url) {
+    if (["localhost", "127.0.0.1"].includes(location.hostname)) {
       $("hint").innerHTML += " <br>Opened as localhost: the codes use this laptop's Wi-Fi address so phones can open them.";
     }
   }).catch(() => {});

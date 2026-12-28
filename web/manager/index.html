@@ -18,8 +18,8 @@
   <div class="top-right">
     <span id="conn" class="pill pill-wait">Connecting&hellip;</span>
     <span id="clock" class="clock">--:--:--</span>
-    <a class="report-link" href="/manager/report.html" target="_blank" rel="noopener" title="Daily report and CSV export">📊 Report</a>
-    <button id="demoToggle" class="ghost" title="Presenter controls (D)" aria-label="Presenter controls">⚙</button>
+    <a class="report-link" href="report.html" target="_blank" rel="noopener" title="Daily report and CSV export">📊 Report</a>
+    <button id="demoToggle" class="ghost" title="Presenter controls (D)" aria-label="Presenter controls" hidden>⚙</button>
   </div>
 </header>
 
@@ -55,7 +55,8 @@
       </div>
       <div class="zones" id="zoneCards"></div>
     </div>
-    <p class="note">Zone counts are <b>estimates</b> from anonymous location pings of visitors who switched location on.</p>
+    <p class="note">Zone counts are <b>estimates</b>, from on-site sensors where a zone has them, otherwise from anonymous
+      location pings of visitors who switched location on. Dots are phones only.</p>
   </section>
 
   <aside class="side">
@@ -82,6 +83,10 @@
     <section class="card">
       <div class="card-head"><h2>Gates</h2></div>
       <ul id="gates" class="list"></ul>
+    </section>
+    <section class="card" id="devicesCard" hidden>
+      <div class="card-head"><h2>Sensors and devices</h2></div>
+      <ul id="devices" class="list"></ul>
     </section>
     <section class="card">
       <div class="card-head"><h2>Latest scans</h2></div>

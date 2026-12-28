@@ -119,6 +119,8 @@ let lang = "en";
 
 export function setLanguage(l) { lang = l === "hi" ? "hi" : "en"; document.documentElement.lang = lang; }
 export function language() { return lang; }
+// the Hindi for this text whatever language is showing ("" if there is none): search finds a place by either name
+export const hindi = (s) => dict[s] || "";
 export function addTranslations(t) { if (t) dict = { ...dict, ...t }; }
 
 const strip = (s) => s.replace(/^the /, "");
@@ -202,6 +204,76 @@ const PATTERNS = [
   [/^(.+):$/, (m) => (dict[m[1]] ? `${dict[m[1]]}:` : m[0])],
   [/^· (.+)$/, (m) => `· ${t(m[1])}`],
 ];
+
+addTranslations({
+  "Guide": "गाइड", "Search": "खोजें", "It's quieter there.": "वहाँ भीड़ कम है।", "It's quiet everywhere right now.": "अभी हर जगह शांति है।",
+  "Mark where I am": "मैं कहाँ हूँ, दिखाएँ", "Entrance and exit": "प्रवेश और निकास", "Exit only": "केवल निकास", "Entrance only": "केवल प्रवेश",
+  "Nothing here with that name.": "इस नाम की कोई जगह यहाँ नहीं है।", "Listen": "सुनें", "Stop": "रोकें", "You're here": "आप यहीं हैं", "My position": "मेरी जगह",
+  "is in place. This route follows it.": "लागू है। यह रास्ता उसी के अनुसार है।", "End directions": "रास्ता बंद करें", "Back": "पीछे",
+  "No sign-up. We never ask your name.": "कोई साइन-अप नहीं। हम कभी आपका नाम नहीं पूछते।", "Date": "तारीख़",
+  "Tap the code to make it bigger. If the scanner can't read it, staff can type the pass number.":
+    "कोड को बड़ा करने के लिए उस पर टैप करें। अगर स्कैनर इसे न पढ़ पाए, तो स्टाफ़ पास नंबर टाइप कर सकता है।",
+  "Show the code full screen": "कोड पूरी स्क्रीन पर दिखाएँ", "Near me": "मेरे पास", "Must visit": "ज़रूर देखें", "Directions": "रास्ता",
+  "Hours": "समय", "Price": "कीमत", "Address": "पता", "Updated": "अपडेट", "Shopping": "ख़रीदारी", "Stay": "ठहरना", "Transport": "परिवहन",
+  "Bring a fort into your room": "एक किला अपने कमरे में लाएँ", "Watch a ruin restore on camera": "कैमरे पर खंडहर को फिर से बनते देखें",
+  "See the fort as it once was": "किले को पहले जैसा देखें", "Point your phone at a marked ruin": "फ़ोन को निशान वाले खंडहर की ओर करें",
+  "Point your phone at a marked ruin and the app shows it fully restored, right where it stood.":
+    "फ़ोन को निशान वाले खंडहर की ओर करें और ऐप उसे उसी जगह पूरा बना हुआ दिखाएगा।",
+  "Show my position": "मेरी जगह दिखाएँ", "Zoom in": "बड़ा करें", "Zoom out": "छोटा करें", "Cancel": "रद्द करें",
+  "Tap where you are on the map.": "नक्शे पर वहाँ टैप करें जहाँ आप हैं।", "Show more or less": "ज़्यादा या कम दिखाएँ",
+  "Tap where you are on the map to see the way out.": "बाहर का रास्ता देखने के लिए नक्शे पर वहाँ टैप करें जहाँ आप हैं।",
+});
+
+PATTERNS.unshift(
+  [/^(\d+) min$/, (m) => `${m[1]} मिनट`],
+  [/^(\d+) m to (.+)$/, (m) => `${t(m[2])} तक ${m[1]} मी`],
+  [/^Back to directions to (.+)$/, (m) => `${t(m[1])} के रास्ते पर वापस`],
+  [/^This way goes through (.+), which is crowded\.$/, (m) => `यह रास्ता ${m[1].split(", ").map(t).join(", ")} से होकर जाता है, जहाँ भीड़ है।`],
+  [/^Around (.+): close by$/, (m) => `${t(m[1])} के आसपास: पास में`],
+);
+
+// the three stages of a visit, the city guide and the place picker
+addTranslations({
+  "Show": "दिखाएँ", "Get it": "लें", "One tap, no sign-up.": "एक टैप, कोई साइन-अप नहीं।", "Worth a visit nearby": "पास में देखने लायक",
+  "Where to buy it": "कहाँ से ख़रीदें", "More crafts": "और शिल्प", "See it in AR": "AR में देखें", "All": "सभी", "Kind of place": "जगह का प्रकार",
+  "Nearest:": "सबसे पास:", "Nearest to you": "आपके सबसे पास", "Then the nearest places come first.": "फिर सबसे पास की जगहें पहले दिखेंगी।",
+  "Way out": "बाहर का रास्ता", "Go next": "अब यहाँ जाएँ", "Not now": "अभी नहीं", "Also close by": "ये भी पास में हैं", "Hungry?": "भूख लगी है?",
+  "Coming back?": "फिर आ रहे हैं?", "Get a new pass": "नया पास लें", "Close to here": "इसके पास", "Not found": "नहीं मिला", "Exits": "निकास",
+  "Best in the morning": "सुबह सबसे अच्छा", "Best in the evening": "शाम को सबसे अच्छा", "Recent": "हाल की", "By area": "क्षेत्र के अनुसार",
+  "Nothing of this kind here.": "यहाँ इस तरह की कोई जगह नहीं है।", "Jawahar Kala Kendra": "जवाहर कला केंद्र", "Birla Mandir": "बिड़ला मंदिर", "Rajasthali": "राजस्थली",
+  "Photos: Wikimedia Commons contributors. Map data © OpenStreetMap contributors.": "फ़ोटो: विकिमीडिया कॉमन्स योगदानकर्ता। नक्शे का डेटा © OpenStreetMap योगदानकर्ता।",
+  "Inside the fort": "किले के अंदर", "Cloakroom": "सामान घर", "is in place. This route follows it.": "लागू है। यह रास्ता उसी के अनुसार है।",
+});
+addTranslations({
+  "Start": "शुरू करें", "Open AR viewer": "AR व्यूअर खोलें", "Rebuild the curved wall": "गोल दीवार फिर से बनाएँ", "Hold up your phone and watch it build itself in the real room.": "फ़ोन उठाएँ और इसे असली कमरे में बनते देखें।", "Best route": "सबसे अच्छा रास्ता", "Continue": "जारी रखें", "Choose a place instead": "अपनी पसंद की जगह चुनें", "Crowd overview": "भीड़ का हाल", "Tap to see every area": "हर क्षेत्र देखने के लिए टैप करें",
+  "Digital reconstruction": "डिजिटल पुनर्निर्माण", "See the path on camera": "कैमरे में रास्ता देखें", "Recommended way to explore": "घूमने का सुझाया गया तरीका", "Show the stop": "पड़ाव देखें", "Map of the route": "रास्ते का नक्शा", "Quick filters": "झटपट फ़िल्टर", "More": "और", "More AR": "और AR", "Rooms": "कमरे", "Hold up your phone. It rises from the floor in the real room.": "अपना फ़ोन उठाएँ। दीवार असली कमरे में फ़र्श से उठेगी।", "See how the ruins looked when they were new.": "देखें कि खंडहर नए होने पर कैसे दिखते थे।", "See it": "देखें", "See a ruined fort rebuilt": "खंडहर किले को फिर से बनते देखें",
+  "Broken walls rise again on your screen, right where they stood.": "टूटी दीवारें आपकी स्क्रीन पर, अपनी ही जगह पर फिर से खड़ी होती हैं।", "Try it where you are": "यहीं आज़माएँ", "Start Digital reconstruction": "AR पुनर्निर्माण शुरू करें",
+  "Stand a 3D fort on your floor or table and walk around it": "अपने फ़र्श या मेज़ पर 3D किला रखें और उसके चारों ओर घूमें", "Restore a ruin on camera": "कैमरे पर खंडहर को फिर से बनाएँ", "Watch a model ruin rebuild itself in your camera view": "अपने कैमरे में एक मॉडल खंडहर को फिर से बनते देखें",
+  "Next stop": "अगला पड़ाव", "Finish": "समाप्त", "Last stop": "आख़िरी पड़ाव", "You've seen the whole route.": "आपने पूरा रास्ता देख लिया।", "Places to visit": "घूमने की जगहें", "Show the way on camera": "कैमरे पर रास्ता दिखाएँ", "Search places or crafts": "जगह, शिल्प, खाना खोजें",
+  "Filter": "फ़िल्टर", "Craft": "शिल्प", "Crafts and shops": "शिल्प और दुकानें", "Nature": "प्रकृति", "Must visit only": "सिर्फ़ ज़रूर देखने लायक", "Sort by": "क्रम", "Nearest to this site": "इस जगह के सबसे पास", "Nearest to me": "मेरे सबसे पास", "Must visit first": "ज़रूर देखने लायक पहले",
+  "Clear all": "सब हटाएँ", "No places match": "कोई जगह नहीं मिली", "Nothing matches. Try fewer filters or another word.": "कुछ नहीं मिला। कम फ़िल्टर या कोई और शब्द आज़माएँ।", "1 place": "1 जगह", "Gate code": "गेट कोड",
+  "Tap the code to make it bigger. If the scanner can't read it, staff can type the gate code.": "कोड को बड़ा करने के लिए टैप करें। अगर स्कैनर इसे न पढ़ पाए, तो स्टाफ़ गेट कोड टाइप कर सकता है।",
+  "Your position isn't known, so this is measured from the site.": "आपकी जगह पता नहीं है, इसलिए दूरी इस स्थल से नापी गई है।",
+});
+const names = (s) => s.split(", ").map(t).join(", ");
+PATTERNS.unshift(
+  [/^Closed now\. Open (\S+) to (\S+)\.$/, (m) => `अभी बंद है। समय: ${m[1]} से ${m[2]}।`],
+  [/^Open (\S+) to (\S+)\. (.+)\.$/, (m) => `समय: ${m[1]} से ${m[2]}। ${t(m[3])}।`],
+  [/^Crowded in (.+)$/, (m) => `${names(m[1])} में भीड़`], [/^Busy in (.+)$/, (m) => `${names(m[1])} व्यस्त`],
+  [/^(.+) (?:is|are) crowded\. Try (.+) first\.$/, (m) => `${names(m[1])} में भीड़ है। पहले ${t(m[2])} जाएँ।`],
+  [/^(.+) (?:is|are) crowded\.$/, (m) => `${names(m[1])} में भीड़ है।`], [/^(.+) (?:is|are) busy\.$/, (m) => `${names(m[1])} व्यस्त है।`],
+  [/^Try (.+) first\.$/, (m) => `पहले ${t(m[1])} जाएँ।`],
+  [/^(.+) is quiet, (\d+) min away\.$/, (m) => `${t(m[1])} में शांति है, ${m[2]} मिनट दूर।`], [/^(.+) is quiet\.$/, (m) => `${t(m[1])} में शांति है।`],
+  [/^(\d+) m away$/, (m) => `${m[1]} मी दूर`], [/^([\d.]+) km away$/, (m) => `${m[1]} किमी दूर`],
+  [/^([\d.]+) (k?m) from (.+)$/, (m) => `${t(m[3])} से ${m[1]} ${m[2] === "km" ? "किमी" : "मी"}`],
+  [/^(\d+) min walk$/, (m) => `${m[1]} मिनट पैदल`], [/^Next: stop (\d+) of (\d+)$/, (m) => `अगला: पड़ाव ${m[1]} / ${m[2]}`], [/^See all (\d+) stops$/, (m) => `सभी ${m[1]} पड़ाव देखें`], [/^Recommended route, stop (\d+) of (\d+)$/, (m) => `सुझाया गया रास्ता, पड़ाव ${m[1]} / ${m[2]}`],
+  [/^Then: (.+)$/, (m) => `फिर: ${t(m[1])}`], [/^Explore (.+)$/, (m) => `${t(m[1])} घूमें`], [/^Show (\d+) places$/, (m) => `${m[1]} जगहें दिखाएँ`], [/^All crafts of (.+)$/, (m) => `${t(m[1])} के सभी शिल्प`],
+  [/^Tap to see (\d+) more places$/, (m) => `${m[1]} और जगहें देखने के लिए टैप करें`],
+  [/^All (\d+) places$/, (m) => `सभी ${m[1]} जगहें`], [/^Show all (\d+)$/, (m) => `सभी ${m[1]} दिखाएँ`], [/^(\d+) places$/, (m) => `${m[1]} जगहें`],
+  [/^Made in (.+)$/, (m) => `${t(m[1])} में बना`], [/^Take home (.+)$/, (m) => `${t(m[1])} साथ ले जाएँ`],
+  [/^After your visit: around (.+)$/, (m) => `यात्रा के बाद: ${t(m[1])} के आसपास`], [/^Around (.+)$/, (m) => `${t(m[1])} के आसपास`],
+  [/^Updated (\d\d:\d\d)$/, (m) => `अपडेट ${m[1]}`], [/^Go to (.+)$/, (m) => `${t(m[1])} जाएँ`], [/^Nearest first, from (.+)\.$/, (m) => `सबसे पास पहले, ${t(m[1])} से।`],
+);
 
 // translate every text in an element (and remember the English, so switching back works)
 export function translateTree(root) {

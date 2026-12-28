@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--http", action="store_true", help="plain http (no certificate)")
     ap.add_argument("--lan", action="store_true", help="with --http: let phones on the Wi-Fi connect")
     ap.add_argument("--sim", action="store_true", help="start the crowd simulator immediately")
+    ap.add_argument("--demo", action="store_true", help="offer the demo controls (simulator, reset) in the control room")
     ap.add_argument("--port", type=int)
     ap.add_argument("--db", help="database file (default data/heritageflow.db); use another to run a second copy")
     ap.add_argument("--site", help="site file in data/ (default demo_fort.json)")
@@ -39,6 +40,8 @@ def main():
         os.environ["HF_SITE_FILE"] = str(ROOT / "data" / args.site) if not os.path.isabs(args.site) else args.site
     if args.db:
         os.environ["HF_DB"] = str(ROOT / "data" / args.db) if not os.path.isabs(args.db) else args.db
+    if args.demo:
+        os.environ["HF_DEMO"] = "1"
     if args.sim:
         os.environ["HF_SIM_AUTOSTART"] = "1"
     from app import config  # noqa: E402  (after env is set)

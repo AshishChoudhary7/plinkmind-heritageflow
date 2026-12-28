@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Digital reconstruction · Audience Flow</title>
+<script type="importmap">{"imports": {"three": "/static/shared/vendor/three.module.js"}}</script>
+<style>
+  :root { --ink: #14213d; --ink-2: #46546e; --gold: #f0ab43; --low: max(14px, env(safe-area-inset-bottom)); font: 400 16px/1.45 -apple-system, Roboto, "Noto Sans", "Segoe UI", system-ui, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; } html, body { margin: 0; height: 100%; background: #0b1428; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #cam, #view { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; } #ui { position: fixed; inset: 0; pointer-events: none; } #ui > * { pointer-events: auto; } button { font: inherit; color: inherit; border: 0; cursor: pointer; } :focus-visible { outline: 3px solid #1463d6; outline-offset: 2px; }
+  #sheet { position: absolute; left: 12px; right: 12px; bottom: var(--low); max-width: 520px; margin: 0 auto; padding: 18px; display: grid; gap: 12px; background: #fff; border-radius: 24px; box-shadow: 0 10px 30px rgb(10 20 45 / .3); } h1 { margin: 0; font-size: 22px; line-height: 1.2; } p { margin: 0; color: var(--ink-2); }
+  #hint { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); max-width: calc(100% - 28px); padding: 12px 20px; border-radius: 24px; background: #fff; font-weight: 650; text-align: center; box-shadow: 0 6px 20px rgb(10 20 45 / .3); }
+  .gold { min-height: 54px; border-radius: 27px; background: var(--gold); font-weight: 650; font-size: 17px; } .plain { min-height: 44px; background: none; color: #1463d6; font-weight: 600; } progress { width: 100%; height: 10px; accent-color: #1463d6; } .pair { display: grid; grid-template-columns: 1fr auto; gap: 10px; }
+</style>
+</head>
+<body>
+<video id="cam" autoplay muted playsinline hidden></video><canvas id="view"></canvas>
+<div id="ui"><div id="hint" role="status" hidden></div><section id="sheet" aria-live="polite"><h1>Getting ready</h1><p>This takes a moment.</p></section></div>
+<script type="module" src="rebuild.js"></script>
+</body>
+</html>

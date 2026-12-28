@@ -35,9 +35,8 @@
     <div><b id="nBad">0</b><span>rejected</span></div>
     <div><b id="nQueue">0</b><span>waiting to upload</span></div>
   </div>
-  <details class="manual"><summary>Type the ticket number (e.g. T1A2B3C4D5E)</summary>
-    <textarea id="manualCode" rows="3" placeholder="Ticket number, or a pasted ticket code"></textarea>
-    <button id="btnManual" class="go">Check ticket</button></details>
+  <form class="manual" id="manual" autocomplete="off"><label for="manualCode">Type the 4-digit code on the pass</label>
+    <div class="typed"><input id="manualCode" inputmode="numeric" enterkeyhint="go" placeholder="0000"><button id="btnManual" class="go">Check</button></div></form>
 </section>
 
 <div id="result" class="result" hidden><div class="big" id="resBig"></div><div id="resMsg"></div><div id="resTag" class="tag"></div></div>

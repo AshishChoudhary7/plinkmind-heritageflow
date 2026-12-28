@@ -21,4 +21,4 @@ def test_web_apps_are_served(client):
 
 def test_root_is_the_site_picker(client):
     r = client.get("/")
-    assert r.status_code == 200 and "Choose a site" in r.text
+    assert r.status_code == 200 and "<h2>Sites</h2>" in r.text

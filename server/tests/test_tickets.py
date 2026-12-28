@@ -201,3 +201,42 @@ def test_api_visitor_ticket_scan_flow(client):
     assert client.get("/api/public-key").json()["alg"] == "Ed25519"
     assert client.post("/api/scans", json={"scanner_id": "SC3", "direction": "entry", "qr": t["qr"]}).status_code == 400
     assert client.post("/api/tickets", json={"visitor_id": "nobody_00000"}).status_code == 404
+
+
+def test_ticket_says_which_gate_it_came_in_by(client):
+    """The visitor app starts its directions from that gate, without asking."""
+    client.post("/api/demo/reset")
+    client.post("/api/visitors", json={"id": "v_gate_test_001"})
+    t = client.post("/api/tickets", json={"visitor_id": "v_gate_test_001"}).json()
+    assert client.get(f"/api/tickets/{t['id']}").json()["entry_gate"] is None
+    client.post("/api/scans", json={"scanner_id": "SC1", "direction": "entry", "qr": t["qr"]})
+    client.post("/api/scans", json={"scanner_id": "SC1", "direction": "entry", "qr": t["qr"]})       # refused: already inside
+    assert client.get(f"/api/tickets/{t['id']}").json()["entry_gate"] == "G1"
+    client.post("/api/demo/reset")
+
+
+def test_four_digit_gate_code(client):
+    client.post("/api/demo/reset")
+    codes = set()
+    for i in range(30):
+        client.post("/api/visitors", json={"id": f"v_code_test_{i:03d}"})
+        t = client.post("/api/tickets", json={"visitor_id": f"v_code_test_{i:03d}"}).json()
+        assert len(t["code"]) == 4 and t["code"].isdigit()
+        codes.add(t["code"])
+    assert len(codes) == 30, "every pass of the day has its own code"
+    scan = lambda d, qr: client.post("/api/scans", json={"scanner_id": "SC1", "direction": d, "qr": qr}).json()
+    a = scan("entry", t["code"])
+    assert a["result"] == "accepted" and a["ticket_id"] == t["id"]
+    assert scan("entry", t["code"])["reason"] == tk.ALREADY_USED
+    assert scan("exit", f" {t['code']} ")["result"] == "accepted"
+    unused = next(str(n) for n in range(1000, 9999) if str(n) not in codes)
+    assert scan("entry", unused)["result"] == "rejected"
+    client.post("/api/demo/reset")
+
+
+def test_gate_code_only_works_on_its_day_and_old_passes_get_one(env):
+    conn, signer = env
+    t = issue(conn, signer)
+    conn.execute("UPDATE tickets SET visit_date = '2020-01-01' WHERE id = ?", (t["id"],))
+    assert do_scan(conn, signer, t["code"])["reason"] == tk.INVALID_QR
+    assert tk.issue_ticket(conn, signer, "demofort", None, TODAY, f"{TODAY}T10:00:00+05:30", source="sim")["code"] is None

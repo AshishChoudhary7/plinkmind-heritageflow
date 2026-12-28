@@ -1,5 +1,5 @@
 :root { --bg: #0d1628; --panel: #14213d; --line: #2a3d66; --text: #e9eef7; --muted: #93a2bf;
-  --green: #3baa6a; --red: #d9534f; --amber: #e8a93a; --gold: #e0a458; --teal: #2ba8b5;
+  --green: #3baa6a; --red: #d9534f; --amber: #e8a93a; --gold: #f0ab43; --teal: #2ba8b5;
   font-family: "Segoe UI", Roboto, system-ui, sans-serif; color: var(--text); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -63,3 +63,9 @@ label.check input { width: 22px; height: 22px; }
 .dir-switch button.on { color: #fff; border-color: transparent; }
 .dir-switch #dirIn.on { background: var(--green); }
 .dir-switch #dirOut.on { background: var(--amber); color: #1b1300; }
+.manual { display: block; padding: 12px 14px 16px; } .manual label { display: block; margin-bottom: 8px; font-weight: 600; }
+.typed { display: flex; gap: 10px; } .typed input { flex: 1; min-width: 0; min-height: 60px; border-radius: 14px; border: 2px solid #3d4d6b; background: #fff; color: #0d1628; font: 700 30px/1 system-ui, sans-serif; letter-spacing: .22em; text-align: center; font-variant-numeric: tabular-nums; }
+.typed input:focus { outline: 3px solid #f0ab43; } .typed .go { width: auto; margin: 0; padding: 0 24px; }
+@media (pointer: fine) { .scan:not([hidden]) { display: flex; flex-direction: column; } .manual { order: -1; margin-bottom: 14px; } .camera { max-height: 44vh; } }      /* on a laptop the code is typed, so it comes first */
+
+button:not(.ghost):not(.go) { background-color: #17717b; } #btnSetup { min-height: 44px; }

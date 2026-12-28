@@ -133,6 +133,17 @@ def new_ticket_id() -> str:
     return "T" + secrets.token_hex(5).upper()
 
 
+def new_code(conn: sqlite3.Connection, visit_date: str) -> str:
+    """The number staff type when the QR can't be scanned: 4 digits, different for every pass of the day.
+    Easy to type, and so easy to guess: fine while testing, but tighten this before a real opening."""
+    used = {r["code"] for r in conn.execute("SELECT code FROM tickets WHERE visit_date = ? AND code IS NOT NULL", (visit_date,))}
+    digits = 4 if len(used) < 6000 else 6
+    while True:
+        code = str(secrets.randbelow(9 * 10 ** (digits - 1)) + 10 ** (digits - 1))
+        if code not in used:
+            return code
+
+
 def ensure_visitor(conn: sqlite3.Connection, visitor_id: str, created_at: str, source: str = "real",
                    location_opt_in: bool = False) -> None:
     if not VISITOR_ID.match(visitor_id or ""):
@@ -145,8 +156,9 @@ def issue_ticket(conn: sqlite3.Connection, signer: Signer, site_id: str, visitor
                  visit_date: str, issued_at: str, ticket_type: str = "standard", source: str = "real") -> dict:
     tid = new_ticket_id()
     qr = signer.make_compact_qr(tid, site_id, visit_date, ticket_type)
-    conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, ticket_type, qr_payload, status, source, issued_at)"
-                 " VALUES (?,?,?,?,?, 'valid', ?, ?)",
-                 (tid, visitor_id, visit_date, ticket_type, qr, source, issued_at))
+    code = new_code(conn, visit_date) if source == "real" else None          # simulated visitors never show theirs to anyone
+    conn.execute("INSERT INTO tickets (id, visitor_id, visit_date, ticket_type, qr_payload, status, source, issued_at, code)"
+                 " VALUES (?,?,?,?,?, 'valid', ?, ?, ?)",
+                 (tid, visitor_id, visit_date, ticket_type, qr, source, issued_at, code))
     return {"id": tid, "visitor_id": visitor_id, "visit_date": visit_date, "ticket_type": ticket_type,
-            "status": "valid", "qr": qr, "issued_at": issued_at}
+            "status": "valid", "qr": qr, "issued_at": issued_at, "code": code}

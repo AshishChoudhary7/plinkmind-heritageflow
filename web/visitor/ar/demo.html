@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#14213d">
 <title>AR demo · Audience Flow</title>
 <style>
-  :root { --navy: #14213d; --gold: #e0a458; --teal: #2ba8b5; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
+  :root { --navy: #14213d; --gold: #f0ab43; --teal: #2ba8b5; font-family: "Segoe UI", Roboto, system-ui, sans-serif; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html, body { margin: 0; height: 100%; background: #000; color: #fff; overflow: hidden; touch-action: none; }
@@ -53,6 +53,17 @@
   .msg { position: fixed; left: 12px; right: 12px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 66px); z-index: 4;
     text-align: center; font-size: 13px; color: #e9eef7; }
   .msg span { background: #000a; padding: 6px 12px; border-radius: 99px; }
+
+  /* the look of the other camera pages */
+  .top { background: linear-gradient(#0b1428b0, #0b142800); padding-left: 12px; } .bar { gap: 12px; }
+  .bar button { width: 46px; height: 46px; flex: none; padding: 0; border-radius: 50%; background: #fff; color: #14213d; font-size: 26px; line-height: 1; box-shadow: 0 4px 16px #0a142d4d; }
+  .bar b { font-size: 17px; } .bar small { font-size: 13px; } .badge { font-size: 13px; }
+  .panel { left: 12px; right: 12px; padding: 14px; gap: 10px; background: #fff; color: #14213d; border-radius: 24px; box-shadow: 0 10px 30px #0a142d4d; }
+  .panel button, .xrbar button, .start button { min-height: 54px !important; padding: 0 18px !important; border-radius: 27px !important; font-weight: 650 !important; font-size: 16px; }
+  .panel .ghost, #xrUi .ghost { background: #e6ebf4; color: #14213d; } .gold { color: #14213d; } .credit { color: #46546e; font-size: 12px; }
+  .start { align-items: end; padding: 12px; background: #0b142899; } .start > div { width: 100%; max-width: 520px; padding: 18px; border-radius: 24px; background: #fff; color: #14213d; } .start p { margin: 0 0 14px; font-size: 17px; } .start button { width: 100%; background: var(--gold); }
+  .start > div { text-align: left; } .panel { flex-wrap: wrap; } .panel button { min-width: 0; white-space: nowrap; flex: 1 1 auto; }
+  .msg { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 94px); } .msg span, .help span { border-radius: 20px; display: inline-block; }
 </style>
 </head>
 <body>
@@ -79,8 +90,8 @@
 
 <div class="msg" id="msg" hidden><span id="msgText"></span></div>
 <div class="panel">
-  <button class="ghost" id="recentre" data-t>⟳ Re-centre</button>
-  <button class="gold" id="restore" data-t>▶ Restore</button>
+  <button class="ghost" id="recentre" data-t>Re-centre</button>
+  <button class="gold" id="restore" data-t>Restore</button>
 </div>
 
 <script>
@@ -98,8 +109,8 @@ const HI = {
   "AR demo: ruin restoration": "AR डेमो: खंडहर का पुनर्निर्माण", "Face the marker to see the fort rebuilt": "किले को फिर से बनते देखने के लिए निशान की ओर मुड़ें",
   "Starting camera…": "कैमरा शुरू हो रहा है…", "Live camera": "लाइव कैमरा", "No camera": "कैमरा नहीं",
   "Ruin: Amer hills fort": "खंडहर: आमेर की पहाड़ियों का किला", "16th century · AR demo": "16वीं सदी · AR डेमो",
-  "‹ Turn left": "‹ बाएँ मुड़ें", "Turn right ›": "दाएँ मुड़ें ›", "⟳ Re-centre": "⟳ बीच में लाएँ", "▶ Restore": "▶ पुनर्निर्माण",
-  "↺ Replay": "↺ फिर से देखें", "Marker placed where you're facing.": "निशान वहीं रखा गया जहाँ आप देख रहे हैं।",
+  "‹ Turn left": "‹ बाएँ मुड़ें", "Turn right ›": "दाएँ मुड़ें ›", "Re-centre": "बीच में लाएँ", "Restore": "पुनर्निर्माण",
+  "Replay": "फिर से देखें", "Marker placed where you're facing.": "निशान वहीं रखा गया जहाँ आप देख रहे हैं।",
   "Allow camera access to see the live view.": "लाइव दृश्य के लिए कैमरे की अनुमति दें।",
   "No motion sensor found: drag left or right to look around.": "मोशन सेंसर नहीं मिला: देखने के लिए बाएँ या दाएँ खींचें।",
   "Hold steady…": "स्थिर रखें…",
@@ -107,7 +118,7 @@ const HI = {
 let hi = false;
 const qLang = new URLSearchParams(location.search).get("lang");       // passed by the app (other origin)
 if (qLang) hi = qLang === "hi";
-else try { hi = JSON.parse(localStorage.getItem("hf.lang") || '"en"') === "hi"; } catch { /* English */ }
+else try { hi = JSON.parse(localStorage.getItem("hf." + location.pathname.split("/visitor/")[0].replace(/^\/(.+)$/, "$1.") + "lang") || '"en"') === "hi"; } catch { /* English */ }
 const T = (s) => (hi && HI[s]) || s;
 if (hi) { document.documentElement.lang = "hi"; document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = T(el.textContent.trim()); }); }
 
@@ -159,13 +170,13 @@ function restore() {
   const v = $("clip");
   v.currentTime = 0;
   v.play().catch(() => {});
-  $("restore").textContent = T("↺ Replay");
+  $("restore").textContent = T("Replay");
   if (navigator.vibrate) navigator.vibrate(60);
 }
 $("clip").addEventListener("ended", () => { /* keep the last frame up: the restored fort */ });
 $("restore").onclick = () => { if (playing) { playing = false; restore(); } else restore(); };
 $("recentre").onclick = () => { if (heading != null) { base = heading; smooth = heading; } say(T("Marker placed where you're facing.")); };
-$("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "/visitor/#/home"; };
+$("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "../#/home"; };
 
 let msgTimer;
 function say(t) { $("msgText").textContent = t; $("msg").hidden = false; clearTimeout(msgTimer); msgTimer = setTimeout(() => { $("msg").hidden = true; }, 3500); }

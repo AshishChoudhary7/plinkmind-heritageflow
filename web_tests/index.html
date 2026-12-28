@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Visitor app tests</title>
+<body style="font:15px system-ui;padding:16px">
+<!-- Tests for the parts of the visitor app that run on the phone. In the app folder:
+       .venv\Scripts\python -m http.server 8199 --bind 127.0.0.1
+     then open http://127.0.0.1:8199/web_tests/ . Not served by the site server. -->
+<h1 id="sum">Running…</h1><ol id="out"></ol>
+<script type="importmap">{"imports": {"three": "../web/shared/vendor/three.module.js"}}</script>
+<script type="module">
+import { bearing, bestRoute, metres, nearestOnPath, places, planRoute } from "../web/visitor/route.js";
+import { morph } from "../web/visitor/morph.js";
+import { Path3D, along, planOf, pointAt, smooth } from "../web/visitor/ar/path3d.js";
+import { advice, search, strongest } from "../web/visitor/suggest.js";
+import { Slam } from "../web/visitor/ar/slam.js";
+
+const results = [];
+const test = (name, fn) => { try { fn(); results.push([true, name]); } catch (e) { results.push([false, `${name}: ${e.message}`]); } };
+const eq = (got, want, what = "") => { if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what} got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`); };
+const near = (got, want, tol, what = "") => { if (!(Math.abs(got - want) <= tol)) throw new Error(`${what} got ${got}, want ${want} ± ${tol}`); };
+
+// ---- a made-up site on a map twice as wide as it is tall: 100 m across, 50 m down
+const site = (nodes, edges, extra = {}) => ({
+  site: { map: { width: 2000, height: 1000, ...extra } }, zones: [], gates: [], places: [], monuments: [],
+  paths: { metres_per_map_width: 100, nodes: Object.fromEntries(Object.entries(nodes).map(([k, [x, y]]) => [k, { x, y, name: k }])), edges } });
+const go = (s, from, to, opt) => planRoute(s, from && { node: from, label: from }, { node: to, label: to }, opt);
+
+test("distances and directions allow for the map's shape", () => {
+  const s = site({ a: [0, 0], b: [0.5, 0], c: [0, 1], d: [0.5, 1] }, [["a", "b"]]);
+  near(metres(s, s.paths.nodes.a, s.paths.nodes.b), 50, 1e-9);
+  near(metres(s, s.paths.nodes.a, s.paths.nodes.c), 50, 1e-9);
+  near(bearing(s, s.paths.nodes.a, s.paths.nodes.d), 135, 1e-9, "50 m right and 50 m down");
+});
+test("a gentle bend on a wide map isn't called a turn, and a real one is", () => {
+  // the walk bends by 22 degrees on the ground; measured on the squashed map it would look like 39
+  const bend = site({ a: [0.1, 0.5], b: [0.4, 0.5], c: [0.7, 0.74] }, [["a", "b"], ["b", "c"]]);
+  eq(go(bend, "a", "c").steps.map((x) => x.kind), ["start", "arrive"]);
+  const right = site({ a: [0.1, 0.5], b: [0.4, 0.5], c: [0.4, 0.9] }, [["a", "b"], ["b", "c"]]);
+  const r = go(right, "a", "c");
+  eq(r.steps.map((x) => x.kind), ["start", "right", "arrive"]);
+  eq(r.steps.slice(0, 2).map((x) => Math.round(x.bearing)), [90, 180]);
+});
+test("compass words use the map's north", () => {
+  const nodes = { a: [0.5, 0.9], b: [0.5, 0.1] };
+  if (!go(site(nodes, [["a", "b"]]), "a", "b").steps[0].text.includes("head north ")) throw new Error("up should be north");
+  if (!go(site(nodes, [["a", "b"]], { north_deg: 90 }), "a", "b").steps[0].text.includes("head west ")) throw new Error("up should be west");
+});
+test("a route starts from where you stand on the walkway, not the nearest junction", () => {
+  const s = site({ a: [0, 0.5], b: [1, 0.5] }, [["a", "b"]]);
+  const r = go(s, null, "b", { fromPoint: { x: 0.4, y: 0.6 } });
+  eq(r.metres, 60);
+  near(nearestOnPath(s, 0.4, 0.6).away, 5, 1e-9);
+  eq(Object.keys(s.paths.nodes), ["a", "b"], "the site itself isn't changed");
+  eq(go(s, null, "a", { fromPoint: { x: 0.01, y: 0.5 } }).steps.length, 1, "standing on the junction");
+});
+test("one-way walkways are respected from the middle too", () => {
+  const s = site({ a: [0, 0.5], b: [1, 0.5], c: [0.5, 0.9] }, [["a", "b"], ["b", "c"], ["c", "a"]]);
+  const from = { x: 0.2, y: 0.5 }, oneWay = [{ from: "a", to: "b" }];
+  eq(go(s, null, "a", { fromPoint: from }).path.map((p) => p.id), ["@start", "a"]);
+  eq(go(s, null, "a", { fromPoint: from, oneWay }).path.map((p) => p.id), ["@start", "b", "c", "a"]);
+});
+for (const f of ["campus", "jaigarh", "chittorgarh", "office", "demo_fort"]) {
+  const s = await (await fetch(`../data/${f}.json`)).json();
+  test(`${f}: every place can be reached from every other`, () => {
+    const all = places(s);
+    for (const a of all) for (const b of all) {
+      const r = planRoute(s, a, b);
+      if (!r || !Number.isFinite(r.metres) || !r.steps.every((x) => x.text)) throw new Error(`${a.key} to ${b.key}`);
+    }
+  });
+}
+
+// ---- the best route
+for (const f of ["campus", "jaigarh", "chittorgarh", "office", "demo_fort"]) {
+  const s = await (await fetch(`../data/${f}.json`)).json();
+  test(`${f}: the best route visits every main place once and no swap makes it shorter`, () => {
+    const r = bestRoute(s), ids = r.stops.map((q) => q.m.node), gate = s.gates.find((g) => g.node).node;
+    eq(new Set(r.stops.map((q) => q.m.id)).size, Math.min(9, s.monuments.length));
+    const far = (a, b) => (a === b ? 0 : planRoute(s, { node: a, label: a }, { node: b, label: b }).metres);
+    const len = (o) => o.reduce((sum, n, i) => sum + far(i ? o[i - 1] : gate, n), 0);
+    near(r.metres, len(ids), 1e-6);
+    for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const o = [...ids]; [o[i], o[j]] = [o[j], o[i]]; if (len(o) < r.metres - 1e-6) throw new Error(`swapping ${i} and ${j}`); }
+  });
+}
+{
+  const s = await (await fetch("../data/jaigarh.json")).json(); s.site.best_route = ["M03", "M01", "nonsense"];
+  test("a route named in the site file is used as it is", () => eq(bestRoute(s).stops.map((q) => q.m.id), ["M03", "M01"]));
+}
+
+// ---- the digital reconstruction stays where it was put (ar/slam.js)
+{
+  const says = (yaw, x, z, y = 0) => ({ yaw, t: [x, y, z] }), stand = (s) => s.stands().at.map((v) => +v.toFixed(6));
+  const three = () => { const s = new Slam([10, 0, 4]); s.pose = { C: [0, 1.5, 0], R: [1, 0, 0, 0, 1, 0, 0, 0, 1] }; for (const d of [says(.01, .05, 0), says(-.01, -.04, .03, .1), says(0, .02, -.05)]) s.settle(d); return s; };
+  test("three looks that agree anchor the wall, on the floor, and later answers don't move it", () => {
+    const s = three(), at = stand(s); eq(s.anchored, true); near(at[1], 0, 1e-9, "height");
+    for (let i = 0; i < 40; i++) s.settle(says((i % 5 - 2) * .02, (i % 7 - 3) * .05, (i % 3 - 1) * .08, .1));
+    eq(stand(s), at);
+  });
+  test("but if the answers keep saying it stands somewhere else, it goes there", () => {
+    const s = three(); for (let i = 0; i < 7; i++) s.settle(says(0, 1.5, 0));
+    near(stand(s)[0], 8.5, .1);
+  });
+}
+
+// ---- the suggestion after a visit, advice inside, and search
+const spot = (id, km, best, more = {}) => ({ id, km, best, category: "sight", must_visit: true, image: "x", ...more });
+test("the strong suggestion is the nearest that suits the time of day", () => {
+  const list = [spot("near-morning", 1, "morning"), spot("evening", 3, "evening"), spot("far-evening", 9, "evening"), spot("shop", 0.1, "evening", { category: "shop" }), spot("minor", 0.2, "evening", { must_visit: false })];
+  eq([9, 17].map((h) => strongest(list, h).id), ["near-morning", "evening"]);
+  eq(strongest(list, 13).id, "near-morning", "nothing for the afternoon: the nearest");
+  eq(strongest(list, 17, ["evening"]).id, "near-morning", "put aside: the next one");
+  eq(strongest([spot("next-door", 0.5, "morning"), spot("across-town", 7, "day")], 13).id, "next-door", "the hour doesn't outweigh the distance");
+  eq(strongest(list, 17, list.map((l) => l.id)).id, "evening", "all seen: start again");
+  eq(strongest([], 17), null);
+});
+test("advice gives a reason only when it is true", () => {
+  const z = (a, b, c) => [["A", a], ["B", b], ["C", c]].map(([id, level]) => ({ id, name: id, level }));
+  eq(advice(z("green", "red", "green"), { zone: "A", busy: ["B"] }, null), { by: "staff", zone: "A", busy: ["B"] });
+  eq(advice(z("red", "red", "green"), { zone: "A", busy: ["A", "B"] }, null).busy, [], "not quieter there: no claim");
+  eq(advice(z("green", "green", "green"), { zone: "A", busy: [] }, "A"), null, "already there");
+  eq(advice(z("green", "amber", "green"), null, "B").busy, ["B"], "my own area is busy");
+  eq(advice(z("green", "amber", "green"), null, "A"), null, "busy elsewhere is no reason to move");
+  eq(advice(z("red", "red", "red"), null, "A"), null, "nowhere quiet to send them");
+});
+test("search finds places by kind, with typing mistakes and in Hindi", () => {
+  const items = [["Toilets - Sun Gate"], ["Mirror Pavilion", "शीश महल"], ["Bhamashah State Data Centre", "भामाशाह स्टेट डेटा सेंटर"], ["RIC lawn"], ["East Floor"]].map((names) => ({ names, id: names[0] }));
+  const first = (q) => search(items, q)[0]?.id;
+  eq(["washroom", "शौचालय", "miror", "pavillion", "शीश", "data center", "where is the lawn"].map(first),
+    ["Toilets - Sun Gate", "Toilets - Sun Gate", "Mirror Pavilion", "Mirror Pavilion", "Mirror Pavilion", "Bhamashah State Data Centre", "RIC lawn"]);
+  eq(search(items, "loo").map((i) => i.id), ["Toilets - Sun Gate", "East Floor"], "the real one before 'floor'");
+  eq([search(items, "zzz").length, search(items, "  ").length], [0, 0]);
+});
+for (const f of ["jaipur", "chittorgarh"]) {
+  const g = await (await fetch(`../data/explore_${f}.json`)).json(), hi = g.translations.hi;
+  test(`${f}: every attraction has a place, a time, Hindi, and a photo that exists`, () => {
+    const sights = g.listings.filter((l) => l.best);
+    if (sights.length < 10) throw new Error("too few");
+    for (const l of sights) {
+      if (!(l.lat > 20 && l.lon > 70 && hi[l.name] && ["morning", "day", "evening"].includes(l.best))) throw new Error(l.name);
+      if (l.image && !l.credit) throw new Error("no credit: " + l.name);
+    }
+    eq(new Set(g.listings.map((l) => l.id)).size, g.listings.length);
+  });
+  const missing = [];
+  for (const l of g.listings) if (l.image && !(await fetch(l.image.replace("/static/", "../web/"), { method: "HEAD" })).ok) missing.push(l.image);
+  test(`${f}: photos are on the server`, () => eq(missing, []));
+}
+
+// ---- the blue path of the camera guide
+{
+  const s = await (await fetch("../data/office.json")).json(), plan = planOf(s);
+  const crosses = (a, b, w) => {               // does the step a-b go through this wall?
+    const wx = w.x + w.ux * w.len, wz = w.z + w.uz * w.len, side = (px, pz, qx, qz, rx, rz) => (qx - px) * (rz - pz) - (qz - pz) * (rx - px);
+    return side(w.x, w.z, wx, wz, a.x, a.z) * side(w.x, w.z, wx, wz, b.x, b.z) < 0 && side(a.x, a.z, b.x, b.z, w.x, w.z) * side(a.x, a.z, b.x, b.z, wx, wz) < 0;
+  };
+  const pointsOf = (r) => r.path.map((n, i) => ({ ...plan.at(n), door: i < r.path.length - 1 && plan.isDoor(n) ? n.name : null }));
+  test("BTH floor: the blue path never goes through a wall, and has a portal at every door on the way", () => {
+    const all = places(s), path = new Path3D(); let doors = 0;
+    for (const a of all) for (const b of all) {
+      const r = planRoute(s, a, b); if (r.path.length < 2) continue;
+      const pts = pointsOf(r), line = smooth(pts);
+      for (let i = 1; i < line.length; i++) { const w = plan.walls.find((w) => crosses(line[i - 1], line[i], w)); if (w) throw new Error(`${a.key} to ${b.key} at ${line[i].x.toFixed(1)}, ${line[i].z.toFixed(1)}`); }
+      path.setRoute(pts, b.label); eq(path.portals.length, pts.slice(1, -1).filter((p) => p.door).length, `${a.key} to ${b.key}`); doors += path.portals.length;
+    }
+    if (doors < 20) throw new Error("hardly any portals: " + doors);
+  });
+  test("the plan follows the scanned size", () => { const big = planOf(s, 86); near(big.at({ x: .5, y: 0 }).x, 43, 1e-9); near(big.H / plan.H, 86 / plan.W, 1e-9); });
+}
+test("place on the line, distance from it, and what lies ahead", () => {
+  const line = smooth([{ x: 0, z: 0 }, { x: 10, z: 0 }, { x: 10, z: 10 }], 0.9);
+  if (!(line.at(-1).s > 19 && line.at(-1).s < 20)) throw new Error("a rounded corner is a little shorter: " + line.at(-1).s);
+  const a = along(line, 4, 1.5); near(a.s, 4, .01); near(a.away, 1.5, .01);
+  const p = pointAt(line, 6); near(p.x, 6, .01); near(p.z, 0, .01);
+  near(pointAt(line, 99).z, 10, 1e-9, "past the end");
+});
+test("walking through a portal is noticed once, and the next door turns green", () => {
+  const p = new Path3D(); p.setRoute([{ x: 0, z: 0 }, { x: 4, z: 0, door: "One" }, { x: 8, z: 0, door: "Two" }, { x: 12, z: 0 }], "End");
+  const green = () => p.portals.map((d) => d.u.tint.value.g > .8 && d.u.tint.value.r < .2);
+  eq(p.tick(.02, 1), null); eq(green(), [true, false]);
+  eq(p.tick(.02, 4.5)?.name, "One"); eq(p.tick(.02, 4.6), null); eq(green()[1], true);
+});
+
+// ---- morph: only what differs changes
+const box = document.createElement("div"); document.body.append(box);
+const show = (html) => { const t = document.createElement("template"); t.innerHTML = html; morph(box, t.content); };
+const fresh = (html) => { box.innerHTML = html; };
+test("unchanged elements are the same elements afterwards", () => {
+  fresh(`<h2>Map</h2><div class="map"><img alt="x"><svg><g data-k="me" style="transform:translate(1px,1px)"></g></svg></div><p>1</p>`);
+  const [img, me] = [box.querySelector("img"), box.querySelector("g")];
+  show(`<h2>Map</h2><div data-k="hold">Entry is paused</div><div class="map"><img alt="x"><svg><line></line><g data-k="me" style="transform:translate(9px,1px)"></g></svg></div><p>2</p>`);
+  eq([box.querySelector("img") === img, box.querySelector("g") === me], [true, true]);
+  eq([me.style.transform, box.querySelector("p").textContent, box.children.length], ["translate(9px, 1px)", "2", 4]);
+  eq(box.querySelector("line").namespaceURI, "http://www.w3.org/2000/svg");
+});
+test("a note appearing above a marked element doesn't rebuild it", () => {
+  fresh(`<div class="map" data-k="map"><img></div>`);
+  const img = box.querySelector("img");
+  show(`<div class="note">Hold</div><div class="map" data-k="map"><img></div>`);
+  eq(box.querySelector("img") === img, true);
+  show(`<div class="map" data-k="map"><img></div>`);
+  eq([box.querySelector("img") === img, box.children.length], [true, 1]);
+});
+test("what a person ticked or chose stays, unless the app changes it", () => {
+  const html = (on, pick) => `<input type="checkbox" ${on ? "checked" : ""}><select>${["a", "b", "c"].map((v) => `<option value="${v}" ${v === pick ? "selected" : ""}>${v}</option>`).join("")}</select><i>${Math.random()}</i>`;
+  fresh(html(true, "a"));
+  const [tick, sel] = [box.querySelector("input"), box.querySelector("select")];
+  tick.checked = false; sel.value = "b";
+  show(html(true, "a")); eq([tick.checked, sel.value], [false, "b"], "left alone");
+  show(html(false, "b")); eq([tick.checked, sel.value], [false, "b"], "app caught up");
+  show(html(true, "c")); eq([tick.checked, sel.value], [true, "c"], "app changed it");
+});
+test("scroll position and data-keep survive", () => {
+  const html = (n) => `<div class="s" style="height:40px;overflow:auto"><div style="height:400px">${n}</div></div><div data-keep><b>${n}</b></div>`;
+  fresh(html(1));
+  box.querySelector(".s").scrollTop = 120;
+  show(html(2));
+  eq([box.querySelector(".s").scrollTop, box.querySelector(".s").textContent, box.querySelector("b").textContent], [120, "2", "1"]);
+});
+box.remove();
+
+const bad = results.filter(([ok]) => !ok).length;
+document.getElementById("sum").textContent = bad ? `${bad} of ${results.length} failed` : `All ${results.length} passed`;
+document.getElementById("out").innerHTML = results.map(([ok, n]) => `<li style="color:${ok ? "green" : "red"}"></li>`).join("");
+document.querySelectorAll("#out li").forEach((li, i) => { li.textContent = results[i][1]; });
+</script>
+</body>
+</html>

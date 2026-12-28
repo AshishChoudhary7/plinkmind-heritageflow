@@ -10,7 +10,14 @@ data/keys/
 data/*.db
 data/*.db-wal
 data/*.db-shm
+# scans of the sites and recordings of phone tests (pictures of real places and people); the finished maps hold no pictures and are kept
+data/look/*/*
+!data/look/*/main/
+data/look/*/main/*
+!data/look/*/main/*.npz
 # Android app: build output and copies of the web pages made at build time
 android/build/
 android/dist/
 android/app/src/main/assets/
+# clips cut from the scans for tools/ar_bench
+tools/ar_bench/clips/

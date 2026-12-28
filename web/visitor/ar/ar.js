@@ -1,4 +1,4 @@
-// AR restoration: the phone camera finds the printed site card, and a restored Rajasthani chhatri (domed pavilion)
+// Digital reconstruction: the phone camera finds the printed site card, and a restored Rajasthani chhatri (domed pavilion)
 // rises piece by piece out of the "ruin" placed on the card. Real camera tracking (MindAR), drawn with three.js,
 // everything served from the site server so it works without internet.
 // Add ?preview to the address to see it on a laptop screen without a camera (the card is drawn on screen instead).

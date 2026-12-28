@@ -19,8 +19,9 @@ let site = null;
 let last = null;
 let mapW = 1000, mapH = 558;
 
+// the page is at <site>/manager/, so ".." is the site
 async function api(path, body) {
-  const r = await fetch(path, body === undefined ? {} : {
+  const r = await fetch(".." + path, body === undefined ? {} : {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   });
   if (!r.ok) throw new Error(`${path}: ${r.status} ${await r.text()}`);
@@ -169,7 +170,8 @@ function render(s) {
       <div class="nums"><span class="pct lv-${z.level}">${Math.round(z.pct)}%</span>
         <span class="muted">${fmt(z.count)} / ${fmt(z.capacity)}</span></div>
       <div class="bar"><div style="width:${Math.min(100, z.pct)}%;background:${COLORS[z.level]}"></div></div>
-      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>${subRows}
+      <div class="level lv-${z.level}">${{ green: "Comfortable", amber: "Busy", red: "Crowded" }[z.level]}</div>
+      <div class="source${z.degraded ? " degraded" : ""}">${z.source === "sensors" ? "From sensors" : "From phones"}${z.degraded ? " · a sensor isn't reporting, may be too low" : ""}</div>${subRows}
     </div>`;
   }).join(""));
 
@@ -182,9 +184,12 @@ function render(s) {
   renderAlerts(s);
   renderActions(s);
   renderGates(s);
+  renderDevices(s);
   renderScans(s.recent_scans);
   updateDots(s.heat);
   renderDemoStatus(s.sim);
+  $("demoToggle").hidden = !s.demo;
+  if (!s.demo) $("demo").hidden = true;
 }
 
 function quietestZone(s, except) {
@@ -196,7 +201,7 @@ function renderAlerts(s) {
   $("alertCount").textContent = open.length;
   const recommending = s.actions.find((a) => a.kind === "recommend_zone");
   setHTML("alerts", s.alerts.length ? s.alerts.slice(0, 6).map((a) => {
-    const cls = a.resolved_at ? "resolved" : a.kind === "zone_red" ? "red" : a.kind === "gate_offline" ? "gate" : "";
+    const cls = a.resolved_at ? "resolved" : a.kind === "zone_red" ? "red" : a.kind.endsWith("_offline") ? "gate" : "";
     let btns = "";
     if (!a.resolved_at) {
       if (!a.acknowledged_at) btns += `<button class="small ghost" data-ack="${a.id}">Acknowledge</button>`;
@@ -216,7 +221,7 @@ function fillOneWay() {
   const nodes = site.paths?.nodes || {};
   const ids = Object.keys(nodes).filter((id) => site.paths.edges.some(([a, b]) => a === id || b === id))
     .sort((a, b) => nodes[a].name.localeCompare(nodes[b].name));
-  $("owFrom").innerHTML = ids.map((id) => `<option value="${id}">${esc(nodes[id].name)} (${id})</option>`).join("");
+  $("owFrom").innerHTML = ids.map((id) => `<option value="${id}">${esc(nodes[id].name)}</option>`).join("");
   $("owFrom").onchange = fillOneWayTo;
   fillOneWayTo();
   if (!ids.length) $("btnOneWay").disabled = true;
@@ -262,6 +267,20 @@ function renderGates(s) {
       <span class="nums"><span class="ok">${fmt(g.accepted)} ✓</span><br><span class="bad">${fmt(g.rejected)} ✗</span></span></li>`).join(""));
 }
 
+function renderDevices(s) {
+  const list = s.devices || [];
+  $("devicesCard").hidden = !list.length;
+  const word = { online: "Online", offline: "Offline", not_connected: "Not connected yet" };
+  const names = Object.fromEntries([...site.zones, ...(site.subzones || [])].map((z) => [z.id, z.name]));
+  const what = (d) => d.kind === "gate" ? `Gate device for ${d.scanner_id}`
+    : d.kind === "flow" ? `Door counter: ${names[d.area] || d.area}${d.other_area ? " ↔ " + (names[d.other_area] || d.other_area) : ""}`
+    : `Counts ${names[d.area] || d.area}`;
+  setHTML("devices", list.map((d) => `
+    <li class="gate-row"><span class="st ${d.status}"></span>
+      <span class="info">${esc(d.label)}<small>${esc(what(d))} · ${word[d.status]}${d.status === "offline" ? " since " + hhmmss(d.last_seen_at) : ""}</small></span>
+      <span class="nums">${d.last_count === null ? "" : fmt(d.last_count)}</span></li>`).join(""));
+}
+
 function renderScans(list) {
   setHTML("scans", list.length ? list.map((x) => `
     <li${x.source === "real" ? ' class="real"' : ""}><span>${x.source === "real" ? "Phone · " : ""}${hhmmss(x.scanned_at)} · ${esc(x.scanner_id)} · ${x.direction}${x.offline ? " · <i>uploaded later</i>" : ""}</span>
@@ -279,7 +298,7 @@ function renderDemoStatus(sim) {
 
 function toast(a) {
   const el = document.createElement("div");
-  el.className = "toast " + (a.kind === "zone_red" ? "red" : a.kind === "gate_offline" ? "gate" : "");
+  el.className = "toast " + (a.kind === "zone_red" ? "red" : a.kind.endsWith("_offline") ? "gate" : "");
   el.textContent = a.message;
   const box = $("toasts");
   box.appendChild(el);
@@ -289,7 +308,7 @@ function toast(a) {
 
 // ------------------------------------------------------------------ live connection
 function connect() {
-  const es = new EventSource("/api/stream/manager");
+  const es = new EventSource("../api/stream/manager");
   es.onopen = () => { $("conn").className = "pill pill-live"; $("conn").textContent = "Live"; };
   es.onerror = () => { $("conn").className = "pill pill-wait"; $("conn").textContent = "Reconnecting…"; };
   es.addEventListener("snapshot", (e) => render(JSON.parse(e.data)));
@@ -333,14 +352,14 @@ document.addEventListener("click", async (e) => {
   } catch (err) { toast({ kind: "zone_red", message: "Action failed: " + err.message }); }
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key.toLowerCase() === "d" && !e.target.closest("input,select,textarea")) $("demo").hidden = !$("demo").hidden;
+  if (last?.demo && e.key.toLowerCase() === "d" && !e.target.closest("input,select,textarea")) $("demo").hidden = !$("demo").hidden;
 });
 
 // ------------------------------------------------------------------ start
 (async () => {
   site = await api("/api/site");
   setupMap();
-  if (new URLSearchParams(location.search).has("demo")) $("demo").hidden = false;
   await refresh();
+  if (last?.demo && new URLSearchParams(location.search).has("demo")) $("demo").hidden = false;
   connect();
 })();

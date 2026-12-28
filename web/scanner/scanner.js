@@ -8,9 +8,11 @@ const REASONS = {
   signature_error: "Signature error: this ticket has been changed or faked",
   invalid_ticket: "Invalid ticket: wrong date, unknown or cancelled",
 };
+// saved separately for each site: all sites share one address, and so one storage area on the phone
+const SAVED = "sc." + location.pathname.split("/scanner")[0].replace(/^\/(.+)$/, "$1.").replace(/^\/$/, "");
 const store = {
-  get(k, d = null) { try { const v = localStorage.getItem("sc." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("sc." + k, JSON.stringify(v)); } catch { /* ignore */ } },
+  get(k, d = null) { try { const v = localStorage.getItem(SAVED + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(SAVED + k, JSON.stringify(v)); } catch { /* ignore */ } },
 };
 
 let cfg = store.get("cfg");                 // {scanner_id, label, gate_id, direction}
@@ -42,7 +44,7 @@ async function api(path, body) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 2500);              // a gate can't wait long
   try {
-    const r = await fetch(path, { method: body ? "POST" : "GET", signal: ctrl.signal,
+    const r = await fetch(".." + path, { method: body ? "POST" : "GET", signal: ctrl.signal,
       headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
     if (!r.ok) { const e = new Error(await r.text()); e.status = r.status; throw e; }
     return r.json();
@@ -144,6 +146,7 @@ async function handle(qr) {
     } catch (e) {
       if (e.status && e.status < 500) throw e;                     // a real error from the server
       setOnline(false);
+      if (/^\d{4,6}$/.test(qr)) { show({ result: "rejected", message: "The 4-digit code needs the site server. Scan the QR instead." }, ""); return; }
       const r = await checkOffline(qr, cfg.direction);
       result = { result: r.reason ? "rejected" : "accepted", reason: r.reason, ticket_id: r.ticket,
         message: r.reason ? REASONS[r.reason] : cfg.direction === "entry" ? `Accepted: welcome to ${site?.site?.name || "the site"}` : "Accepted: thank you for visiting" };
@@ -229,8 +232,8 @@ async function loadKey() {
 let detector = null, stream = null;
 function setCamMsg() {
   $("camMsg").textContent = !window.isSecureContext
-    ? "Camera is switched off on this http page. Open /setup/ for the one-time Chrome setting, or type the code below."
-    : !detector ? "Camera scanning needs Chrome on Android. Use “Type or paste a ticket code” below."
+    ? "Camera is switched off on this http page. Open /setup/ for the one-time Chrome setting, or type the 4-digit code below."
+    : !detector ? "Camera scanning needs Chrome on Android. Type the 4-digit code below."
     : "Hold the visitor's QR code inside the frame";
 }
 
@@ -324,7 +327,10 @@ $("btnSave").addEventListener("click", async () => {
   await heartbeat();
   if (!stream) startCamera();
 });
-$("btnManual").addEventListener("click", () => { const c = $("manualCode").value.trim(); if (c) { handle(c); $("manualCode").value = ""; } });
+// four digits are checked at once; a full pass number or a pasted code needs Enter or the button
+const typed = () => { const c = $("manualCode").value.trim(); if (!c || busy) return; $("manualCode").value = ""; handle(c); if (!matchMedia("(pointer: coarse)").matches) $("manualCode").focus(); };
+$("manual").addEventListener("submit", (e) => { e.preventDefault(); typed(); });
+$("manualCode").addEventListener("input", (e) => { if (/^\d{4}$/.test(e.target.value.trim())) typed(); });
 $("result").addEventListener("click", () => { $("result").hidden = true; });
 
 // ------------------------------------------------------------------ start
@@ -336,6 +342,6 @@ $("result").addEventListener("click", () => { $("result").hidden = true; });
   fillSetup();
   showMode();
   updateStats();
-  if (cfg) { await heartbeat(); startCamera(); }
+  if (cfg) { await heartbeat(); startCamera(); if (!matchMedia("(pointer: coarse)").matches) $("manualCode").focus(); }
   setInterval(heartbeat, 5000);
 })();

@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 os.environ.setdefault("HF_DB", ":memory:")
 os.environ.setdefault("HF_KEY", "")            # temporary signing key
 os.environ.setdefault("HF_BACKGROUND", "0")    # no background loops in tests
+os.environ.setdefault("HF_DEMO", "1")          # the demo controls are tested too (off by default on a site)
 
 
 @pytest.fixture

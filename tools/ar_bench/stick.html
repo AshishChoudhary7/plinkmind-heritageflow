@@ -1,0 +1,45 @@
+<!doctype html><meta charset="utf-8"><title>stick test</title><pre id="o"></pre>
+<script type="module">
+import { Tracker, Grey, matrix } from "/ar/track.js";
+import { Slam } from "/ar/slam.js";
+const load = async (n) => createImageBitmap(await (await fetch(`/clips/${n}.jpg`)).blob()), cache = {};
+let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, gauss = () => Math.sqrt(-2 * Math.log(rnd())) * Math.cos(6.2832 * rnd());
+// where the wall stands in the real room, picture by picture, as the tracker draws it. A wall that sticks stands in one place.
+window.stick = async (which, clip, { every = 48, delay = 36, late = 1, drift = 1, from = 0, to = 2000, noise = 1, wall, cover = [], focalOff = 1, stopAsking = 1e9 } = {}) => {
+  seed = 7; const raw = (await (await fetch("/clips/clips.json")).json())[clip].slice(from, to), all = raw.map((v, i) => ({ ...(raw[i + 1] || v), n: v.n })), t = which === "slam" ? new Slam(wall) : new Tracker(), g = new Grey(), c = document.createElement("canvas"), x = c.getContext("2d");
+  const yaw = 1.1, about = (a, [X, Y, Z, W]) => { const s = Math.sin(a / 2), k = Math.cos(a / 2); return [k * X + s * Z, k * Y + s * W, k * Z - s * X, k * W - s * Y]; };
+  const jobs = [], pos = [], focals = []; let ms = 0, worst = 0, sinceAsk = 99, goodN = 0, asked = 0, lockAt = null;
+  for (let i = 0; i < all.length; i++) {
+    const im = await load(all[i].n), s = all[Math.max(0, i - late)], q = about(yaw + drift * Math.PI / 180 * i / 1800, s.q), dark = cover.some(([a, b]) => i >= a && i < b);
+    let { grey, w, h } = g.of(im, im.width, im.height); if (dark) grey = new Uint8Array(grey.length).fill(9);
+    const a0 = performance.now(); t.picture(grey, w, h, q); const d0 = performance.now() - a0; ms += d0; worst = Math.max(worst, d0); goodN += t.good;
+    if (which === "slam" && t.anchored && lockAt === null) lockAt = i;
+    if (t.good) { const p = t.place, T = matrix(all[i].q), R = p.R, v = [0, 1, 2].map((k) => wall[k] - p.C[k]), l = [0, 1, 2].map((k) => R[k] * v[0] + R[3 + k] * v[1] + R[6 + k] * v[2]);
+      pos.push([i, ...[0, 1, 2].map((k) => all[i].c[k] + T[k * 3] * l[0] + T[k * 3 + 1] * l[1] + T[k * 3 + 2] * l[2])]); }
+    sinceAsk++; const wait = which === "slam" ? (t.good && t.anchored && !t.adrift ? 180 : 40) : every;
+    if (sinceAsk >= wait && !jobs.length && !dark && i < stopAsking) {
+      sinceAsk = 0; asked++; c.width = im.width; c.height = im.height; x.drawImage(im, 0, 0);
+      const key = clip + all[i].n, f = [...focals].sort((m, n) => m - n)[focals.length >> 1];
+      const r = structuredClone(cache[key] ||= await (await fetch("/where", { method: "POST", body: JSON.stringify({ pictures: [{ jpeg: c.toDataURL("image/jpeg", .82).split(",")[1], q }] }) })).json());
+      if (r.found) {                                          // as wrong as the answers in the recording of the real phone: a few degrees and centimetres, each time different
+        const a = gauss() * .035 * noise, e = [gauss() * .06, gauss() * .025, gauss() * .06].map((v) => v * noise), C = Math.cos(a), S = Math.sin(a), mv = (X, Y, Z) => { const dx = X - r.x, dz = Z - r.z; return [r.x + C * dx + S * dz + e[0], Y + e[1], r.z - S * dx + C * dz + e[2]]; };
+        r.spots = r.spots.map(([X, Y, Z, u, v]) => [...mv(X, Y, Z), u, v]); [r.x, r.y, r.z] = mv(r.x, r.y, r.z); r.turn += a; r.focal *= (1 + gauss() * .015 * noise) * focalOff;
+        focals.push(r.focal); jobs.push({ at: i + delay, id: t.asked(), a: { ...r, focal: [...focals].sort((m, n) => m - n)[focals.length >> 1] } });
+      }
+    }
+    while (jobs[0]?.at <= i) { const j = jobs.shift(); t.anchor(j.id, j.a); }
+  }
+  const st = pos.filter((p) => p[0] > (lockAt ?? 150) + 5), med = (A) => [...A].sort((a, b) => a - b), at = (A, k) => +(100 * (A[Math.floor((A.length - 1) * k)] ?? NaN)).toFixed(1);
+  const m = [1, 2, 3].map((k) => { const s = med(st.map((p) => p[k])); return s[s.length >> 1]; }), off = med(st.map((p) => Math.hypot(p[1] - m[0], p[2] - m[1], p[3] - m[2]))), by = new Map(st.map((p) => [p[0], p]));
+  const sec = med(st.filter((p) => by.has(p[0] - 30)).map((p) => { const o = by.get(p[0] - 30); return Math.hypot(p[1] - o[1], p[2] - o[2], p[3] - o[3]); }));
+  const out = { which, clip, noise, pictures: all.length, good: +(goodN / all.length).toFixed(2), lockAt, asked, cm_from_its_place: [at(off, .5), at(off, .9), at(off, 1)], cm_moved_per_second: [at(sec, .5), at(sec, .9), at(sec, 1)], ms: +(ms / all.length).toFixed(1), worst_ms: Math.round(worst), keys: t.keys?.length, marks: t.marks?.length, found: t.found };
+  window.last = { t, pos }; document.getElementById("o").textContent += JSON.stringify(out) + "\n"; return out;
+};
+window.TR = await import("/ar/track.js"); window.SL = await import("/ar/slam.js"); window.W = [34.36, 0, 11.1]; window.clips = await (await fetch("/clips/clips.json")).json();
+window.scale=async(which,clip,opt={},set={})=>{const c0=clips[clip],cl=c0.map((v,i)=>c0[i+1]||v),L=[],lost=[]; const K=which==='slam'?SL.Slam:TR.Tracker, orig=K.prototype.picture; K.prototype.picture=function(...a){if(this.id===0)Object.assign(this,set);const g=this.good,r=orig.apply(this,a); if(g&&!r)lost.push([this.id-1,...(this.why||[])].map(v=>v==null?'-':+(+v).toFixed(1)).join(':')); L[this.id-1]=r?this.place.C:null; return r}; let o; try{o=await stick(which,clip,{wall:W,noise:0,...opt})}finally{K.prototype.picture=orig} const p=[]; for(let i=150;i<cl.length-25;i+=5){const a=L[i],b=L[i+25]; if(a&&b){const e=Math.hypot(...[0,1,2].map(k=>a[k]-b[k])),g=Math.hypot(...[0,1,2].map(k=>cl[i].c[k]-cl[i+25].c[k])); if(g>.15)p.push(e/g)}} p.sort((a,b)=>a-b); return [which,clip,JSON.stringify(opt),'scale',p.length,...[.1,.5,.9].map(k=>+(p[Math.floor((p.length-1)*k)]||0).toFixed(2)),'cm',o.cm_from_its_place.join('/'),'per s',o.cm_moved_per_second.join('/'),'good',o.good,'lock',o.lockAt,'lost',lost.join(' '),'found',o.found,'ms',o.ms,o.worst_ms].join(' ')};
+window.batch=(l)=>{window.o=[];window.fin=0;(async()=>{for(const a of l){try{o.push(await scale(...a))}catch(e){o.push(String(e.stack).slice(0,300))}}fin=1})()}; window.wait=async()=>{for(let i=0;i<80&&!fin;i++) await new Promise(r=>setTimeout(r,500)); return [fin,...o]};
+window.axes=async(clip,from,to,opt={},set={})=>{const cl=clips[clip].slice(from),P=[]; const o0=SL.Slam.prototype.picture; SL.Slam.prototype.picture=function(...a){if(!this.id)Object.assign(this,set);const r=o0.apply(this,a);P[this.id-1]=r?{C:[...this.place.C],R:[...this.place.R]}:null;return r}; await stick('slam',clip,{wall:W,noise:0,from,to,focalOff:1.0155,...opt}); SL.Slam.prototype.picture=o0; const t=last.t;
+const X=[0,0,0],Y=[0,0,0]; for(let i=50;i<to-from-16;i++){const a=P[i],b=P[i+15],A=cl[i+1],B=cl[i+16]; if(!a||!b||!B)continue; const R=TR.matrix(A.q),v=[0,1,2].map(j=>b.C[j]-a.C[j]),w=[0,1,2].map(j=>B.c[j]-A.c[j]); for(let j=0;j<3;j++){const e=a.R[j]*v[0]+a.R[3+j]*v[1]+a.R[6+j]*v[2],g=R[j]*w[0]+R[3+j]*w[1]+R[6+j]*w[2]; X[j]+=e*g;Y[j]+=g*g}}
+return [clip,'slope right/up/forward',...X.map((x,j)=>+(x/Y[j]).toFixed(3)),'floor',t.marks.filter(s=>s.floor).length,'of',t.marks.length].join(' ')};
+window.ready = 1;
+</script>

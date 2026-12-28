@@ -1,4 +1,4 @@
-// AR restoration, tap-to-place: the phone finds the table (WebXR hit-test, Android Chrome with Google's AR support),
+// Digital reconstruction, tap-to-place: the phone finds the table (WebXR hit-test, Android Chrome with Google's AR support),
 // you tap to stand the monument there, line it up over the real ruin, and press Restore to watch it rebuild.
 // Runs from the site server with no internet.
 import * as THREE from "three";

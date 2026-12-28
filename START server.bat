@@ -1,0 +1,29 @@
+@echo off
+rem Starts every site in data\sites.json over https from one address, https://localhost:8080/.
+rem The crowd simulator is switched off here: use "RUN demo.bat" for it.
+rem Stop with "STOP server.bat", Ctrl+C here, or by closing this window.
+cd /d "%~dp0"
+title Audience Flow - live (https)
+if not exist ".venv\Scripts\python.exe" (
+  echo The Python environment is missing. In this folder run:
+  echo    py -3.12 -m venv .venv
+  echo    .venv\Scripts\python.exe -m pip install -r requirements.txt pillow
+  pause
+  exit /b 1
+)
+echo Making the https certificate for this laptop's current addresses...
+.venv\Scripts\python.exe tools\make_certs.py >nul
+if errorlevel 1 (
+  echo Could not make the certificate.
+  pause
+  exit /b 1
+)
+echo.
+echo   Browsers will warn that the certificate isn't trusted. That's expected:
+echo   click "Advanced" then "Proceed" once. It covers every site.
+echo.
+start "" /b cmd /c "ping -n 5 127.0.0.1 >nul & start https://localhost:8080/"
+.venv\Scripts\python.exe tools\run_all_sites.py
+echo.
+echo Server stopped.
+pause

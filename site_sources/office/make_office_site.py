@@ -1,5 +1,7 @@
 """Build the "Office Floor" prototype site from the top-view photo of the floor model.
 
+Replaced on 28 December 2026 by make_office_plan.py, which uses the scanned floor. Running this one again brings the old photo map back.
+
 Inputs (this folder): floor_photo.jpg (clean) and floor_marked.jpg (zones in colour), both 2000 x 1500 px.
 Writes, inside the live project:
   data/office.json                     zones, entrance, doors, walkways, temporary markers (normalised 0-1 coords)

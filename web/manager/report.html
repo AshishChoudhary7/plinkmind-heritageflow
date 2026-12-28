@@ -73,7 +73,7 @@
   <a id="csvMin" href="#">⬇ People per minute (CSV)</a>
   <a id="csvScans" href="#">⬇ Gate scans (CSV)</a>
   <button onclick="print()">Print</button>
-  <a class="ghost" href="/manager/">← Control room</a>
+  <a class="ghost" href="./">← Control room</a>
 </header>
 <main id="main"><p class="empty">Loading…</p></main>
 <script>
@@ -94,9 +94,9 @@
     const p = new URLSearchParams({ date: $("day").value });
     if ($("sim").checked) p.set("sim", "1");
     history.replaceState(null, "", "?" + p);
-    $("csvMin").href = "/api/report/minutes.csv?" + p;
-    $("csvScans").href = "/api/report/scans.csv?" + p;
-    fetch("/api/report?" + p).then((r) => r.json()).then(render)
+    $("csvMin").href = "../api/report/minutes.csv?" + p;
+    $("csvScans").href = "../api/report/scans.csv?" + p;
+    fetch("../api/report?" + p).then((r) => r.json()).then(render)
       .catch(() => { $("main").innerHTML = `<p class="empty">Couldn't load the report.</p>`; });
   }
   $("day").onchange = go;

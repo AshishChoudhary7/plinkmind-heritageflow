@@ -2,63 +2,47 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plinkmind Audience Flow</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Sites · Plinkmind Audience Flow</title>
+<link rel="icon" href="/static/shared/images/brand/plinkmind_mark_black.png">
 <link rel="stylesheet" href="/static/shared/base.css">
 <style>
   .intro { margin: 8px 0 18px; }
-  .intro h2 { margin: 0 0 4px; font-size: 22px; }
-  .sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .site { background: #fff; border: 1px solid var(--border); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-  .site.off { opacity: .55; }
-  .site .pic { height: 170px; background: var(--navy) center / cover no-repeat; position: relative; }
-  .site .pic span { position: absolute; left: 12px; bottom: 10px; background: #14213de6; color: #fff; font-size: 12px;
-    padding: 3px 10px; border-radius: 99px; }
-  .site .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-  .site h3 { margin: 0; font-size: 19px; }
-  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; }
-  .links a { text-align: center; text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 8px;
-    border-radius: 10px; border: 1px solid var(--border); color: var(--navy); }
-  .links a.main { background: var(--navy); color: #fff; border-color: var(--navy); }
-  .links a:hover { filter: brightness(1.08); }
-  .app-note { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-top: 16px;
-    text-align: center; font-weight: 600; color: var(--navy); }
-  footer { color: var(--muted); font-size: 12px; text-align: center; margin-top: 22px; }
+  .intro h2 { margin: 0 0 4px; font-size: 24px; }
+  .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; list-style: none; margin: 0; padding: 0; }
+  .site { background: #fff; border: 1px solid var(--border); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+  .site .open { display: block; color: inherit; text-decoration: none; flex: 1; }
+  .site img { display: block; width: 100%; height: 150px; object-fit: cover; background: var(--navy); }
+  .site .body { display: block; padding: 14px 16px 12px; }
+  .site h3 { margin: 0 0 2px; font-size: 20px; color: var(--navy); }
+  .site .go { display: block; margin-top: 10px; font-weight: 700; color: var(--navy); }
+  .staff { display: flex; border-top: 1px solid var(--border); }
+  .staff a { flex: 1; min-height: 46px; display: grid; place-items: center; text-align: center; text-decoration: none; font-weight: 600;
+    font-size: 14px; color: var(--navy); }
+  .staff a + a { border-left: 1px solid var(--border); }
+  .site a:focus-visible { outline: 3px solid var(--navy); outline-offset: -3px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 22px; }
 </style>
 </head>
 <body>
 <header class="bar"><h1>Plinkmind Audience Flow</h1>
-  <div class="dots"><span style="background:var(--green)"></span><span style="background:var(--amber)"></span><span style="background:var(--red)"></span></div></header>
+  <div class="dots" aria-hidden="true"><span style="background:var(--green)"></span><span style="background:var(--amber)"></span><span style="background:var(--red)"></span></div></header>
 <main>
-  <div class="intro"><h2>Choose a site</h2>
-    <p class="muted">Each site has its own visitor app, gate scanner and control room. A visitor who scans a site's QR code
-      only ever sees that site.</p></div>
-  <div class="sites" id="sites"><p class="muted">Loading sites&hellip;</p></div>
-  <p class="app-note">📲 For the full experience, download the Plinkmind app.</p>
-  <footer id="foot">Everything runs on this laptop and the local Wi-Fi. No internet needed.</footer>
+  <div class="intro"><h2>Sites</h2><p class="muted">Open a site's visitor app, or its staff pages.</p></div>
+  <ul class="sites" id="sites"><li class="muted">Loading sites&hellip;</li></ul>
+  <footer>Everything runs on this computer and the local Wi-Fi. No internet needed.</footer>
 </main>
 <script>
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const base = (s) => s.url || `${location.protocol}//${location.hostname}:${s.port}`;
-  fetch("/api/sites").then((r) => r.json()).then(async ({ sites }) => {
-    if (sites.some((s) => s.url)) document.getElementById("foot").textContent = "Plinkmind Audience Flow · online test server";
-    // ask each site for its map picture, and whether it is running
-    const info = await Promise.all(sites.map((s) =>
-      fetch(base(s) + "/api/site").then((r) => r.json()).catch(() => null)));
-    document.getElementById("sites").innerHTML = sites.map((s, i) => {
-      const b = base(s), live = info[i];
-      return `<div class="site ${live ? "" : "off"}">
-        <div class="pic" style="${live ? `background-image:url('${b}${esc(live.site.map.image)}')` : ""}">
-          <span>${live ? `${live.zones.length} zones · ${live.gates.length} gates` : "Not running"}</span></div>
-        <div class="body"><h3>${esc(s.name)}</h3><span class="muted">${esc(s.tagline)}</span>
-          <div class="links">
-            <a class="main" href="${b}/manager/">Control room</a>
-            <a class="main" href="${b}/setup/">Phone setup &amp; QR</a>
-            <a href="${b}/visitor/">Visitor app</a>
-            <a href="${b}/scanner/">Gate scanner</a>
-          </div></div></div>`;
-    }).join("");
-  });
+  fetch("/api/sites").then((r) => r.json()).then(({ sites }) => {
+    document.getElementById("sites").innerHTML = sites.map((s) => `<li class="site">
+      <a class="open" href="${s.path}/visitor/"><img src="${esc(s.image)}" alt="" loading="lazy">
+        <span class="body"><h3>${esc(s.name)}</h3><span class="muted">${esc(s.tagline)}</span>
+          <span class="go">Open visitor app ›</span></span></a>
+      <nav class="staff" aria-label="${esc(s.name)}: staff pages"><a href="${s.path}/manager/">Control room</a>
+        <a href="${s.path}/scanner/">Gate scanner</a><a href="${s.path}/setup/">Phones &amp; QR</a></nav></li>`).join("");
+  }).catch(() => { document.getElementById("sites").innerHTML = '<li class="muted">The server isn\'t answering. Is it still running?</li>'; });
 </script>
 </body>
 </html>

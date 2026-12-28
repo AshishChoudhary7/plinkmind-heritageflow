@@ -2,8 +2,8 @@
 export async function showSiteSummary(el, role) {
   try {
     const [health, site] = await Promise.all([
-      fetch("/api/health").then(r => r.json()),
-      fetch("/api/site").then(r => r.json()),
+      fetch("../api/health").then(r => r.json()),
+      fetch("../api/site").then(r => r.json()),
     ]);
     el.innerHTML = `
       <div class="card"><b>${role}</b> &middot; connected to <b>${site.site.name}</b>

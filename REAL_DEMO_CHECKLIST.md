@@ -1,13 +1,14 @@
 # From demo to a real site: what we need
 
-This folder (`live/`, git branch `live`) is the working copy for the real deployment. The investor demo in `../demo`
-is left as it was.
+This folder (`app/`, git branch `live`) is the working copy for the real deployment. The investor demo is in
+`../archive/investor-demo/demo`.
 
 **Already done in this copy**
 - Runs over **https** (self-signed certificate: browsers warn once per site address; click Advanced, then Proceed).
-- The **crowd simulator stays idle**. Start it only if needed: open a control room, press **D**, **Start simulation**.
+- The **crowd simulator and "Reset day" are off**. `RUN demo.bat` turns them on: open a control room, press **D**.
 - Start and stop with **`RUN server.bat`** / **`STOP server.bat`**. Each site keeps its own database in `data/`.
-- **Gate scanning is phone-only** (no dedicated scanner hardware).
+- **Gate scanning works with phones.** Turnstiles, fixed readers, cameras and door counters can be connected too
+  (`docs/HARDWARE.md`); none has been tested with real equipment yet.
 - The Android app opens the sites over https and accepts the laptop's own certificate on local network addresses only.
 
 **Parked for later:** AR ruin restoration. It needs an accurate 3D model and accurate placement over the real ruin.
@@ -34,11 +35,14 @@ is left as it was.
 - [ ] A **fixed address for the server** (DHCP reservation on the router), so QR codes and the app never go stale.
 - [ ] Server: laptop or mini-PC, with **power backup (UPS)** and a safe, shaded place to keep it.
 - [ ] **Gate phones** (Android), with chargers or power banks and a stand at each lane.
+- [ ] **Counting hardware**: which areas get a camera or counter, which make, and who writes its bridge script.
+- [ ] **Turnstiles**: hard-wired fire-alarm release, independent of this software.
 - [ ] **Printed QR codes**: Wi-Fi join code and Plinkmind app code at the entrance, plaques at monuments (weatherproof).
 
 ## 4. Security and privacy (must do before real visitors)
 - [x] **Staff login**: decided against for now (2026-11-28). The control room and gate scanner open without a login;
-      anyone on the Wi-Fi can open them, so keep the Wi-Fi password to staff and visitors.
+      anyone on the Wi-Fi can open them, so keep the Wi-Fi password to staff and visitors. **Revisit for the online
+      address**: it is public, so anyone with the link can press Emergency or hold entry.
 - [ ] **Certificate**: staff phones can install our `ca.crt` once (no more warnings). Visitors' phones need a real
       certificate (a company subdomain with a public certificate) or the Plinkmind app, which skips the warning.
 - [ ] **Privacy notice** under India's DPDP Act 2023: what we collect (random ID, opt-in position), why, and for how long.

@@ -147,6 +147,10 @@
     "west end of the RIC lawn": "RIC लॉन का पश्चिमी छोर",
     "west road crossing": "पश्चिमी सड़क का चौराहा"
    }
+  },
+  "position": {
+   "lat": 26.8666,
+   "lon": 75.8189
   }
  },
  "zones": [

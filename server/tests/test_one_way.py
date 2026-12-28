@@ -11,8 +11,8 @@ def test_one_way_needs_a_real_walkway_and_reaches_visitors(client):
     assert client.post("/api/actions", json={"kind": "one_way", "payload": {"from": a, "to": far}}).status_code == 400
     r = client.post("/api/actions", json={"kind": "one_way", "payload": {"from": b, "to": a}})
     assert r.status_code == 200
-    vc = crowd.visitor_crowd(client.app.state.db, client.app.state.site, db.local_now())
+    vc = crowd.visitor_crowd(client.app.state.only.db, client.app.state.only.site, db.local_now())
     assert [(o["from"], o["to"]) for o in vc["one_way"]] == [(b, a)]
     assert vc["one_way"][0]["from_name"] == site["paths"]["nodes"][b]["name"]
     assert client.post(f"/api/actions/{r.json()['id']}/end").status_code == 200
-    assert crowd.visitor_crowd(client.app.state.db, client.app.state.site, db.local_now())["one_way"] == []
+    assert crowd.visitor_crowd(client.app.state.only.db, client.app.state.only.site, db.local_now())["one_way"] == []

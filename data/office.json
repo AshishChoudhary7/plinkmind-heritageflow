@@ -2,7 +2,7 @@
  "site": {
   "id": "office",
   "name": "Office Floor",
-  "note": "Prototype on the office floor (top view of the floor model). Six sections of 10 people; one entrance. Zone names and markers are temporary.",
+  "note": "The BTH office floor, on the plan measured by the scans of December 2026. Six sections of 10 people; one entrance, at the lifts.",
   "wifi_name": "Office Wi-Fi",
   "opening_hours": "09:30-18:30",
   "site_capacity": 60,
@@ -11,52 +11,198 @@
    "red_from_pct": 80
   },
   "features": {
-   "explore": false,
+   "explore": true,
    "ar": false
   },
   "words": {
    "place": "the floor",
    "inside": "On the floor",
    "inside_heading": "On the floor",
-   "poi": "point",
-   "pois": "Points",
+   "poi": "room",
+   "pois": "Rooms",
    "map_tile": "Find rooms and halls",
    "at_gate": "Show this at the entrance",
    "rush": "Event rush",
    "welcome_line": "Your pass, map and live crowd levels for the office floor."
   },
   "map": {
-   "image": "/static/shared/map/office_floor.jpg",
+   "image": "/static/shared/map/office_plan.jpg",
    "width": 1840,
-   "height": 1090,
+   "height": 1001,
    "coords": "normalised: x 0 (left) to 1 (right), y 0 (top) to 1 (bottom)",
    "placeholder": false,
    "geo": {
     "points": [
      {
-      "name": "Tinkering Zone door",
-      "x": 0.2418,
-      "y": 0.633,
+      "name": "Tinkering Lab door",
+      "x": 0.2005,
+      "y": 0.5962,
       "lat": 26.868049194600637,
       "lon": 75.81825116248729
      },
      {
       "name": "Main Hall, centre",
-      "x": 0.5054,
-      "y": 0.6239,
+      "x": 0.5,
+      "y": 0.5556,
       "lat": 26.867942775894953,
       "lon": 75.81823302937642
      },
      {
       "name": "Green Section door",
-      "x": 0.8315,
-      "y": 0.4468,
+      "x": 0.9,
+      "y": 0.6697,
       "lat": 26.867835505738267,
       "lon": 75.81831128806539
      }
     ]
    },
-   "north_deg": 265.0
+   "north_deg": 265.0,
+   "plain": true
+  },
+  "position": {
+   "lat": 26.868,
+   "lon": 75.8182
+  },
+  "district": "jaipur",
+  "translations": {
+   "hi": {
+    "Office Floor": "ऑफ़िस फ़्लोर",
+    "the floor": "फ़्लोर",
+    "On the floor": "फ़्लोर पर",
+    "Points": "जगहें",
+    "Entrance": "प्रवेश द्वार",
+    "Show this at the entrance": "इसे प्रवेश द्वार पर दिखाएँ",
+    "Main Hall": "मुख्य हॉल",
+    "Tinkering Zone": "टिंकरिंग ज़ोन",
+    "Pink Room": "गुलाबी कमरा",
+    "Yellow Hall 1": "पीला हॉल 1",
+    "Yellow Hall 2": "पीला हॉल 2",
+    "Green Section": "हरा हिस्सा",
+    "Your pass, map and live crowd levels for the office floor.": "ऑफ़िस फ़्लोर के लिए आपका पास, नक्शा और भीड़ की ताज़ा जानकारी।",
+    "Tinkering Lab": "टिंकरिंग लैब",
+    "Gyan Zone": "ज्ञान ज़ोन",
+    "Computer Room": "कंप्यूटर कक्ष",
+    "Open Office": "खुला ऑफ़िस",
+    "Meeting Pod": "मीटिंग पॉड",
+    "Washroom": "शौचालय"
+   }
+  },
+  "ar_wall": {
+   "note": "The curved wall of the digital reconstruction, in metres on the plan (site_sources/office/make_office_plan.py).",
+   "o": [
+    34.3567,
+    11.0986
+   ],
+   "r": 0.9136,
+   "a0": -1.6358,
+   "a1": 0.8077,
+   "thick": 0.12,
+   "top": 2.74,
+   "seams": [
+    0.963,
+    1.587,
+    2.194
+   ],
+   "behind": [
+    [
+     34.275,
+     10.21,
+     34.536,
+     9.858
+    ],
+    [
+     34.536,
+     9.858,
+     34.334,
+     5.254
+    ],
+    [
+     34.275,
+     10.21,
+     33.22,
+     10.274
+    ],
+    [
+     32.65,
+     13.05,
+     33.1,
+     13.25
+    ],
+    [
+     33.1,
+     13.25,
+     33.82,
+     11.95
+    ],
+    [
+     33.82,
+     11.95,
+     33.38,
+     11.68
+    ],
+    [
+     33.38,
+     11.68,
+     32.65,
+     13.05
+    ],
+    [
+     34.82,
+     11.82,
+     35.1,
+     11.68
+    ],
+    [
+     35.1,
+     11.68,
+     35.75,
+     12.9
+    ],
+    [
+     35.75,
+     12.9,
+     35.45,
+     13.1
+    ],
+    [
+     35.45,
+     13.1,
+     34.82,
+     11.82
+    ],
+    [
+     33.38,
+     13.78,
+     34.95,
+     13.78
+    ],
+    [
+     34.95,
+     13.78,
+     34.95,
+     14.43
+    ],
+    [
+     34.95,
+     14.43,
+     33.38,
+     14.43
+    ],
+    [
+     33.38,
+     14.43,
+     33.38,
+     13.78
+    ]
+   ],
+   "map": "main",
+   "zone": "A",
+   "start": "both"
+  },
+  "ar_view": {
+   "image": "/static/shared/video/bth_wall.jpg",
+   "title": "Rebuild the curved wall",
+   "text": "Hold up your phone. It rises from the floor in the real room."
   }
  },
  "zones": [
@@ -64,187 +210,143 @@
    "id": "A",
    "name": "Main Hall",
    "capacity": 10,
-   "description": "One open, flat hall: the entrance at the bottom middle, and the open area at the top right. Every section's door opens into it.",
+   "description": "The open hall between the Tinkering Lab and the open office, with the lifts in the middle. Every section's door opens into it.",
    "polygon": [
     [
-     0.25,
-     0.4771
+     0.2035,
+     0.438
     ],
     [
-     0.6413,
-     0.4771
+     0.664,
+     0.438
     ],
     [
-     0.6413,
-     0.0321
+     0.664,
+     0.0833
     ],
     [
-     0.7745,
-     0.0321
+     0.7953,
+     0.0833
     ],
     [
-     0.8043,
-     0.0385
+     0.7953,
+     0.1068
     ],
     [
-     0.8223,
-     0.0477
+     0.8442,
+     0.1282
     ],
     [
-     0.8397,
-     0.0624
+     0.8907,
+     0.1752
     ],
     [
-     0.8565,
-     0.0807
+     0.9279,
+     0.2393
     ],
     [
-     0.8728,
-     0.1037
+     0.9547,
+     0.312
     ],
     [
-     0.8875,
-     0.1303
+     0.9593,
+     0.3974
     ],
     [
-     0.9016,
-     0.1606
+     0.9372,
+     0.4316
     ],
     [
-     0.9141,
-     0.1945
+     0.9372,
+     0.5726
     ],
     [
-     0.925,
-     0.2312
+     0.9581,
+     0.5769
     ],
     [
-     0.9348,
-     0.2706
+     0.9512,
+     0.6645
     ],
     [
-     0.9424,
-     0.3119
+     0.693,
+     0.6645
     ],
     [
-     0.9489,
-     0.355
+     0.693,
+     0.7479
     ],
     [
-     0.9533,
-     0.3991
+     0.65,
+     0.7479
     ],
     [
-     0.956,
-     0.445
+     0.65,
+     0.6645
     ],
     [
-     0.7527,
-     0.445
-    ],
-    [
-     0.7527,
-     0.7798
-    ],
-    [
-     0.25,
-     0.7798
+     0.2035,
+     0.6645
     ]
    ],
    "label": [
-    0.5054,
-    0.7156
+    0.4372,
+    0.5556
    ]
   },
   {
    "id": "B",
-   "name": "Tinkering Zone",
+   "name": "Tinkering Lab",
    "capacity": 10,
-   "description": "Workshop space. Door into the Main Hall.",
+   "description": "Robots, 3D printers and VR headsets, behind the glass door at the end of the hall.",
    "polygon": [
     [
-     0.231,
-     0.9312
+     0.1977,
+     0.1026
     ],
     [
-     0.1902,
-     0.9211
+     0.1465,
+     0.1346
     ],
     [
-     0.163,
-     0.9028
+     0.1,
+     0.1859
     ],
     [
-     0.137,
-     0.8752
+     0.0581,
+     0.2585
     ],
     [
-     0.113,
-     0.8394
+     0.0395,
+     0.3162
     ],
     [
-     0.0924,
-     0.7963
+     0.0372,
+     0.3889
     ],
     [
-     0.0745,
-     0.7459
+     0.0372,
+     0.6538
     ],
     [
-     0.0598,
-     0.6908
+     0.0581,
+     0.7051
     ],
     [
-     0.0495,
-     0.6312
+     0.0953,
+     0.812
     ],
     [
-     0.0429,
-     0.5688
+     0.1349,
+     0.8675
     ],
     [
-     0.0408,
-     0.5046
+     0.1721,
+     0.8974
     ],
     [
-     0.0429,
-     0.4404
-    ],
-    [
-     0.0495,
-     0.378
-    ],
-    [
-     0.0598,
-     0.3183
-    ],
-    [
-     0.0745,
-     0.2633
-    ],
-    [
-     0.0924,
-     0.2128
-    ],
-    [
-     0.113,
-     0.1697
-    ],
-    [
-     0.137,
-     0.1339
-    ],
-    [
-     0.163,
-     0.1064
-    ],
-    [
-     0.1902,
-     0.0881
-    ],
-    [
-     0.231,
-     0.078
+     0.1977,
+     0.9017
     ]
    ]
   },
@@ -252,47 +354,47 @@
    "id": "C",
    "name": "Pink Room",
    "capacity": 10,
-   "description": "Enclosed room. Door into the Main Hall.",
+   "description": "The glass room beside the Tinkering Lab.",
    "polygon": [
     [
-     0.2402,
-     0.0688
+     0.2116,
+     0.3077
     ],
     [
-     0.337,
-     0.0688
+     0.3337,
+     0.3077
     ],
     [
-     0.337,
-     0.4495
+     0.3337,
+     0.4316
     ],
     [
-     0.2402,
-     0.4495
+     0.2116,
+     0.4316
     ]
    ]
   },
   {
    "id": "D",
-   "name": "Yellow Hall 1",
+   "name": "Gyan Zone",
    "capacity": 10,
-   "description": "Left hall. Door into the Main Hall.",
+   "description": "The room behind the long wall, by the glass room.",
    "polygon": [
     [
-     0.3451,
-     0.133
+     0.3384,
+     0.0833
     ],
     [
-     0.4891,
-     0.133
+     0.4988,
+     0.0833
     ],
     [
-     0.4891,
-     0.4633
+     0.4988,
+     0.4295
     ],
     [
-     0.3451,
-     0.4633
+     0.3384,
+     0.4295
     ]
    ]
   },
@@ -300,23 +402,23 @@
    "id": "E",
    "name": "Yellow Hall 2",
    "capacity": 10,
-   "description": "Right hall. Door into the Main Hall.",
+   "description": "The room behind the long wall, across from the washroom.",
    "polygon": [
     [
-     0.4957,
-     0.133
+     0.5035,
+     0.0833
     ],
     [
-     0.6386,
-     0.133
+     0.6593,
+     0.0833
     ],
     [
-     0.6386,
-     0.4633
+     0.6593,
+     0.4295
     ],
     [
-     0.4957,
-     0.4633
+     0.5035,
+     0.4295
     ]
    ]
   },
@@ -324,75 +426,39 @@
    "id": "G",
    "name": "Green Section",
    "capacity": 10,
-   "description": "Bottom-right section. Its door opens into the open area of the Main Hall.",
+   "description": "Behind the green glass, beyond the meeting pod.",
    "polygon": [
     [
-     0.7571,
-     0.4477
+     0.7581,
+     0.6752
     ],
     [
-     0.956,
-     0.4477
+     0.9535,
+     0.6752
     ],
     [
-     0.9565,
-     0.4991
+     0.9372,
+     0.7479
     ],
     [
-     0.9549,
-     0.5505
+     0.9116,
+     0.812
     ],
     [
-     0.9505,
-     0.6009
+     0.8744,
+     0.8632
     ],
     [
-     0.944,
-     0.6505
+     0.8326,
+     0.8932
     ],
     [
-     0.9359,
-     0.6972
+     0.7884,
+     0.906
     ],
     [
-     0.925,
-     0.7413
-    ],
-    [
-     0.9125,
-     0.7826
-    ],
-    [
-     0.8978,
-     0.8202
-    ],
-    [
-     0.8821,
-     0.8523
-    ],
-    [
-     0.8647,
-     0.8807
-    ],
-    [
-     0.8462,
-     0.9037
-    ],
-    [
-     0.8266,
-     0.9211
-    ],
-    [
-     0.8065,
-     0.933
-    ],
-    [
-     0.7745,
-     0.9394
-    ],
-    [
-     0.7571,
-     0.9394
+     0.7581,
+     0.906
     ]
    ]
   }
@@ -405,8 +471,8 @@
     "entry",
     "exit"
    ],
-   "x": 0.5054,
-   "y": 0.7706,
+   "x": 0.5,
+   "y": 0.6453,
    "node": "E01"
   }
  ],
@@ -422,21 +488,21 @@
    "id": "M01",
    "zone_id": "A",
    "title": "Main Hall",
-   "x": 0.5054,
-   "y": 0.6239,
-   "summary": "Temporary marker: One open, flat hall: the entrance at the bottom middle, and the open area at the top right. Every section's door opens into it.",
-   "story": "This is a placeholder for the Main Hall. Tell us what happens here and it will appear in this space.",
+   "x": 0.3953,
+   "y": 0.5983,
+   "summary": "The open hall between the Tinkering Lab and the open office, with the lifts in the middle. Every section's door opens into it.",
+   "story": "Main Hall is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M01.jpg",
    "node": "HC"
   },
   {
    "id": "M02",
    "zone_id": "B",
-   "title": "Tinkering Zone",
-   "x": 0.1359,
-   "y": 0.578,
-   "summary": "Temporary marker: Workshop space. Door into the Main Hall.",
-   "story": "This is a placeholder for the Tinkering Zone. Tell us what happens here and it will appear in this space.",
+   "title": "Tinkering Lab",
+   "x": 0.1186,
+   "y": 0.4744,
+   "summary": "Robots, 3D printers and VR headsets, behind the glass door at the end of the hall.",
+   "story": "Tinkering Lab is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M02.jpg",
    "node": "RB"
   },
@@ -444,21 +510,21 @@
    "id": "M03",
    "zone_id": "C",
    "title": "Pink Room",
-   "x": 0.288,
-   "y": 0.2661,
-   "summary": "Temporary marker: Enclosed room. Door into the Main Hall.",
-   "story": "This is a placeholder for the Pink Room. Tell us what happens here and it will appear in this space.",
+   "x": 0.2674,
+   "y": 0.3761,
+   "summary": "The glass room beside the Tinkering Lab.",
+   "story": "Pink Room is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M03.jpg",
    "node": "RC"
   },
   {
    "id": "M04",
    "zone_id": "D",
-   "title": "Yellow Hall 1",
-   "x": 0.4185,
-   "y": 0.3028,
-   "summary": "Temporary marker: Left hall. Door into the Main Hall.",
-   "story": "This is a placeholder for the Yellow Hall 1. Tell us what happens here and it will appear in this space.",
+   "title": "Gyan Zone",
+   "x": 0.4186,
+   "y": 0.2521,
+   "summary": "The room behind the long wall, by the glass room.",
+   "story": "Gyan Zone is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M04.jpg",
    "node": "RD"
   },
@@ -466,10 +532,10 @@
    "id": "M05",
    "zone_id": "E",
    "title": "Yellow Hall 2",
-   "x": 0.5652,
-   "y": 0.3028,
-   "summary": "Temporary marker: Right hall. Door into the Main Hall.",
-   "story": "This is a placeholder for the Yellow Hall 2. Tell us what happens here and it will appear in this space.",
+   "x": 0.5814,
+   "y": 0.2521,
+   "summary": "The room behind the long wall, across from the washroom.",
+   "story": "Yellow Hall 2 is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M05.jpg",
    "node": "RE"
   },
@@ -477,15 +543,64 @@
    "id": "M06",
    "zone_id": "G",
    "title": "Green Section",
-   "x": 0.8533,
-   "y": 0.6697,
-   "summary": "Temporary marker: Bottom-right section. Its door opens into the open area of the Main Hall.",
-   "story": "This is a placeholder for the Green Section. Tell us what happens here and it will appear in this space.",
+   "x": 0.8512,
+   "y": 0.7735,
+   "summary": "Behind the green glass, beyond the meeting pod.",
+   "story": "Green Section is one of the six sections of the floor.",
    "image": "/static/shared/images/office/M06.jpg",
    "node": "RG"
   }
  ],
- "places": [],
+ "places": [
+  {
+   "id": "computer-room",
+   "name": "Computer Room",
+   "category": "facilities",
+   "inside_site": true,
+   "description": "Desks with PCs.",
+   "location": "On the floor",
+   "x": 0.7256,
+   "y": 0.2479,
+   "node": "RK",
+   "last_updated": "2026-12-28"
+  },
+  {
+   "id": "open-office",
+   "name": "Open Office",
+   "category": "facilities",
+   "inside_site": true,
+   "description": "Desks by the curved windows.",
+   "location": "On the floor",
+   "x": 0.8837,
+   "y": 0.2692,
+   "node": "RO",
+   "last_updated": "2026-12-28"
+  },
+  {
+   "id": "meeting-pod",
+   "name": "Meeting Pod",
+   "category": "facilities",
+   "inside_site": true,
+   "description": "The blue pod with a round table.",
+   "location": "On the floor",
+   "x": 0.7953,
+   "y": 0.547,
+   "node": "RP",
+   "last_updated": "2026-12-28"
+  },
+  {
+   "id": "washroom",
+   "name": "Washroom",
+   "category": "facilities",
+   "inside_site": true,
+   "description": "Off the hall, past the lifts.",
+   "location": "On the floor",
+   "x": 0.6721,
+   "y": 0.7051,
+   "node": "RW",
+   "last_updated": "2026-12-28"
+  }
+ ],
  "simulation": {
   "entry_scanners": [
    "SC1"
@@ -630,102 +745,187 @@
   }
  },
  "paths": {
-  "metres_per_map_width": 43,
+  "metres_per_map_width": 43.0,
   "nodes": {
    "E01": {
-    "x": 0.5054,
-    "y": 0.7706,
+    "x": 0.5,
+    "y": 0.6175,
     "name": "Entrance"
    },
    "HC": {
-    "x": 0.5054,
-    "y": 0.6239,
+    "x": 0.5,
+    "y": 0.5556,
     "name": "Main Hall, centre"
    },
-   "HL": {
-    "x": 0.3207,
-    "y": 0.633,
-    "name": "Main Hall, left side"
+   "H1": {
+    "x": 0.2744,
+    "y": 0.6004,
+    "name": "Main Hall, Tinkering Lab end"
    },
-   "HR": {
-    "x": 0.6902,
-    "y": 0.633,
-    "name": "Main Hall, right side"
+   "H2": {
+    "x": 0.3349,
+    "y": 0.5897,
+    "name": "Main Hall, by the glass room"
    },
-   "HBL": {
-    "x": 0.3424,
-    "y": 0.5183,
-    "name": "Main Hall, back left"
+   "H3": {
+    "x": 0.3837,
+    "y": 0.6218,
+    "name": "Main Hall, by the fire exit"
    },
-   "HBR": {
-    "x": 0.6685,
-    "y": 0.5183,
-    "name": "Main Hall, back right"
+   "H4": {
+    "x": 0.5744,
+    "y": 0.6154,
+    "name": "Main Hall, by the lifts"
    },
-   "HP1": {
-    "x": 0.6957,
-    "y": 0.4128,
-    "name": "Main Hall, open area (bottom)"
+   "H5": {
+    "x": 0.6302,
+    "y": 0.5855,
+    "name": "Main Hall, by the washroom"
    },
-   "HP2": {
-    "x": 0.788,
-    "y": 0.2477,
-    "name": "Main Hall, open area"
+   "H6": {
+    "x": 0.686,
+    "y": 0.5791,
+    "name": "Main Hall, by the white cupboard"
    },
-   "HP3": {
-    "x": 0.8315,
-    "y": 0.3945,
-    "name": "Main Hall, by the Green Section door"
+   "H7": {
+    "x": 0.7349,
+    "y": 0.5919,
+    "name": "meeting pod corner"
+   },
+   "U1": {
+    "x": 0.3419,
+    "y": 0.5043,
+    "name": "long counter"
+   },
+   "U2": {
+    "x": 0.493,
+    "y": 0.4957,
+    "name": "middle of the long counter"
+   },
+   "U4": {
+    "x": 0.6256,
+    "y": 0.4957,
+    "name": "end of the long counter"
    },
    "DB": {
-    "x": 0.2418,
-    "y": 0.633,
-    "name": "Tinkering Zone door"
+    "x": 0.2005,
+    "y": 0.5962,
+    "name": "Tinkering Lab door"
    },
-   "DC": {
-    "x": 0.288,
-    "y": 0.4725,
-    "name": "Pink Room door"
-   },
-   "DD": {
-    "x": 0.3668,
-    "y": 0.4725,
-    "name": "Yellow Hall 1 door"
-   },
-   "DE": {
-    "x": 0.625,
-    "y": 0.4725,
-    "name": "Yellow Hall 2 door"
-   },
-   "DG": {
-    "x": 0.8315,
-    "y": 0.4468,
-    "name": "Green Section door"
+   "L1": {
+    "x": 0.1581,
+    "y": 0.5983,
+    "name": "Tinkering Lab, by the door"
    },
    "RB": {
-    "x": 0.1359,
-    "y": 0.578,
-    "name": "Tinkering Zone"
+    "x": 0.1488,
+    "y": 0.4786,
+    "name": "Tinkering Lab"
+   },
+   "DC": {
+    "x": 0.3186,
+    "y": 0.435,
+    "name": "Pink Room door"
    },
    "RC": {
-    "x": 0.288,
-    "y": 0.2661,
+    "x": 0.314,
+    "y": 0.3803,
     "name": "Pink Room"
    },
+   "DD": {
+    "x": 0.3674,
+    "y": 0.4338,
+    "name": "Gyan Zone door"
+   },
    "RD": {
-    "x": 0.4185,
-    "y": 0.3028,
-    "name": "Yellow Hall 1"
+    "x": 0.3698,
+    "y": 0.3547,
+    "name": "Gyan Zone"
+   },
+   "DE": {
+    "x": 0.6256,
+    "y": 0.4338,
+    "name": "Yellow Hall 2 door"
    },
    "RE": {
-    "x": 0.5652,
-    "y": 0.3028,
+    "x": 0.6209,
+    "y": 0.3547,
     "name": "Yellow Hall 2"
    },
-   "RG": {
-    "x": 0.8533,
+   "K1": {
+    "x": 0.7558,
+    "y": 0.5171,
+    "name": "Main Hall, by the Computer Room"
+   },
+   "DK": {
+    "x": 0.7605,
+    "y": 0.4252,
+    "name": "Computer Room door"
+   },
+   "RK": {
+    "x": 0.7686,
+    "y": 0.3419,
+    "name": "Computer Room"
+   },
+   "O1": {
+    "x": 0.7884,
+    "y": 0.4808,
+    "name": "panelled wall"
+   },
+   "O2": {
+    "x": 0.8302,
+    "y": 0.4573,
+    "name": "open office, near side"
+   },
+   "O3": {
+    "x": 0.8744,
+    "y": 0.4444,
+    "name": "open office, middle"
+   },
+   "RO": {
+    "x": 0.9,
+    "y": 0.3291,
+    "name": "Open Office"
+   },
+   "RP": {
+    "x": 0.7953,
+    "y": 0.5235,
+    "name": "Meeting Pod"
+   },
+   "S1": {
+    "x": 0.7581,
+    "y": 0.6282,
+    "name": "corridor behind the meeting pod"
+   },
+   "S2": {
+    "x": 0.8163,
+    "y": 0.6368,
+    "name": "corridor, middle"
+   },
+   "S3": {
+    "x": 0.8651,
+    "y": 0.6175,
+    "name": "corridor, green glass"
+   },
+   "DG": {
+    "x": 0.9,
     "y": 0.6697,
+    "name": "Green Section door"
+   },
+   "RG": {
+    "x": 0.8977,
+    "y": 0.7479,
     "name": "Green Section"
+   },
+   "W1": {
+    "x": 0.6721,
+    "y": 0.6325,
+    "name": "washroom corner"
+   },
+   "RW": {
+    "x": 0.6733,
+    "y": 0.6966,
+    "name": "Washroom"
    }
   },
   "edges": [
@@ -735,66 +935,70 @@
    ],
    [
     "E01",
-    "HL"
+    "H3"
    ],
    [
     "E01",
-    "HR"
+    "H4"
    ],
    [
     "HC",
-    "HL"
+    "U2"
    ],
    [
     "HC",
-    "HR"
+    "H4"
    ],
    [
-    "HC",
-    "HBL"
+    "H1",
+    "H2"
    ],
    [
-    "HC",
-    "HBR"
+    "H2",
+    "H3"
    ],
    [
-    "HL",
-    "HBL"
+    "H4",
+    "H5"
    ],
    [
-    "HR",
-    "HBR"
+    "H5",
+    "H6"
    ],
    [
-    "HBR",
-    "HP1"
+    "H6",
+    "H7"
    ],
    [
-    "HR",
-    "HP1"
+    "U1",
+    "U2"
    ],
    [
-    "HP1",
-    "HP2"
+    "U1",
+    "H2"
    ],
    [
-    "HP1",
-    "HP3"
+    "U2",
+    "U4"
    ],
    [
-    "HP2",
-    "HP3"
-   ],
-   [
-    "HL",
-    "DB"
+    "U4",
+    "H5"
    ],
    [
     "DB",
+    "H1"
+   ],
+   [
+    "DB",
+    "L1"
+   ],
+   [
+    "L1",
     "RB"
    ],
    [
-    "HBL",
+    "U1",
     "DC"
    ],
    [
@@ -802,7 +1006,7 @@
     "RC"
    ],
    [
-    "HBL",
+    "U1",
     "DD"
    ],
    [
@@ -810,7 +1014,7 @@
     "RD"
    ],
    [
-    "HBR",
+    "U4",
     "DE"
    ],
    [
@@ -818,12 +1022,68 @@
     "RE"
    ],
    [
-    "HP3",
+    "H7",
+    "K1"
+   ],
+   [
+    "K1",
+    "DK"
+   ],
+   [
+    "DK",
+    "RK"
+   ],
+   [
+    "K1",
+    "O1"
+   ],
+   [
+    "O1",
+    "O2"
+   ],
+   [
+    "O2",
+    "O3"
+   ],
+   [
+    "O3",
+    "RO"
+   ],
+   [
+    "O1",
+    "RP"
+   ],
+   [
+    "H7",
+    "S1"
+   ],
+   [
+    "S1",
+    "S2"
+   ],
+   [
+    "S2",
+    "S3"
+   ],
+   [
+    "S3",
     "DG"
    ],
    [
     "DG",
     "RG"
+   ],
+   [
+    "H5",
+    "W1"
+   ],
+   [
+    "H6",
+    "W1"
+   ],
+   [
+    "W1",
+    "RW"
    ]
   ]
  }

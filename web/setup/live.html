@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Watch a phone test · Audience Flow</title>
+<style>
+  :root { --ink: #14213d; --ink-2: #46546e; --line: #d9e0ea; --good: #0d6b3f; --bad: #b3261e; font: 400 15px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #f3f5f9; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; } body { margin: 0; } main { max-width: 1240px; margin: 0 auto; padding: 24px; } h1 { margin: 0 0 4px; font-size: 24px; } h2 { margin: 0 0 8px; font-size: 16px; } p { margin: 0 0 12px; color: var(--ink-2); max-width: 75ch; }
+  button { font: inherit; font-weight: 650; min-height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--ink); color: #fff; cursor: pointer; } button.stop { background: var(--bad); } button.quiet { background: #e1e7f0; color: var(--ink); } :focus-visible { outline: 3px solid #1463d6; outline-offset: 2px; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 12px 0 20px; } .bar span { color: var(--ink-2); }
+  .phone { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 20px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-bottom: 20px; } .phone img.cam { width: 300px; border-radius: 10px; background: #0b1428; display: block; min-height: 300px; object-fit: contain; }
+  .map { position: relative; margin-bottom: 12px; } .map img { width: 100%; display: block; border-radius: 10px; } .map i { position: absolute; width: 18px; height: 18px; margin: -9px; border-radius: 50%; background: #1463d6; border: 3px solid #fff; box-shadow: 0 1px 6px #0006; } .map i.unsure { background: #8a94a6; } .map i::after { content: ""; position: absolute; left: 3px; top: -13px; border: 3px solid transparent; border-bottom: 9px solid currentColor; color: #1463d6; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; margin: 0 0 12px; font-variant-numeric: tabular-nums; } dt { color: var(--ink-2); } dd { margin: 0; overflow-wrap: anywhere; } .good { color: var(--good); font-weight: 650; } .bad { color: var(--bad); font-weight: 650; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.500px; font-variant-numeric: tabular-nums; } th, td { text-align: left; padding: 4px 8px 4px 0; border-top: 1px solid var(--line); vertical-align: top; } th { color: var(--ink-2); font-weight: 600; } details { margin-top: 10px; } pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.500px; max-height: 220px; overflow: auto; margin: 6px 0 0; }
+  @media (max-width: 800px) { .phone { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header style="display:flex;align-items:center;padding:14px 16px;background:#14213d;color:#fff"><b style="font-size:18px">Phone test</b><a href="./" style="margin-left:auto;color:#fff;font-size:14px">Phones &amp; QR</a></header>
+<main>
+  <h1>Watch a phone test</h1>
+  <p>Shows what a phone's camera sees and what the app makes of it, while someone uses <b>See the path on camera</b> or <b>Digital reconstruction</b>. It is also recorded on this computer, so a problem can be worked out afterwards. People may be in the pictures: tell them, and delete the recordings when you are done.</p>
+  <div class="bar"><button id="go">Start watching</button><button id="forget" class="quiet" hidden>Delete recordings</button><span id="say" role="status"></span></div>
+  <div id="phones"></div>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id), root = "../api/look/watch", esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let on = false, map = null, first = {};
+  fetch("../api/site").then((r) => r.json()).then((s) => { map = s.site.map.image; });
+  $("go").onclick = async () => { const r = await fetch(root + (on ? "/stop" : "/start"), { method: "POST" }); if (!r.ok) $("say").textContent = (await r.json()).detail; first = {}; draw(); };
+  $("forget").onclick = async () => { if (!confirm("Delete every recording of this site's phone tests? This can't be undone.")) return; await fetch(root + "/recordings", { method: "DELETE" }); draw(); };
+  const row = (k, v, kind = "") => (v == null || v === "" ? "" : `<dt>${k}</dt><dd class="${kind}">${esc(v)}</dd>`), n = (v, d = 1) => (v == null ? "" : (+v).toFixed(d));
+  const lensName = (f) => (!f ? "" : f < .45 ? "ultra-wide" : f < .6 ? "wider than usual" : f < .95 ? "main" : "zoomed in");
+  function card(p) {
+    const s = p.state, keep = first[p.phone] = { ...first[p.phone], ...Object.fromEntries(Object.entries({ lens: s.lens, device: s.device, screen: s.screen }).filter(([, v]) => v)) }, last = p.looks[0], found = last?.answer.found;
+    return `<section class="phone" data-p="${p.phone}"><div><img class="cam" alt="What the phone sees" src="${p.picture ? `${root}/picture/${p.phone}.jpg?${Date.now()}` : ""}"></div><div>
+      ${map && s.x != null ? `<div class="map"><img src="${esc(map)}" alt="Plan"><i class="${s.sure ? "" : "unsure"}" style="left:${s.x * 100}%;top:${s.y * 100}%;transform:rotate(${-(s.facing || 0)}deg)"></i></div>` : ""}
+      <dl>${row("Page", `${s.page}${p.ago_s > 4 ? `, last heard ${Math.round(p.ago_s)} s ago` : ""}`)}${row("Doing", s.stage)}${row("Position", s.sure ? "held by the camera" : s.x != null ? "a guess, from steps or by hand" : "not known", s.sure ? "good" : "bad")}
+      ${row("Spots followed", s.spots)}${row("Pictures a second", s.fps)}${row("Motion sensors", s.sensors === false ? "NOT WORKING" : s.tilt == null ? "" : `phone tilted ${n(s.tilt, 0)}°, turning ${n(s.rate, 0)}°/s, ${s.steps ?? 0} steps`, s.sensors === false ? "bad" : "")}
+      ${row("Camera", keep.lens && `${keep.lens.label || "no name"}, ${s.video?.join(" x ")}`)}${row("Other cameras", keep.lens?.choices?.join(", "))}${row("Lens", last?.answer.focal && `${lensName(last.answer.focal)} (${n(last.answer.focal, 2)})`)}${row("Last look", last && (found ? `found, ${last.answer.matches} spots, give or take ${n(last.answer.off_m, 2)} m` : `not found: ${last.answer.why?.reason || "?"}`), found ? "good" : "bad")}</dl>
+      <table><tr><th>Time</th><th>Result</th><th>Spots seen</th><th>Like the scan</th><th>Up differs</th><th>Took</th></tr>${p.looks.map((l) => `<tr><td>${n(l.t)} s</td><td class="${l.answer.found ? "good" : "bad"}">${l.answer.found ? `found, ${l.answer.matches}` : esc(l.answer.why?.reason || "not found")}</td><td>${esc(l.answer.why?.spots?.join(", "))}</td><td>${esc(l.answer.why?.similar?.join(", "))}</td><td>${esc((l.answer.why?.tilt_off || []).slice(0, 4).map((d) => d + "°").join(", "))}</td><td>${l.ms} ms</td></tr>`).join("")}</table>
+      <details><summary>Events</summary><pre>${esc((p.events || []).map((e) => JSON.stringify(e)).join("\n"))}</pre></details></div></section>`;
+  }
+  let busy = false;
+  async function draw() {
+    if (busy) return; busy = true;
+    try {
+      const r = await fetch(root + "/state"), d = await r.json();
+      if (!r.ok) { $("say").textContent = d.detail; $("go").hidden = true; return; }
+      on = d.on; $("go").textContent = on ? "Stop" : "Start watching"; $("go").className = on ? "stop" : ""; $("forget").hidden = !d.recordings;
+      $("say").textContent = on ? `Recording, ${d.mb} MB. Stops by itself in ${Math.ceil(d.left_s / 60)} min.${d.phones.length ? "" : " Now open a camera page on the phone."}` : d.recordings ? `${d.recordings} recording${d.recordings > 1 ? "s" : ""} kept.` : "";
+      const open = new Set([...document.querySelectorAll("details[open]")].map((e) => e.closest(".phone").dataset.p));
+      if (on || !document.querySelector(".phone")) $("phones").innerHTML = (d.phones || []).map(card).join("");
+      document.querySelectorAll(".phone").forEach((e) => { if (open.has(e.dataset.p)) e.querySelector("details").open = true; });
+    } catch { $("say").textContent = "The server isn't answering."; } finally { busy = false; }
+  }
+  draw(); setInterval(draw, 700);
+</script>
+</body>
+</html>

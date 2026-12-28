@@ -36,7 +36,7 @@
       <li>In Chrome's address bar type <code>chrome://flags</code> and search for
         <b>Insecure origins treated as secure</b>.</li>
       <li>Set it to <b>Enabled</b> and type this in its box (every site on this laptop, separated by commas):<br>
-        <code id="origin" style="font-size:16px;word-break:break-all"></code> <button id="copy" style="margin-left:6px">Copy</button></li>
+        <code id="origin" style="font-size:16px;word-break:break-all"></code> <button id="copy" class="btn" style="margin-left:6px;border:0;font:inherit;cursor:pointer">Copy</button></li>
       <li>Tap <b>Relaunch</b> at the bottom of the screen.</li>
     </ol>
   </section>
@@ -48,7 +48,7 @@
       <li>Connect the phone to the same Wi-Fi as the laptop.</li>
       <li>On the phone, open this page: <code id="here"></code>. Chrome will warn that the connection isn't private:
         tap <b>Advanced</b>, then <b>Proceed</b>. This is expected the first time only.</li>
-      <li>Tap <a class="btn" href="/setup/ca.crt">Download site certificate</a></li>
+      <li>Tap <a class="btn" href="ca.crt">Download site certificate</a></li>
       <li>Android: <b>Settings → Security &amp; privacy → More security settings → Encryption &amp; credentials →
         Install a certificate → CA certificate</b>, then pick the downloaded file (named <code>AudienceFlow-site-CA</code>).
         The menu names vary a little by phone; search Settings for “certificate”.</li>
@@ -59,10 +59,10 @@
   <section class="card noprint">
     <h2 style="margin-top:0">2. Open the apps</h2>
     <div class="grid">
-      <div class="qr"><img src="/api/link-qr.svg?path=/visitor/&v=2" alt=""><b>Visitor app</b><br><a href="/visitor/">/visitor/</a></div>
-      <div class="qr"><img src="/api/link-qr.svg?path=/scanner/&v=2" alt=""><b>Gate scanner</b><br><a href="/scanner/">/scanner/</a></div>
-      <div class="qr"><img src="/api/link-qr.svg?path=/manager/&v=2" alt=""><b>Control room</b><br><a href="/manager/">/manager/</a></div>
-      <div class="qr"><img src="/api/link-qr.svg?path=/visitor/%23/ticket&v=2" alt=""><b>Plinkmind app</b><br>
+      <div class="qr"><img src="../api/link-qr.svg?path=/visitor/&v=2" alt=""><b>Visitor app</b><br><a href="../visitor/">/visitor/</a></div>
+      <div class="qr"><img src="../api/link-qr.svg?path=/scanner/&v=2" alt=""><b>Gate scanner</b><br><a href="../scanner/">/scanner/</a></div>
+      <div class="qr"><img src="../api/link-qr.svg?path=/manager/&v=2" alt=""><b>Control room</b><br><a href="../manager/">/manager/</a></div>
+      <div class="qr"><img src="../api/link-qr.svg?path=/visitor/%23/ticket&v=2" alt=""><b>Plinkmind app</b><br>
         <span class="muted">In the app, tap <b>Scan site QR</b>: it connects to this site by itself</span></div>
     </div>
   </section>
@@ -71,27 +71,48 @@
     <h2 style="margin-top:0">Posters for the site</h2>
     <p class="muted">A4 entrance poster (“Scan to get your pass and map”) and a staff card with the gate scanner and
       control room codes.</p>
-    <a class="btn" href="/setup/poster.html" target="_blank" rel="noopener">Open the posters to print</a>
+    <a class="btn" href="poster.html" target="_blank" rel="noopener">Open the posters to print</a>
+  </section>
+
+  <section class="card noprint">
+    <h2 style="margin-top:0">Scan for the camera guide</h2>
+    <p class="muted">Walk the site once with an iPhone Pro (Stray Scanner app) or an Android phone (Chrome). Visitors can then hold up any phone, look around, and
+      follow a blue path on the floor. The practice floor shows how it works without a phone (needs RUN demo.bat).</p>
+    <a class="btn" href="scan.html">Scan this site</a> <a class="btn" href="scan.html?practice">Try the practice floor</a>
+  </section>
+
+  <section class="card noprint">
+    <h2 style="margin-top:0">Watch a phone test</h2>
+    <p class="muted">See live what a phone's camera sees and why it is or isn't recognised, and record it. Works only on this computer.</p>
+    <a class="btn" href="live.html">Watch a phone</a>
   </section>
 
   <section class="card noprint">
     <h2 style="margin-top:0">Field test checklist</h2>
     <p class="muted">Step-by-step test on site with 2-3 phones: gate scans, GPS at each stop, directions, staff actions
       and an emergency drill. Ticks and notes are saved on the phone.</p>
-    <a class="btn" href="/setup/fieldtest.html" target="_blank" rel="noopener">Open the field test</a>
+    <a class="btn" href="fieldtest.html" target="_blank" rel="noopener">Open the field test</a>
+  </section>
+
+  <section class="card" id="arCode" hidden>
+    <h2 style="margin-top:0">Digital reconstruction code <span class="muted noprint">(print it, and put it beside the ruin)</span></h2>
+    <p class="muted noprint">The code is a shortcut, not a must: the app also recognises the place by itself. Scanning it with the phone's own camera
+      opens the restoration directly; then turn from the code to the ruin.</p>
+    <div class="grid"><div class="qr"><img src="../api/link-qr.svg?path=%2Fvisitor%2Far%2Frebuild.html%3Fcode%3Dwall" alt="Digital reconstruction code"><br><b id="arName"></b><br>
+      <a class="noprint" href="../visitor/ar/rebuild.html?code=wall">Open it here</a></div></div>
   </section>
 
   <section class="card">
-    <h2 style="margin-top:0">3. <span id="plaqueWord">Monument</span> plaques <span class="muted noprint">(print this page, or scan from the screen)</span></h2>
+    <h2 style="margin-top:0"><span id="plaqueWord">Monument</span> plaques <span class="muted noprint">(print this page, or scan from the screen)</span></h2>
     <p class="muted noprint">Scanning a plaque with the visitor phone's camera opens that page in the visitor app and tells the system where the visitor is.</p>
     <div class="grid" id="plaques"></div>
   </section>
 </main>
 <script>
-  document.getElementById("here").textContent = location.origin + "/setup/";
+  document.getElementById("here").textContent = location.origin + location.pathname;
   if (["localhost", "127.0.0.1"].includes(location.hostname)) {
     document.getElementById("localWarn").hidden = false;
-    fetch("/api/server-addresses").then((r) => r.json()).then((d) => {
+    fetch("../api/server-addresses").then((r) => r.json()).then((d) => {
       document.getElementById("qrBase").textContent = d.qr_base;
       document.getElementById("addrList").innerHTML = d.addresses.length
         ? d.addresses.map((a) => `<a class="btn" style="margin:4px 6px 0 0" href="${a}/setup/">${a}/setup/</a>`).join("")
@@ -103,26 +124,19 @@
   document.getElementById("httpsSteps").hidden = plainHttp;
   let origins = location.origin;
   document.getElementById("origin").textContent = origins;
-  fetch("/api/sites").then((r) => r.json()).then((d) => {
-    if (!d.sites.length) return;
-    if (d.sites.some((x) => x.url)) {            // hosted online with a real certificate: nothing to install
-      document.getElementById("httpSteps").hidden = document.getElementById("httpsSteps").hidden = true;
-    }
-    origins = d.sites.map((x) => x.url || `${location.protocol}//${location.hostname}:${x.port}`).join(",");
-    document.getElementById("origin").textContent = origins;
-  }).catch(() => {});
   document.getElementById("copy").onclick = () => navigator.clipboard?.writeText(origins)
     .then(() => { document.getElementById("copy").textContent = "Copied"; })
     .catch(() => { document.getElementById("copy").textContent = "Copy by hand"; });
-  fetch("/api/site").then((r) => r.json()).then(async (s) => {
+  fetch("../api/site").then((r) => r.json()).then(async (s) => {
     document.getElementById("pageTitle").textContent = `${s.site.name} · Phone setup`;
     document.title = `${s.site.name} - Phone setup`;
+    if (s.site.ar_wall) { document.getElementById("arCode").hidden = false; document.getElementById("arName").textContent = s.site.ar_view?.title || "Digital reconstruction"; }
     const poi = s.site.words?.poi || "monument";
     document.getElementById("plaqueWord").textContent = poi[0].toUpperCase() + poi.slice(1);
     const urls = await Promise.all(s.monuments.map((m) =>
-      fetch(`/api/monuments/${m.id}/plaque-url`).then((r) => r.json()).then((d) => d.url)));
+      fetch(`../api/monuments/${m.id}/plaque-url`).then((r) => r.json()).then((d) => d.url)));
     document.getElementById("plaques").innerHTML = s.monuments.map((m, i) =>
-      `<div class="qr"><img src="/api/monuments/${m.id}/plaque.svg?v=2" alt=""><b>${i + 1}. ${m.title}</b><br>
+      `<div class="qr"><img src="../api/monuments/${m.id}/plaque.svg?v=2" alt=""><b>${i + 1}. ${m.title}</b><br>
        <span class="muted">Zone ${m.zone_id}</span><br>
        <a class="noprint" href="${urls[i]}" style="font-size:11px;word-break:break-all">${urls[i]}</a></div>`).join("");
   });

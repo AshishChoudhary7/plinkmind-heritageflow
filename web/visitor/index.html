@@ -2,39 +2,60 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=overlays-content">
 <meta name="theme-color" content="#14213d">
 <title>Audience Flow</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="visitor.css">
-<link rel="modulepreload" href="visitor.js"><link rel="modulepreload" href="route.js">
-<link rel="modulepreload" href="geo.js"><link rel="modulepreload" href="i18n.js">
+<link rel="modulepreload" href="visitor.js">
+<link rel="modulepreload" href="core.js">
+<link rel="modulepreload" href="i18n.js">
+<link rel="modulepreload" href="icons.js">
+<link rel="modulepreload" href="morph.js">
+<link rel="modulepreload" href="motion.js">
+<link rel="modulepreload" href="route.js">
+<link rel="modulepreload" href="geo.js">
+<link rel="modulepreload" href="location.js">
+<link rel="modulepreload" href="directions.js">
+<link rel="modulepreload" href="city.js">
+<link rel="modulepreload" href="suggest.js">
+<link rel="modulepreload" href="screens/guide.js">
 </head>
 <body>
-<header class="app-top">
-  <a href="#/" class="home-link" aria-label="Home">
-    <span class="dots"><i class="g"></i><i class="a"></i><i class="r"></i></span>
-    <span class="title">Audience Flow</span>
-  </a>
-  <span id="net" class="net" hidden></span>
-  <button id="langBtn" class="lang-btn" lang="hi" aria-label="Language / भाषा">हिंदी</button>
-  <!-- icons: Lucide (ISC licence), drawn inline so they work offline -->
-  <a href="#/me" class="me-btn" aria-label="Me & my data"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"
-    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
+<!-- the map: always here, behind everything -->
+<div id="stage" class="stage"><div id="backdrop" class="backdrop"></div><div id="world" class="world"></div></div>
+
+<header class="top">
+  <a href="#/" class="glass name" aria-label="Home"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><b class="title">Audience Flow</b></a>
+  <span id="net" class="glass net" hidden></span>
+  <button id="langBtn" class="glass round" lang="hi" aria-label="Language / भाषा">हिं</button>
+  <a href="#/me" class="glass round me-btn" aria-label="Me & my data"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></a>
 </header>
-<div id="advice" class="advice" hidden></div>
-<main id="view" class="view"></main>
-<nav class="tabs" aria-label="Main">
+<div id="emergency" class="alarm" hidden></div>
+<div id="pickbar" class="pickbar" hidden><span>Tap where you are on the map.</span><button id="pickCancel">Cancel</button></div>
+
+<!-- the sheet over the map -->
+<section id="sheet" class="sheet" aria-label="Guide">
+  <div class="map-btns"><button id="zoomIn" class="glass round fine" aria-label="Zoom in">+</button><button id="zoomOut" class="glass round fine" aria-label="Zoom out">−</button>
+    <button id="locate" class="glass round" aria-label="Show my position"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+      stroke-linecap="round" aria-hidden="true"><path d="M2 12h3M19 12h3M12 2v3M12 19v3"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg></button></div>
+  <button id="grip" class="grip" aria-label="Show more or less" aria-expanded="false"><i></i></button>
+  <div id="sheetBody" class="sheet-body"></div>
+</section>
+
+<!-- pages: pass, explore, me -->
+<main id="view" class="page" hidden></main>
+
+<nav class="tabs glass" aria-label="Main">
+  <i class="glide" aria-hidden="true"></i>
   <a href="#/" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-  <a href="#/map" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg>Map</a>
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg><span>Guide</span></a>
   <a href="#/ticket" data-tab="ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg>Pass</a>
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/></svg><span>Pass</span></a>
   <a href="#/explore" data-tab="explore"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg>Explore</a>
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg><span>Explore</span></a>
 </nav>
 <script type="module" src="visitor.js"></script>
 </body>

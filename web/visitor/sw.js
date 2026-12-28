@@ -3,17 +3,27 @@
 //   background for next time (a new version of this file clears the old copies, so updates still arrive).
 // - Everything live (ticket status, crowd stream, positions, scans): always from the server; the saved copy is only
 //   a fallback when the server can't be reached.
-const CACHE = "audienceflow-v19";
-const SHELL = ["/visitor/", "/visitor/index.html", "/visitor/visitor.css", "/visitor/visitor.js", "/visitor/route.js",
-  "/visitor/geo.js", "/visitor/i18n.js", "/visitor/icon.svg", "/visitor/manifest.webmanifest"];
-const SAVED_FIRST_API = ["/api/site", "/api/explore"];     // content that changes rarely
+const HERE = new URL("./", self.location).pathname;         // /campus/visitor/  (or /visitor/ when one site runs alone)
+const SITE = HERE.slice(0, -"visitor/".length);              // /campus/
+// All sites share one address, so each keeps its own saved copy and only ever clears its own old ones.
+const VERSION = "v32";
+const CACHE = `audienceflow|${VERSION}|${SITE}`;
+const SHELL = ["", "index.html", "visitor.css", "visitor.js", "core.js", "morph.js", "location.js", "directions.js", "route.js",
+  "geo.js", "city.js", "suggest.js", "i18n.js", "icons.js", "motion.js", "icon.svg", "manifest.webmanifest", "ar/nav.html", "ar/rebuild.html", "ar/rebuild.js", "ar/guide.html", "ar/guide.js", "ar/path3d.js",
+  "ar/practice.js", "ar/hold.js", "ar/camera.js", "ar/track.js", "ar/slam.js", "ar/sense.js", "ar/xrcam.js",
+  ...["guide", "pass", "place", "explore", "me"].map((s) => `screens/${s}.js`)].map((f) => HERE + f);
+const SAVED_FIRST_API = ["api/site", "api/explore"];     // content that changes rarely
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });
 
+const isOld = (name) => {
+  const [app, , site] = name.split("|");
+  return name !== CACHE && ((app === "audienceflow" && site === SITE) || name.startsWith("audienceflow-v"));
+};
 self.addEventListener("activate", (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+  e.waitUntil(caches.keys().then((names) => Promise.all(names.filter(isOld).map((n) => caches.delete(n))))
     .then(() => self.clients.claim()));
 });
 
@@ -32,20 +42,21 @@ function savedFirst(e, req, opts) {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/stream")) return;
+  const path = url.pathname.startsWith(SITE) ? url.pathname.slice(SITE.length) : url.pathname.slice(1);   // without the site
+  if (req.method !== "GET" || url.origin !== location.origin || path.startsWith("api/stream")) return;
   if (req.headers.has("range")) return;                    // videos stream straight from the server
 
-  if (url.pathname.startsWith("/api/")) {
-    if (SAVED_FIRST_API.includes(url.pathname)) { e.respondWith(savedFirst(e, req)); return; }
+  if (path.startsWith("api/")) {
+    if (SAVED_FIRST_API.includes(path)) { e.respondWith(savedFirst(e, req)); return; }
     e.respondWith(fetch(req).then((res) => save(req, res))
       .catch(() => caches.match(req).then((r) => r || new Response('{"offline":true}', { status: 503, headers: { "Content-Type": "application/json" } }))));
     return;
   }
 
-  const appPage = url.pathname === "/visitor/" || url.pathname === "/visitor/index.html";
+  const appPage = path === "visitor/" || path === "visitor/index.html";
   if (req.mode === "navigate" && appPage) {               // the visitor app page itself (any ?query or #screen)
-    e.respondWith(caches.match("/visitor/").then((hit) => {
-      const fresh = fetch(req).then((res) => save(new Request("/visitor/"), res));
+    e.respondWith(caches.match(HERE).then((hit) => {
+      const fresh = fetch(req).then((res) => save(new Request(HERE), res));
       e.waitUntil(fresh.catch(() => {}));
       return hit || fresh.catch(() => new Response("Offline", { status: 503 }));
     }));
